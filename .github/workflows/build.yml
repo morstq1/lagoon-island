@@ -10,6 +10,8 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    permissions:
+      contents: write   # the Release step creates the GitHub release with gh
     env:
       # code signing runs only when the certificate is in the repository's secrets (see README, "Code signing")
       SIGNING: ${{ secrets.SIGN_CERT_PFX != '' && secrets.SIGN_CERT_PASSWORD != '' }}

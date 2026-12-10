@@ -34,7 +34,7 @@ public sealed partial class CharacterView : FrameworkElement
         ("none", L.T("Без персонажа")),
     ];
 
-    private string _kind = "eyes";
+    private string _kind = "clawd";
 
     /// <summary>Which character. "none" takes no room at all (unless it is a gallery card, see Placeholder).</summary>
     public string Kind

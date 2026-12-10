@@ -4,6 +4,10 @@ All notable changes to Lagoon. Русская версия каждого пун
 
 ## 2.1.1 — 2026-11-24
 
+- **Clawd is the default character.** The orange pixel guy (Claude Code) now lives in the pill on a fresh install instead of the plain eyes; the full gallery of characters is still in Settings.
+- **Мордочка по умолчанию — Clawd.** Оранжевый пиксельный человечек (Claude Code) теперь живёт в пилюле на свежей установке вместо обычных глазок; вся галерея персонажей по-прежнему в Настройки.
+- **Release step fixed.** The workflow now has `contents: write` permission, so the Release step can create the GitHub release; without it the tag build failed with 403.
+
 - **Less load in full-screen games.** In 2.1.0 the glass kept taking pictures of the screen 4–5 times a second over a game, and the island kept redrawing with the music and re-raising itself; this could show up as small freezes. With a full-screen game in front the island now takes no pictures (it turns solid), stops its waves, equaliser and pull to the cursor, re-raises itself only when the game has really covered it, and the FPS pill changes once a second and doesn't resize for every digit. Measured on a test window: pictures 4.6 → 0 a second, island redraws 84 → 0 a second, music playing. Everything comes back when you leave the game. Games in an ordinary window are not recognised.
 
 - **Меньше нагрузки в полноэкранных играх.** В 2.1.0 стекло и поверх игры снимало экран 4–5 раз в секунду, а остров перерисовывался под музыку и постоянно поднимал себя наверх; это могло давать микрофризы. Теперь, когда впереди полноэкранная игра, остров не делает снимков (становится сплошным), не рисует волны, эквалайзер и притяжение к курсору, поднимает себя, только если игра его действительно закрыла, а пилюля с FPS меняется раз в секунду и не меняет ширину из-за каждой цифры. Замер на тестовом окне с музыкой: снимки 4,6 → 0 в секунду, перерисовки 84 → 0 в секунду. После выхода из игры всё возвращается. Игры в обычном окне не распознаются.
