@@ -486,7 +486,7 @@ public static class LayoutSwitcher
             // the dictionary knew them. Contractions ("don't") stay safe:
             // their Russian reading scores far worse than the +4.
             foreach (char c in word)
-                if (c is '[' or ']' or ';' or ',' or '.' or '\'' or '`') penalty += 4;
+                if (c is '[' or ']' or ';' or ',' or '.' or '`') penalty += 4;   // not '\'': can't/don't are English
         foreach (var pair in english ? EnImpossible : RuImpossible)
             if (word.Contains(pair)) penalty += 4;
         foreach (var pair in english ? EnRare : RuRare)

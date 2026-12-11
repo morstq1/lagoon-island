@@ -41,6 +41,7 @@ public partial class MainWindow : Window
     private bool _hidden;          // swiped away
     private bool _fullscreenHidden;
     private bool _pinnedOpen;      // --expand (screenshots / debugging)
+    private bool _allowClose;      // a real exit (tray/menu/session end), not Alt+F4
 
     private readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly DispatcherTimer _gaze = new() { Interval = TimeSpan.FromMilliseconds(33) };
@@ -106,9 +107,21 @@ public partial class MainWindow : Window
             if (_mode == Mode.Command) CloseCommandBar();
         };
         Loaded += async (_, _) => await OnLoadedAsync(args);
-        Closing += (_, _) => Shutdown();
+        Closing += (_, e) =>
+        {
+            // Alt+F4 (and any other window close) folds the island into its
+            // pill instead of quitting: the island lives on the desktop, it
+            // is not a document window. A real exit is the tray/menu "Выход".
+            if (!_allowClose && !_shutDown)
+            {
+                e.Cancel = true;
+                if (!_hidden && _mode != Mode.Compact) { _pinnedOpen = false; SetMode(Mode.Compact); }
+                return;
+            }
+            Shutdown();
+        };
         // Windows is shutting down / the user signs out: close properly instead of being killed
-        Application.Current.SessionEnding += (_, _) => { if (!_shutDown) Close(); };
+        Application.Current.SessionEnding += (_, _) => { if (!_shutDown) { _allowClose = true; Close(); } };
     }
 
     [System.Runtime.InteropServices.DllImport("dwmapi.dll")] private static extern int DwmFlush();
@@ -4533,7 +4546,7 @@ public partial class MainWindow : Window
         Activate();
     }
 
-    private void Exit_Click(object sender, RoutedEventArgs e) => Close();
+    private void Exit_Click(object sender, RoutedEventArgs e) { _allowClose = true; Close(); }
 
     // ================================================================ tray
 
@@ -4563,7 +4576,7 @@ public partial class MainWindow : Window
         _tray.ContextMenuStrip.Items.Add(pauseItem);
         _tray.ContextMenuStrip.Items.Add(L.T("Настройки"), null, (_, _) => OpenTab(TabSettings));
         _tray.ContextMenuStrip.Items.Add(new Forms.ToolStripSeparator());
-        _tray.ContextMenuStrip.Items.Add(L.T("Выход"), null, (_, _) => Close());
+        _tray.ContextMenuStrip.Items.Add(L.T("Выход"), null, (_, _) => { _allowClose = true; Close(); });
         _tray.MouseClick += (_, a) => { if (a.Button == Forms.MouseButtons.Left) ToggleHidden(); };
     }
 }

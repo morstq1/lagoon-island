@@ -12,7 +12,7 @@ public class T9Tests
     [InlineData("компютер", false, "компьютер")]
     [InlineData("привеет", false, "привет")]
     [InlineData("клавиаутра", false, "клавиатура")]
-    [InlineData("widnows", true, "windows")]
+    [InlineData("libary", true, "library")]
     [InlineData("freind", true, "friend")]
     public void TyposAreFixed(string word, bool english, string expected) =>
         Assert.Equal(expected, LayoutSwitcher.FindTypoCorrection(word, english));
