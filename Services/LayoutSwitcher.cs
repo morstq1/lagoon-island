@@ -198,13 +198,66 @@ public static class LayoutSwitcher
         { "бщ", "вщ", "гщ", "дщ", "жщ", "зщ", "кщ", "мщ", "пщ", "фщ", "хщ", "чщ", "шщ", "щщ" };
     private static readonly string[] EnRare = { "cn", "nm" };
 
-    // Ambiguous forms that must never convert, whatever the dictionaries say:
-    // real words/slang in the typed layout whose other-layout reading is also a
-    // real word ("туче" is not "next" mistyped, "ок" is not "jr", "vs" is versus).
+    // Forms that must never convert, whatever the dictionaries and the
+    // plausibility check say: abbreviations and chat slang people write as-is.
+    // Several really were being "fixed" before this list grew: "пк" -> "gr",
+    // "тг" -> "nu", "вк" -> "dr", "дс" -> "lc", "впн" -> "dgy", "vk" -> "мл",
+    // "pls" -> "зды", "wtf" -> "цеа", "afk" -> "фал" (the other reading is a
+    // dictionary word, or the typed form looks like gibberish). The rest are
+    // already safe today and are listed so a dictionary update cannot break
+    // them. Deliberately NOT here: "ds"/"tt"/"yt" typed in English — those
+    // are "вы"/"ее"/"не" typed in the wrong layout far more often than they
+    // are Discord/TikTok/YouTube, so the conversion wins; anyone who really
+    // writes them can add them to their own list in Settings.
     private static readonly HashSet<string> NeverConvert = new()
     {
+        // real words whose other-layout reading is also a real word
         "туче", "ок", "ща", "мда", "рук", "vs", "dj",
+        // Russian: platforms, tech and gaming abbreviations
+        "пк", "тг", "вк", "дс", "тт", "ии", "впн", "днс", "пдф", "фпс",
+        "юсб", "ссд", "озу", "цп", "хп", "мп", "лвл", "кд",
+        // Russian: chat slang and shortenings
+        "гг", "ггвп", "лол", "кек", "имхо", "рофл", "лмао", "кринж", "вайб",
+        "хайп", "мем", "нуб", "афк", "омг", "изи", "спс", "пж", "хз", "мб",
+        "кст", "крч", "норм", "плиз", "сорри", "го", "чо", "ага", "угу",
+        "лан", "пон", "жиза", "имба", "ору", "ахах",
+        // English: platforms, tech and gaming abbreviations
+        "pc", "tg", "vk", "ai", "vpn", "dns", "pdf", "fps", "usb", "ssd",
+        "cpu", "gpu", "ram", "ip", "qr", "dm", "vc",
+        // English: chat slang and shortenings
+        "gg", "ggwp", "glhf", "lol", "kek", "imho", "rofl", "lmao", "cringe",
+        "meme", "vibe", "hype", "noob", "bro", "pls", "plz", "thx", "sry",
+        "btw", "fyi", "idk", "omg", "wtf", "tbh", "afk", "ez", "ok", "hi", "yo",
     };
+
+    // The user's own never-convert words (Settings > Behavior). The hook runs
+    // on its own thread while the settings UI edits the list, so the list is
+    // published as an immutable snapshot: a new set is built and the volatile
+    // reference swapped, the hook only ever reads a whole, finished set.
+    private static volatile HashSet<string> _userNeverConvert = new();
+
+    /// <summary>One exception word as stored and compared: trimmed, lower case.</summary>
+    internal static string NormalizeNeverConvertWord(string? word) =>
+        (word ?? "").Trim().ToLowerInvariant();
+
+    /// <summary>Replace the user's exception words (empty entries and duplicates drop out).</summary>
+    internal static void SetUserNeverConvert(IEnumerable<string>? words)
+    {
+        var set = new HashSet<string>();
+        if (words != null)
+            foreach (var word in words)
+            {
+                var normalized = NormalizeNeverConvertWord(word);
+                if (normalized.Length > 0) set.Add(normalized);
+            }
+        _userNeverConvert = set;   // one atomic swap; the old set is never mutated
+    }
+
+    /// <summary>Built-in or user exception: this exact form, as typed, is left alone.</summary>
+    internal static bool IsNeverConvert(string typed) =>
+        NeverConvert.Contains(typed) || _userNeverConvert.Contains(typed);
+
+    internal static int BuiltInNeverConvertCount => NeverConvert.Count;
 
     // Built-in dictionaries of correct words: ~146k Russian and ~86k English
     // (Hunspell word lists, see THIRD-PARTY-NOTICES.md), front-coded and
@@ -316,11 +369,14 @@ public static class LayoutSwitcher
     internal static bool ShouldConvert(string typed, string candidate, bool typedEnglish)
     {
         if (typed.Length < 2) return false;
+        // Exceptions win over everything, including the common-word lists: a
+        // word the user put on their own list ("ds" for Discord) is theirs,
+        // even though "ds" usually means "вы" typed in the wrong layout.
+        if (IsNeverConvert(typed)) return false;
         // Common words convert at any length ("ns" = ты, "еру" = the). This list
         // wins over the dictionaries: "ns"/"bp"/"kb" are also obscure English
         // abbreviations, but typed in a chat they mean ты/из/ли.
         if ((typedEnglish ? TypedInEnglish : TypedInRussian).Contains(typed)) return true;
-        if (NeverConvert.Contains(typed)) return false;
         // A word that exists in the typed language is correct text — never touch
         // it ("hello", "privet", "her" is not "рук" mistyped, "работа" stays).
         if (IsKnownWord(typed, typedEnglish)) return false;
@@ -339,10 +395,10 @@ public static class LayoutSwitcher
     /// <summary>A word we are sure about: a common mistyping, or a dictionary
     /// word in the other layout whose typed form is not a word itself.</summary>
     private static bool IsKnownMistyping(string typed, string candidate, bool typedEnglish) =>
-        (typedEnglish ? TypedInEnglish : TypedInRussian).Contains(typed)
-        || (!NeverConvert.Contains(typed)
-            && !IsKnownWord(typed, typedEnglish)
-            && IsKnownWord(candidate, !typedEnglish));
+        !IsNeverConvert(typed)
+        && ((typedEnglish ? TypedInEnglish : TypedInRussian).Contains(typed)
+            || (!IsKnownWord(typed, typedEnglish)
+                && IsKnownWord(candidate, !typedEnglish)));
 
     // ------------------------------------------------------------------ keyboard hook
 
@@ -456,6 +512,7 @@ public static class LayoutSwitcher
     public static void Start()
     {
         if (Running) return;
+        SetUserNeverConvert(Settings.Current.LayoutNeverConvertWords);
         _caps = (GetKeyState(VK_CAPITAL) & 1) != 0;
         // The hook lives on its own thread with its own message loop: if the island's UI thread
         // stalls on animation, Windows would silently drop a hook installed there (hook timeout).
@@ -571,7 +628,8 @@ public static class LayoutSwitcher
         int take = word.Length;
         string typed = WordText(word, typedEnglish, take).ToLowerInvariant();
         string candidate = WordText(word, !typedEnglish, take).ToLowerInvariant();
-        bool known = (typedEnglish ? TypedInEnglish : TypedInRussian).Contains(typed);
+        bool known = !IsNeverConvert(typed)
+            && (typedEnglish ? TypedInEnglish : TypedInRussian).Contains(typed);
         if (!known && take > 2 && IsLayoutPunctuation(word[^1].Vk, typedEnglish))
         {
             string trimmedTyped = WordText(word, typedEnglish, take - 1).ToLowerInvariant();

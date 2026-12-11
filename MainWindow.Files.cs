@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using Lagoon.Services;
@@ -8,20 +7,23 @@ using Microsoft.Win32;
 namespace Lagoon;
 
 /// <summary>
-/// "Files to the phone": a Wi-Fi page the phone opens by QR code, and the user's own
-/// Telegram bot. One switch runs both; while it is off nothing listens and nothing polls.
-/// The switch is remembered, because the island folds away when the mouse leaves —
-/// a transfer must not die with the panel. The QR link carries a fresh one-time token
-/// on every start, so an old screenshot of the code is useless after a restart.
+/// "Files to the phone": a Wi-Fi page the phone opens by QR code, and the shared
+/// @LagoonFiles_bot relay. One switch runs both receivers; while it is off nothing
+/// listens and nothing polls. The switch is remembered, because the island folds
+/// away when the mouse leaves — a transfer must not die with the panel. The QR link
+/// carries a fresh one-time token on every start, so an old screenshot of the code
+/// is useless after a restart. Pairing with the bot works with the switch off too:
+/// the code screen is how the user connects in the first place.
 /// </summary>
 public partial class MainWindow
 {
     private PhoneFileServer? _phoneServer;
-    private TelegramFiles.Client? _tgClient;
-    private TelegramFiles.Poller? _tgPoller;
-    private TelegramFiles.TgUpdate? _tgPending;      // a chat that wrote /start and waits for a yes
-    private string _tgBotName = "";
-    private string _tgError = "";
+    private LagoonFiles.Client? _lfClient;
+    private LagoonFiles.Poller? _lfPoller;
+    private string _lfError = "";
+    private LagoonFiles.PairStart? _lfPairing;       // a code on screen, waiting for the bot
+    private CancellationTokenSource? _lfPairPoll;
+    private bool _lfBusy;                            // a connect/unlink call is in flight
     private bool _filesReady;
 
     /// <summary>Where files from the phone land: the chosen folder, else Downloads\Lagoon.</summary>
@@ -34,15 +36,19 @@ public partial class MainWindow
         _filesReady = true;
         ApplyPhoneFiles();
         RenderFilesPage();
+        // a pairing made earlier may have been undone from the bot while the
+        // island was off: ask once, so the status line does not lie
+        if (_settings.LagoonFilesPaired) _ = RefreshLagoonFilesStatusAsync();
     }
 
     private void ShutdownFiles()
     {
         _phoneServer?.Stop();
-        _tgPoller?.Stop();
+        _lfPoller?.Stop();
+        _lfPairPoll?.Cancel();
     }
 
-    /// <summary>Start or stop the Wi-Fi server and the Telegram reader to match the settings.</summary>
+    /// <summary>Start or stop the Wi-Fi server and the Lagoon Files reader to match the settings.</summary>
     private void ApplyPhoneFiles()
     {
         if (!_filesReady) return;
@@ -63,15 +69,14 @@ public partial class MainWindow
                     ShowToast("", L.T("Не получилось"), L.T("Не удалось открыть раздачу по Wi-Fi на этом компьютере."));
                 }
             }
-            StartTelegramPoller();
+            StartLagoonFilesPoller();
         }
         else
         {
             _phoneServer?.Stop();
             _phoneServer = null;
-            _tgPoller?.Stop();
-            _tgPoller = null;
-            _tgPending = null;
+            _lfPoller?.Stop();
+            _lfPoller = null;
         }
         RenderFilesPage();
         RefreshFilesSettings();
@@ -123,11 +128,7 @@ public partial class MainWindow
         foreach (var file in shared)
             FilesSharedList.Children.Add(SharedRow(file));
 
-        FilesTgStatus.Text = TelegramStatusText();
-        FilesTgPending.Visibility = _tgPending != null ? Visibility.Visible : Visibility.Collapsed;
-        if (_tgPending is { } pending)
-            FilesTgPendingText.Text = L.F("Боту написал чат: {0}. Привязать его? Только из него остров будет принимать файлы, и только в него отправлять.",
-                pending.Username != null ? $"{pending.ChatName} (@{pending.Username})" : pending.ChatName);
+        RenderLagoonFiles();
         Remeasure();
     }
 
@@ -144,7 +145,7 @@ public partial class MainWindow
         DockPanel.SetDock(remove, Dock.Right);
         row.Children.Add(remove);
 
-        bool tooBig = !TelegramFiles.CanSend(file.Size);
+        bool tooBig = !LagoonFiles.CanSend(file.Size);
         var send = new Button
         {
             Style = (Style)FindResource("ToolChip"), Content = L.T("В Telegram"),
@@ -169,18 +170,6 @@ public partial class MainWindow
         });
         row.Children.Add(texts);
         return row;
-    }
-
-    private string TelegramStatusText()
-    {
-        if (_settings.TelegramBotToken.Length == 0)
-            return L.T("Бот не подключён. Создайте своего бота у @BotFather и вставьте его токен: Настройки → Файлы.");
-        if (_tgError.Length > 0) return _tgError;
-        if (_settings.TelegramChatId == 0)
-            return _tgBotName.Length > 0
-                ? L.F("Бот {0} на связи. Напишите ему /start с телефона — остров попросит подтвердить привязку.", _tgBotName)
-                : L.T("Напишите боту /start с телефона — остров попросит подтвердить привязку.");
-        return L.F("Привязан чат: {0}. Файлы из него падают в папку приёма сами.", _settings.TelegramChatName);
     }
 
     private void PhoneFilesSwitch_Click(object sender, RoutedEventArgs e)
@@ -266,193 +255,329 @@ public partial class MainWindow
         RefreshFilesSettings();
     }
 
-    // ------------------------------------------------------------------ Telegram
+    // ------------------------------------------------------------------ Lagoon Files (shared bot)
 
-    private void StartTelegramPoller()
+    /// <summary>The relay client, built once the computer has an identity; addresses are read live.</summary>
+    private LagoonFiles.Client LagoonFilesClient()
     {
-        var token = _settings.TelegramBotToken;
-        if (token.Length == 0 || _tgPoller != null) return;
-        _tgClient = new TelegramFiles.Client(token);
-        var poller = new TelegramFiles.Poller(_tgClient, _settings.TelegramChatId, _settings.TelegramUpdateOffset);
-        _tgPoller = poller;
-        poller.StartSeen += update => Dispatcher.BeginInvoke(() =>
-        {
-            _tgPending = update;
-            RenderFilesPage();
-            if (TabFiles.IsChecked != true || _mode != Mode.Expanded)
-                ShowToast("\uE8BD", L.T("Telegram: чат просит привязку"),
-                    L.F("{0} написал боту /start. Подтвердите во вкладке «Файлы», если это вы.", update.ChatName),
-                    () => { TabFiles.IsChecked = true; Expand(); }, ms: 8000);
-        });
-        poller.FileSeen += async update =>
-        {
-            if (update.File is not { } file || _tgClient is not { } client) return;
-            try
+        if (_settings.EnsureLagoonFilesIdentity()) _settings.Save();
+        return _lfClient ??= new LagoonFiles.Client(
+            _settings.LagoonFilesComputerId, _settings.LagoonFilesSecret,
+            () => LagoonFiles.CandidateUrls(_settings.LagoonFilesServerUrls),
+            url =>
             {
-                var saved = await client.DownloadAsync(file, FilesReceiveFolder, CancellationToken.None);
-                _ = Dispatcher.BeginInvoke(() => ShowToast("\uE8BD", L.T("Файл из Telegram"),
-                    Path.GetFileName(saved), () => OpenInExplorer(saved), ms: 5000));
-            }
-            catch (Exception ex)
-            {
-                _ = Dispatcher.BeginInvoke(() =>
-                    ShowToast("", L.T("Не получилось"), L.T(ex.Message)));
-            }
-        };
-        poller.Failed += msg => Dispatcher.BeginInvoke(() =>
-        {
-            _tgError = L.T(msg);
-            RenderFilesPage();
-            RefreshFilesSettings();
-        });
-        poller.OffsetMoved += offset =>
-        {
-            _settings.TelegramUpdateOffset = offset;
-            _settings.SaveSoon();
-        };
-        poller.Start();
-        _ = CheckBotAsync(_tgClient);
-    }
-
-    /// <summary>Ask Telegram who the bot is: proves the token works and gives the status line a name.</summary>
-    private async Task CheckBotAsync(TelegramFiles.Client client)
-    {
-        try
-        {
-            var name = await client.BotNameAsync(CancellationToken.None);
-            await Dispatcher.InvokeAsync(() =>
-            {
-                if (_tgClient != client) return;   // the token changed under us
-                _tgBotName = name;
-                _tgError = "";
-                RenderFilesPage();
-                RefreshFilesSettings();
+                // every answer carries the server's current address: remember it
+                var remembered = LagoonFiles.RememberServerUrl(_settings.LagoonFilesServerUrls, url);
+                if (remembered.SequenceEqual(_settings.LagoonFilesServerUrls)) return;
+                _settings.LagoonFilesServerUrls = remembered;
+                _settings.SaveSoon();
+                Dispatcher.BeginInvoke(RefreshFilesSettings);
             });
-        }
-        catch (TelegramFiles.TgException ex)
+    }
+
+    private string LagoonFilesStatusText()
+    {
+        if (_lfPairing != null) return L.T("Жду привязку…");
+        if (_lfError.Length > 0) return _lfError;
+        if (_settings.LagoonFilesPaired)
+            return L.F("Привязан: {0}. Файлы из чата с @LagoonFiles_bot падают в папку приёма сами, пока включено «Файлы на телефон».",
+                _settings.LagoonFilesPairedName.Length > 0 ? _settings.LagoonFilesPairedName : "@LagoonFiles_bot");
+        return L.T("Не привязан. Нажмите «Подключить Lagoon Files» — остров покажет код и QR для бота @LagoonFiles_bot.");
+    }
+
+    /// <summary>The Telegram tile on the Files page and its twin in Settings → Файлы.</summary>
+    private void RenderLagoonFiles()
+    {
+        if (!_filesReady) return;
+        bool paired = _settings.LagoonFilesPaired;
+        bool pairing = _lfPairing != null;
+
+        FilesLfStatus.Text = LagoonFilesStatusText();
+        FilesLfConnect.Visibility = !paired && !pairing ? Visibility.Visible : Visibility.Collapsed;
+        FilesLfConnect.IsEnabled = !_lfBusy;
+        FilesLfUnlink.Visibility = paired && !pairing ? Visibility.Visible : Visibility.Collapsed;
+        FilesLfUnlink.IsEnabled = !_lfBusy;
+        FilesLfPairing.Visibility = pairing ? Visibility.Visible : Visibility.Collapsed;
+        if (_lfPairing is { } pair)
         {
-            await Dispatcher.InvokeAsync(() =>
-            {
-                if (_tgClient != client) return;
-                _tgError = L.T(ex.Message);
-                RenderFilesPage();
-                RefreshFilesSettings();
-            });
+            FilesLfPairQr.Source = TextTools.QrCode(pair.BotUrl);
+            FilesLfPairCode.Text = L.F("Код привязки: {0}", pair.Code);
         }
-    }
-
-    private void RestartTelegram()
-    {
-        _tgPoller?.Stop();
-        _tgPoller = null;
-        _tgClient = null;
-        _tgBotName = "";
-        _tgError = "";
-        _tgPending = null;
-        ApplyPhoneFiles();
-    }
-
-    private void FilesTgConfirm_Click(object sender, RoutedEventArgs e)
-    {
-        if (_tgPending is not { } pending) return;
-        _settings.TelegramChatId = pending.ChatId;
-        _settings.TelegramChatName = pending.Username != null
-            ? $"{pending.ChatName} (@{pending.Username})" : pending.ChatName;
-        _settings.Save();
-        if (_tgPoller != null) _tgPoller.BoundChatId = pending.ChatId;
-        _tgPending = null;
-        ShowToast("\uE73E", L.T("Чат привязан"), _settings.TelegramChatName);
-        RenderFilesPage();
         RefreshFilesSettings();
     }
 
-    private void FilesTgReject_Click(object sender, RoutedEventArgs e)
+    private async void LfConnect_Click(object sender, RoutedEventArgs e)
     {
-        _tgPending = null;
+        if (_lfBusy || _lfPairing != null) return;
+        _lfBusy = true;
+        _lfError = "";
+        RenderLagoonFiles();
+        try
+        {
+            var pair = await LagoonFilesClient().PairStartAsync(Environment.MachineName, CancellationToken.None);
+            _lfPairing = pair;
+            _lfPairPoll?.Cancel();
+            _lfPairPoll = new CancellationTokenSource();
+            _ = PollPairingAsync(pair, _lfPairPoll.Token);
+            // the code screen lives on the Files page: take the user there
+            TabFiles.IsChecked = true;
+            SetMode(Mode.Expanded);
+            OnPageShown();
+        }
+        catch (Exception ex)
+        {
+            _lfError = L.T(ex.Message);
+            ShowToast("", L.T("Не получилось"), _lfError);
+        }
+        finally
+        {
+            _lfBusy = false;
+            RenderFilesPage();
+        }
+    }
+
+    /// <summary>While the code is on screen: ask the relay every ~2 s whether the bot bound the chat.</summary>
+    private async Task PollPairingAsync(LagoonFiles.PairStart pair, CancellationToken ct)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(Math.Max(30, pair.ExpiresInSeconds));
+        try
+        {
+            while (!ct.IsCancellationRequested && DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(2), ct);
+                LagoonFiles.PairStatus status;
+                try { status = await LagoonFilesClient().PairStatusAsync(ct); }
+                catch (OperationCanceledException) { throw; }
+                catch { continue; }   // a hiccup while waiting is not a verdict
+                if (!status.Paired) continue;
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    _lfPairing = null;
+                    _lfError = "";
+                    _settings.LagoonFilesPaired = true;
+                    _settings.LagoonFilesPairedName = PairedDisplayName(status.TgName);
+                    _settings.Save();
+                    ShowToast("\uE73E", L.T("Lagoon Files подключён"), _settings.LagoonFilesPairedName);
+                    if (_settings.PhoneFilesEnabled) StartLagoonFilesPoller();
+                    RenderFilesPage();
+                });
+                return;
+            }
+            if (!ct.IsCancellationRequested)
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    _lfPairing = null;
+                    _lfError = L.T("Код привязки истёк. Нажмите «Подключить Lagoon Files» ещё раз.");
+                    RenderFilesPage();
+                });
+        }
+        catch (OperationCanceledException) { /* cancelled or replaced by a new code */ }
+    }
+
+    private static string PairedDisplayName(string? tgName)
+    {
+        var name = (tgName ?? "").Trim();
+        if (name.Length == 0) return "@LagoonFiles_bot";
+        // the relay sends a username or a plain name; only a username gets the @
+        return !name.Contains(' ') && !name.StartsWith('@') ? "@" + name : name;
+    }
+
+    private void LfPairCancel_Click(object sender, RoutedEventArgs e)
+    {
+        _lfPairPoll?.Cancel();
+        _lfPairing = null;
         RenderFilesPage();
+    }
+
+    private void LfOpenBot_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lfPairing is not { } pair) return;
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(pair.BotUrl)
+                { UseShellExecute = true });
+        }
+        catch (Exception ex) { ShowToast("", L.T("Не получилось"), ex.Message); }
+    }
+
+    private async void LfUnlink_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lfBusy) return;
+        _lfBusy = true;
+        RenderLagoonFiles();
+        try
+        {
+            await LagoonFilesClient().UnlinkAsync(CancellationToken.None);
+            _settings.LagoonFilesPaired = false;
+            _settings.LagoonFilesPairedName = "";
+            _settings.Save();
+            _lfPoller?.Stop();
+            _lfPoller = null;
+            _lfError = "";
+            ShowToast("\uE73E", L.T("Компьютер отвязан от Lagoon Files"), null);
+        }
+        catch (Exception ex)
+        {
+            _lfError = L.T(ex.Message);
+            ShowToast("", L.T("Не получилось"), _lfError);
+        }
+        finally
+        {
+            _lfBusy = false;
+            RenderFilesPage();
+        }
+    }
+
+    /// <summary>One status ask: refresh the cached pairing (and the server address) from the relay.</summary>
+    private async Task RefreshLagoonFilesStatusAsync()
+    {
+        try
+        {
+            var status = await LagoonFilesClient().PairStatusAsync(CancellationToken.None);
+            await Dispatcher.InvokeAsync(() =>
+            {
+                bool was = _settings.LagoonFilesPaired;
+                _settings.LagoonFilesPaired = status.Paired;
+                _settings.LagoonFilesPairedName = status.Paired ? PairedDisplayName(status.TgName) : "";
+                if (was != status.Paired) _settings.Save();
+                if (!status.Paired) { _lfPoller?.Stop(); _lfPoller = null; }
+                _lfError = "";
+                RenderFilesPage();
+            });
+        }
+        catch (LagoonFiles.LagoonFilesException ex) when (ex.Code is "unauthorized")
+        {
+            // the relay does not know this identity any more: start pairing from scratch
+            await Dispatcher.InvokeAsync(() =>
+            {
+                _settings.LagoonFilesPaired = false;
+                _settings.LagoonFilesPairedName = "";
+                _settings.Save();
+                _lfPoller?.Stop();
+                _lfPoller = null;
+                RenderFilesPage();
+            });
+        }
+        catch { /* offline at start is not news: the cached status stays, the poller retries */ }
+    }
+
+    private void StartLagoonFilesPoller()
+    {
+        if (_lfPoller != null || !_settings.LagoonFilesPaired) return;
+        var poller = new LagoonFiles.Poller(LagoonFilesClient(), () => FilesReceiveFolder);
+        _lfPoller = poller;
+        poller.FileReceived += path => Dispatcher.BeginInvoke(() =>
+        {
+            _lfError = "";
+            ShowToast("\uE8BD", L.T("Файл из Telegram"), Path.GetFileName(path),
+                () => OpenInExplorer(path), ms: 5000);
+            RenderFilesPage();
+        });
+        poller.Failed += msg => Dispatcher.BeginInvoke(() =>
+        {
+            _lfError = L.T(msg);
+            RenderLagoonFiles();
+        });
+        poller.NotPaired += () => Dispatcher.BeginInvoke(() =>
+        {
+            _lfPoller = null;
+            _settings.LagoonFilesPaired = false;
+            _settings.LagoonFilesPairedName = "";
+            _settings.Save();
+            RenderFilesPage();
+        });
+        poller.Start();
     }
 
     private async Task SendToTelegramAsync(string path, Button button)
     {
-        if (_settings.TelegramBotToken.Length == 0 || _settings.TelegramChatId == 0)
+        if (!_settings.LagoonFilesPaired)
         {
             ShowToast("", L.T("Telegram ещё не привязан"),
-                L.T("Вставьте токен бота в Настройки → Файлы и напишите боту /start."));
+                L.T("Подключите Lagoon Files во вкладке «Файлы» или в Настройки → Файлы — тогда файл уйдёт в ваш чат с ботом."));
             return;
         }
         if (!File.Exists(path)) { RenderFilesPage(); return; }
         var size = new FileInfo(path).Length;
-        if (!TelegramFiles.CanSend(size))
+        if (!LagoonFiles.CanSend(size))
         {
             ShowToast("", L.T("Файл больше 50 МБ"),
                 L.T("Telegram через бота такие не принимает. Отдайте его по Wi-Fi — QR-код выше."));
             return;
         }
         button.IsEnabled = false;
+        var caption = button.Content;
+        var progress = new Progress<double>(done =>
+            button.Content = L.F("Отправка… {0}%", (int)Math.Round(done * 100)));
         try
         {
-            _tgClient ??= new TelegramFiles.Client(_settings.TelegramBotToken);
-            await _tgClient.SendDocumentAsync(_settings.TelegramChatId, path, CancellationToken.None);
+            await LagoonFilesClient().SendFileAsync(path, progress, CancellationToken.None);
+            _lfError = "";
             ShowToast("\uE73E", L.T("Отправлено в Telegram"), Path.GetFileName(path));
+        }
+        catch (LagoonFiles.LagoonFilesException ex) when (ex.Code is "not_paired" or "unauthorized")
+        {
+            _settings.LagoonFilesPaired = false;
+            _settings.LagoonFilesPairedName = "";
+            _settings.Save();
+            _lfPoller?.Stop();
+            _lfPoller = null;
+            ShowToast("", L.T("Telegram ещё не привязан"),
+                L.T("Подключите Lagoon Files во вкладке «Файлы» или в Настройки → Файлы — тогда файл уйдёт в ваш чат с ботом."));
+            RenderFilesPage();
         }
         catch (Exception ex)
         {
-            ShowToast("", L.T("Не получилось"), L.T(ex.Message));
+            _lfError = L.T(ex.Message);
+            ShowToast("", L.T("Не получилось"), _lfError);
+            RenderLagoonFiles();
         }
-        finally { button.IsEnabled = true; }
+        finally
+        {
+            button.Content = caption;
+            button.IsEnabled = true;
+        }
     }
 
     // ------------------------------------------------------------------ settings section
 
-    /// <summary>The token box and status in Settings → Файлы. The saved token is never shown back.</summary>
+    /// <summary>The Lagoon Files block in Settings → Файлы: status, connect/unlink, the server address.</summary>
     private void RefreshFilesSettings()
     {
         if (!_filesReady) return;
         FilesFolderText.Text = FilesReceiveFolder;
-        TgUnbindButton.Visibility = _settings.TelegramChatId != 0 ? Visibility.Visible : Visibility.Collapsed;
-        TgSettingsStatus.Text = _settings.TelegramBotToken.Length == 0
-            ? L.T("Токен ещё не вставлен.")
-            : _tgError.Length > 0 ? _tgError
-            : _settings.TelegramChatId != 0
-                ? L.F("Токен сохранён. Привязан чат: {0}.", _settings.TelegramChatName)
-                : _tgBotName.Length > 0
-                    ? L.F("Токен сохранён, бот {0} на связи. Напишите ему /start и подтвердите привязку во вкладке «Файлы».", _tgBotName)
-                    : L.T("Токен сохранён. Включите «Файлы на телефон» во вкладке «Файлы» и напишите боту /start.");
+        LfSettingsStatus.Text = LagoonFilesStatusText();
+        LfSettingsConnect.Visibility = !_settings.LagoonFilesPaired && _lfPairing == null
+            ? Visibility.Visible : Visibility.Collapsed;
+        LfSettingsConnect.IsEnabled = !_lfBusy;
+        LfSettingsUnlink.Visibility = _settings.LagoonFilesPaired && _lfPairing == null
+            ? Visibility.Visible : Visibility.Collapsed;
+        LfSettingsUnlink.IsEnabled = !_lfBusy;
+        var current = _settings.LagoonFilesServerUrls.FirstOrDefault() ?? LagoonFiles.DefaultServerUrl;
+        if (LfServerUrlBox.Text != current && !LfServerUrlBox.IsKeyboardFocusWithin)
+            LfServerUrlBox.Text = current;
     }
 
-    private static readonly Regex BotTokenShape = new(@"^\d{5,}:[A-Za-z0-9_-]{30,}$", RegexOptions.Compiled);
-
-    private void TgTokenBox_Changed(object sender, RoutedEventArgs e)
+    private void LfServerUrlApply_Click(object sender, RoutedEventArgs e)
     {
-        if (_settingsLoading) return;
-        var token = TgTokenBox.Password.Trim().Trim('"', '\'').Trim();
-        // a half-typed token is not a token yet; the saved one stays until a whole new one arrives
-        if (!BotTokenShape.IsMatch(token) || token == _settings.TelegramBotToken) return;
-        _settings.TelegramBotToken = token;
+        var url = LagoonFiles.NormalizeServerUrl(LfServerUrlBox.Text);
+        if (url.Length == 0)
+        {
+            ShowToast("", L.T("Не получилось"),
+                L.T("Адрес выглядит неправильно. Вставьте адрес целиком, например https://…trycloudflare.com"));
+            return;
+        }
+        _settings.LagoonFilesServerUrls =
+            LagoonFiles.RememberServerUrl(_settings.LagoonFilesServerUrls, url);
         _settings.Save();
-        TgTokenBox.Password = "";   // never keep showing it
-        RestartTelegram();
-        ShowToast("\uE73E", L.T("Токен бота сохранён"),
-            L.T("Теперь напишите боту /start с телефона и подтвердите привязку во вкладке «Файлы»."));
-    }
-
-    private void TgTokenClear_Click(object sender, RoutedEventArgs e)
-    {
-        _settings.TelegramBotToken = "";
-        _settings.TelegramChatId = 0;
-        _settings.TelegramChatName = "";
-        _settings.Save();
-        TgTokenBox.Password = "";
-        RestartTelegram();
-    }
-
-    private void TgUnbind_Click(object sender, RoutedEventArgs e)
-    {
-        _settings.TelegramChatId = 0;
-        _settings.TelegramChatName = "";
-        _settings.Save();
-        if (_tgPoller != null) _tgPoller.BoundChatId = 0;
+        LfServerUrlBox.Text = url;
+        _lfError = "";
+        // the reader may be sitting in backoff on the dead address: restart it now
+        _lfPoller?.Stop();
+        _lfPoller = null;
+        if (_settings.PhoneFilesEnabled) StartLagoonFilesPoller();
+        if (_settings.LagoonFilesPaired) _ = RefreshLagoonFilesStatusAsync();
+        ShowToast("\uE73E", L.T("Адрес сервера сохранён"), url);
         RenderFilesPage();
-        RefreshFilesSettings();
     }
 }

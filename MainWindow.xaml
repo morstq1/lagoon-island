@@ -1022,7 +1022,7 @@
               </UniformGrid>
             </StackPanel>
 
-            <!-- ======== FILES TO THE PHONE: Wi-Fi page with a QR code + the user's Telegram bot ======== -->
+            <!-- ======== FILES TO THE PHONE: Wi-Fi page with a QR code + the shared @LagoonFiles_bot ======== -->
             <StackPanel x:Name="FilesPage" Width="620" Visibility="Collapsed" AllowDrop="True"
                         DragEnter="FilesPage_DragEnter" Drop="FilesPage_Drop">
               <Border Style="{StaticResource Tile}">
@@ -1066,15 +1066,37 @@
               </Border>
               <Border Style="{StaticResource Tile}" Margin="0,10,0,0">
                 <StackPanel>
-                  <TextBlock Style="{StaticResource Caption}" Text="TELEGRAM"/>
-                  <TextBlock x:Name="FilesTgStatus" Style="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"/>
-                  <StackPanel x:Name="FilesTgPending" Visibility="Collapsed" Margin="0,8,0,0">
-                    <TextBlock x:Name="FilesTgPendingText" TextWrapping="Wrap" FontSize="12.5"/>
-                    <WrapPanel Margin="0,8,0,0">
-                      <Button Style="{StaticResource AccentPill}" Content="Это я, привязать" Margin="0,0,8,0"
-                              Click="FilesTgConfirm_Click"/>
-                      <Button Style="{StaticResource GhostPill}" Padding="12,6" Content="Не я" Click="FilesTgReject_Click"/>
-                    </WrapPanel>
+                  <TextBlock Style="{StaticResource Caption}" Text="TELEGRAM · LAGOON FILES"/>
+                  <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" FontSize="11.5" Margin="0,8,0,0"
+                             Text="Общий бот @LagoonFiles_bot: привяжите этот компьютер к своему чату — файлы с ПК придут именно вам, а присланные боту упадут именно сюда. С компьютера на телефон — до 50 МБ, с телефона на компьютер — до 20 МБ (ограничение Telegram для ботов)."/>
+                  <TextBlock x:Name="FilesLfStatus" Style="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                  <WrapPanel Margin="0,8,0,0">
+                    <Button x:Name="FilesLfConnect" Style="{StaticResource AccentPill}" Content="Подключить Lagoon Files"
+                            Margin="0,0,8,6" Click="LfConnect_Click"/>
+                    <Button x:Name="FilesLfUnlink" Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6"
+                            Content="Отвязать" Click="LfUnlink_Click" Visibility="Collapsed"/>
+                  </WrapPanel>
+                  <StackPanel x:Name="FilesLfPairing" Visibility="Collapsed" Margin="0,4,0,0">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                      </Grid.ColumnDefinitions>
+                      <Border Background="White" CornerRadius="14" Padding="8" VerticalAlignment="Top">
+                        <Image x:Name="FilesLfPairQr" Width="132" Height="132" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                      </Border>
+                      <StackPanel Grid.Column="1" Margin="14,0,0,0">
+                        <TextBlock x:Name="FilesLfPairCode" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                   Text="Откройте бота по ссылке или отсканируйте QR телефоном и нажмите Start — привязка произойдёт сама. Код действует 10 минут."/>
+                        <WrapPanel Margin="0,10,0,0">
+                          <Button Style="{StaticResource AccentPill}" Content="Открыть бота" Margin="0,0,8,6"
+                                  Click="LfOpenBot_Click"/>
+                          <Button Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6"
+                                  Content="Отмена" Click="LfPairCancel_Click"/>
+                        </WrapPanel>
+                      </StackPanel>
+                    </Grid>
                   </StackPanel>
                 </StackPanel>
               </Border>
@@ -1330,6 +1352,17 @@
                     <CheckBox x:Name="AutoLayoutSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Автопереключение раскладки"/>
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,-4,0,8"
                                Text="Слово, набранное не в той раскладке, исправляется само: ghbdtn станет «привет», а раскладка переключится на русскую. Работает в других программах, остров не трогает пароли."/>
+                    <TextBlock Text="Слова, которые не исправлять" FontSize="13" Margin="18,0,0,2"/>
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="18,0,0,6"
+                               Text="Автопереключение не тронет эти слова, как бы вы их ни набрали. Сокращения вроде «пк», «тг» и «лол» остров и так знает — сюда добавьте свои: ник, название, сленг."/>
+                    <WrapPanel x:Name="LayoutExceptionChips" Margin="18,0,0,0"/>
+                    <TextBlock x:Name="LayoutExceptionsEmpty" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="18,0,0,6"
+                               Text="Пока пусто: работают только встроенные исключения."/>
+                    <DockPanel Margin="18,0,0,10">
+                      <Button DockPanel.Dock="Right" Style="{StaticResource GhostPill}" Padding="12,6" Margin="8,0,0,0" Content="Добавить" Click="LayoutExceptionAdd_Click"/>
+                      <TextBox x:Name="LayoutExceptionBox" Style="{StaticResource SoftBox}" Height="30" KeyDown="LayoutExceptionBox_KeyDown"
+                               ToolTip="Например: пк"/>
+                    </DockPanel>
                     <CheckBox x:Name="LevelsSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Показывать громкость и яркость рядом с островом"/>
                     <CheckBox x:Name="ProgressSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Копирование, распаковка и другие долгие задачи — на острове"/>
                     <CheckBox x:Name="MonitorSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Переходить на монитор, где сейчас курсор"/>
@@ -1547,21 +1580,24 @@
                   <StackPanel Tag="Файлы|&#xE8B7;" Visibility="Collapsed">
                 <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
                   <StackPanel>
-                    <TextBlock Style="{StaticResource Caption}" Text="ФАЙЛЫ НА ТЕЛЕФОН · TELEGRAM-БОТ"/>
+                    <TextBlock Style="{StaticResource Caption}" Text="ФАЙЛЫ НА ТЕЛЕФОН · LAGOON FILES"/>
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" FontSize="11.5" Margin="0,8,0,0"
-                               Text="1. Создайте своего бота у @BotFather (команда /newbot) и скопируйте его токен. 2. Вставьте токен сюда. 3. Включите «Файлы на телефон» во вкладке «Файлы» и напишите боту /start — остров попросит подтвердить привязку чата. После этого файлы из чата будут сами падать на компьютер, а с компьютера их можно отправлять кнопкой «В Telegram»."/>
-                    <TextBlock Text="Токен бота" Margin="0,10,0,4"/>
-                    <PasswordBox x:Name="TgTokenBox" Style="{StaticResource SoftPasswordBox}" Height="30"
-                                 PasswordChanged="TgTokenBox_Changed"/>
-                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" FontSize="11" Margin="0,5,0,0"
-                               Text="Токен хранится только на этом ПК (зашифрован) и никуда не отправляется, кроме самого Telegram."/>
-                    <TextBlock x:Name="TgSettingsStatus" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                               Text="Общий бот @LagoonFiles_bot: привяжите этот компьютер к своему чату — файлы с ПК придут именно вам, а присланные боту упадут именно сюда. С компьютера на телефон — до 50 МБ, с телефона на компьютер — до 20 МБ (ограничение Telegram для ботов)."/>
+                    <TextBlock x:Name="LfSettingsStatus" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"/>
                     <WrapPanel Margin="0,8,0,0">
-                      <Button x:Name="TgUnbindButton" Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6"
-                              Content="Отвязать чат" Click="TgUnbind_Click" Visibility="Collapsed"/>
-                      <Button Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6"
-                              Content="Убрать токен" Click="TgTokenClear_Click"/>
+                      <Button x:Name="LfSettingsConnect" Style="{StaticResource AccentPill}" Content="Подключить Lagoon Files"
+                              Margin="0,0,8,6" Click="LfConnect_Click"/>
+                      <Button x:Name="LfSettingsUnlink" Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6"
+                              Content="Отвязать" Click="LfUnlink_Click" Visibility="Collapsed"/>
                     </WrapPanel>
+                    <TextBlock Text="Адрес сервера" Margin="0,6,0,4"/>
+                    <DockPanel>
+                      <Button DockPanel.Dock="Right" Style="{StaticResource GhostPill}" Padding="12,6" Margin="8,0,0,0"
+                              Content="Применить" Click="LfServerUrlApply_Click"/>
+                      <TextBox x:Name="LfServerUrlBox" Style="{StaticResource SoftBox}" Height="30"/>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" FontSize="11" Margin="0,5,0,0"
+                               Text="Если адрес сменился, пока остров был выключен, бот пришлёт новый адрес в чат (или покажет по команде /status) — вставьте его сюда."/>
                   </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Tile}" Margin="0,0,0,10">

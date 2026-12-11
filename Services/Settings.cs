@@ -137,6 +137,11 @@ public sealed class Settings
     public bool ShowKeyboardLayout { get; set; } = true;
     /// <summary>Punto-style: a word typed in the wrong layout ("ghbdtn") is fixed and the layout switched.</summary>
     public bool AutoLayoutSwitch { get; set; } = true;
+    /// <summary>
+    /// The user's own words the layout switcher must never fix ("пк", a nickname, …),
+    /// lower case, on top of the built-in exceptions. Empty in old settings files.
+    /// </summary>
+    public List<string> LayoutNeverConvertWords { get; set; } = [];
     /// <summary>The island stays where it is: no dragging, no swipe-away.</summary>
     public bool LockPosition { get; set; }
     /// <summary>Size of the island, 80…130 %.</summary>
@@ -426,45 +431,69 @@ public sealed class Settings
     public string GeminiVoice { get; set; } = "Kore";
     public int GeminiVoiceVolume { get; set; } = 100;
 
-    // files to the phone (Wi-Fi page + the user's own Telegram bot)
-    /// <summary>The Wi-Fi file page and the Telegram reader run only while this is on.</summary>
+    // files to the phone (Wi-Fi page + the shared @LagoonFiles_bot relay).
+    // Settings files from the old own-bot mode (TelegramBotTokenSealed,
+    // TelegramChatId, …) still load: unknown fields are ignored, and the old
+    // token disappears from the file on the next save.
+    /// <summary>The Wi-Fi file page and the Lagoon Files queue reader run only while this is on.</summary>
     public bool PhoneFilesEnabled { get; set; }
     /// <summary>Where received files land ("" = Downloads\Lagoon).</summary>
     public string FilesReceiveFolder { get; set; } = "";
-    /// <summary>The Telegram chat the user confirmed as theirs (0 = not bound yet).</summary>
-    public long TelegramChatId { get; set; }
-    /// <summary>How that chat is called, for the settings line ("Имя (@username)").</summary>
-    public string TelegramChatName { get; set; } = "";
-    /// <summary>How far getUpdates has been read, so a restart does not fetch old files again.</summary>
-    public long TelegramUpdateOffset { get; set; }
+    /// <summary>This installation's id on the Lagoon Files relay ("" until first pairing).</summary>
+    public string LagoonFilesComputerId { get; set; } = "";
+    /// <summary>Last working relay addresses, newest first (the baked-in default is tried after them).</summary>
+    public List<string> LagoonFilesServerUrls { get; set; } = [];
+    /// <summary>Whether the relay last said this computer is paired with a chat.</summary>
+    public bool LagoonFilesPaired { get; set; }
+    /// <summary>The paired account as the relay calls it ("@username" or a name), for the status line.</summary>
+    public string LagoonFilesPairedName { get; set; } = "";
 
-    private string _telegramToken = "", _telegramTokenSealed = "";
+    private string _lagoonFilesSecret = "", _lagoonFilesSecretSealed = "";
 
-    /// <summary>The user's bot token itself: kept in memory only, never written as text (see <see cref="TelegramBotTokenSealed"/>).</summary>
+    /// <summary>The relay secret itself: kept in memory only, never written as text (see <see cref="LagoonFilesSecretSealed"/>).</summary>
     [JsonIgnore]
-    public string TelegramBotToken
+    public string LagoonFilesSecret
     {
-        get => _telegramToken;
+        get => _lagoonFilesSecret;
         set
         {
             value ??= "";
-            if (value == _telegramToken) return;
-            _telegramToken = value;
-            _telegramTokenSealed = Seal(value);
+            if (value == _lagoonFilesSecret) return;
+            _lagoonFilesSecret = value;
+            _lagoonFilesSecretSealed = Seal(value);
             Log.Hide(value);
         }
     }
 
-    /// <summary>The bot token as written to the file: encrypted for this Windows user (DPAPI), base64.</summary>
-    public string TelegramBotTokenSealed
+    /// <summary>The relay secret as written to the file: encrypted for this Windows user (DPAPI), base64.</summary>
+    public string LagoonFilesSecretSealed
     {
-        get => _telegramTokenSealed;
+        get => _lagoonFilesSecretSealed;
         set
         {
-            _telegramTokenSealed = value ?? "";
-            _telegramToken = Unseal(_telegramTokenSealed);
-            Log.Hide(_telegramToken);
+            _lagoonFilesSecretSealed = value ?? "";
+            _lagoonFilesSecret = Unseal(_lagoonFilesSecretSealed);
+            Log.Hide(_lagoonFilesSecret);
         }
+    }
+
+    /// <summary>
+    /// Make sure this computer has a relay identity, generating one on first use.
+    /// An id whose secret cannot be read (settings copied from another PC) is
+    /// replaced together with the secret: the relay knows that id under the old
+    /// secret and would refuse this one forever. True when something changed
+    /// and the caller should save.
+    /// </summary>
+    public bool EnsureLagoonFilesIdentity()
+    {
+        if (LagoonFiles.IsValidComputerId(LagoonFilesComputerId)
+            && LagoonFiles.IsValidSecret(LagoonFilesSecret))
+            return false;
+        LagoonFilesComputerId = LagoonFiles.GenerateComputerId();
+        LagoonFilesSecret = LagoonFiles.GenerateSecret();
+        LagoonFilesPaired = false;
+        LagoonFilesPairedName = "";
+        return true;
     }
 
     /// <summary>The settings file; tests point it elsewhere.</summary>

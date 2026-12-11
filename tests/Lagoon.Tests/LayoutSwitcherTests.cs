@@ -72,6 +72,69 @@ public class LayoutSwitcherTests
     public void CorrectTextIsLeftAlone(string typed, string candidate, bool typedEnglish) =>
         Assert.False(LayoutSwitcher.ShouldConvert(typed, candidate, typedEnglish));
 
+    // abbreviations and slang written as-is: the other-layout reading is a
+    // dictionary word ("пк" -> "gr", "тг" -> "nu", "вк" -> "dr") or the typed
+    // form looks like gibberish ("впн", "pls"), but they must stay untouched
+    [Theory]
+    [InlineData("пк", "gr", false)]
+    [InlineData("тг", "nu", false)]
+    [InlineData("вк", "dr", false)]
+    [InlineData("гг", "uu", false)]
+    [InlineData("лол", "kjk", false)]
+    [InlineData("кек", "rtr", false)]
+    [InlineData("имхо", "bv[j", false)]
+    [InlineData("дс", "lc", false)]
+    [InlineData("впн", "dgy", false)]
+    [InlineData("ии", "bb", false)]
+    [InlineData("афк", "far", false)]
+    [InlineData("vk", "мл", true)]
+    [InlineData("pc", "зс", true)]
+    [InlineData("tg", "еп", true)]
+    [InlineData("pls", "зды", true)]
+    [InlineData("wtf", "цеа", true)]
+    [InlineData("afk", "фал", true)]
+    [InlineData("dns", "вты", true)]
+    public void AbbreviationsAreLeftAlone(string typed, string candidate, bool typedEnglish) =>
+        Assert.False(LayoutSwitcher.ShouldConvert(typed, candidate, typedEnglish));
+
+    // ...but "ds"/"yt" typed in English are "вы"/"не" in the wrong layout far
+    // more often than Discord/YouTube, so those conversions still win
+    [Theory]
+    [InlineData("ds", "вы")]
+    [InlineData("yt", "не")]
+    [InlineData("tt", "ее")]
+    public void CommonRussianWordsStillConvertFromEnglish(string typed, string candidate) =>
+        Assert.True(LayoutSwitcher.ShouldConvert(typed, candidate, typedEnglish: true));
+
+    [Fact]
+    public void UserExceptionWordsAreLeftAloneInBothLayouts()
+    {
+        try
+        {
+            // stored messy on purpose: normalisation trims, lower-cases, dedupes
+            LayoutSwitcher.SetUserNeverConvert(new[] { "  DS ", "ds", "", "руддщ" });
+            Assert.False(LayoutSwitcher.ShouldConvert("ds", "вы", typedEnglish: true));
+            Assert.False(LayoutSwitcher.ShouldConvert("руддщ", "hello", typedEnglish: false));
+            // ordinary conversion around the exceptions is untouched
+            Assert.True(LayoutSwitcher.ShouldConvert("ghbdtn", "привет", typedEnglish: true));
+        }
+        finally
+        {
+            LayoutSwitcher.SetUserNeverConvert(Array.Empty<string>());
+        }
+        // and with the list cleared the same words convert again
+        Assert.True(LayoutSwitcher.ShouldConvert("ds", "вы", typedEnglish: true));
+    }
+
+    [Fact]
+    public void ExceptionWordNormalisation() =>
+        Assert.Equal("пк", LayoutSwitcher.NormalizeNeverConvertWord("  ПК "));
+
+    [Fact]
+    public void BuiltInExceptionsCoverAbbreviations() =>
+        Assert.True(LayoutSwitcher.BuiltInNeverConvertCount > 50,
+            $"only {LayoutSwitcher.BuiltInNeverConvertCount} built-in exceptions");
+
     [Fact]
     public void BuiltInDictionaryIsLoaded() =>
         // ~146k Russian + ~86k English words in the embedded resource

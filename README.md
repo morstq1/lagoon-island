@@ -143,7 +143,7 @@ The full list is in **[CHANGELOG.md](CHANGELOG.md)**. Highlights:
 | 💬 **Messages** | Telegram, Discord, Viber… pop up on the island with an unread counter |
 | 🤖 **Claude Code** | permission requests with Allow / Deny buttons, "Claude finished" |
 
-**Expanded**, there are 11 pages:
+**Expanded**, there are 12 pages:
 
 | Page | What it does |
 |---|---|
@@ -156,6 +156,7 @@ The full list is in **[CHANGELOG.md](CHANGELOG.md)**. Highlights:
 | 📝 Notes | quick notes; Enter saves, Shift+Enter is a new line |
 | 📅 Calendar | reminders in plain words (`18:30`, `tomorrow 9:00`, `in 20 min` and the same in every language) and your Google / Outlook calendar via a private ICS link |
 | 🖥 System | CPU / GPU / RAM, Discord mic & deafen, Do Not Disturb for 30 min / 1 h / 2 h, who uses mic and camera, battery of devices that report it |
+| 📱 Files | files between PC and phone: over Wi-Fi via a QR code page, or through the shared Telegram bot @LagoonFiles_bot — link this computer to your chat once with a code, files from the PC arrive to you personally and files sent to the bot land on this PC |
 | 🧩 Widgets | desktop widgets: clock, music, weather, system, photos, notes and more |
 | ⚙️ Settings | look, character, home layout, behaviour, actions, Claude Code |
 

@@ -186,6 +186,7 @@ public partial class MainWindow
         CapsSwitch.IsChecked = _settings.ShowCapsLock;
         LayoutSwitch.IsChecked = _settings.ShowKeyboardLayout;
         AutoLayoutSwitch.IsChecked = _settings.AutoLayoutSwitch;
+        RefreshLayoutExceptions();
         LevelsSwitch.IsChecked = _settings.ShowLevels;
         ProgressSwitch.IsChecked = _settings.ShowProgress;
         MonitorSwitch.IsChecked = _settings.FollowMonitor;

@@ -2,6 +2,13 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.3.0 — 2026-12-11
+
+- **Files through the shared @LagoonFiles_bot — no bot of your own needed.** Telegram file transfer no longer asks you to create a personal bot and paste its token. There is now one shared bot, @LagoonFiles_bot, with a small relay server: link this computer to your own chat once with a short code (or the t.me link), and files sent from the island arrive to you personally, while files you send to the bot land on this computer (Downloads\Lagoon, with a notification). Other people's files never reach you and yours never reach them. Limits are Telegram's: up to 50 MB from PC to phone, up to 20 MB from phone to PC. The Wi-Fi QR-code way works as before.
+- **Layout switching learned words it must never touch.** Abbreviations and chat slang people write as-is — «пк», «тг», «вк», «впн», «лол», "pc", "vpn", "lol", "wtf" and 100+ more — are no longer "fixed" into gibberish. And Settings → Behavior now has your own exception list: add any word and the island will leave it exactly as typed.
+- **Файлы через общий бот @LagoonFiles_bot — свой бот больше не нужен.** Перенос файлов через Telegram больше не просит создавать личного бота и вставлять его токен. Теперь есть один общий бот @LagoonFiles_bot с небольшим сервером-посредником: один раз привяжите компьютер к своему чату коротким кодом (или по ссылке t.me) — и файлы с острова будут приходить именно вам, а файлы, присланные боту, падать именно на этот компьютер (Загрузки\Lagoon, с уведомлением). Чужие файлы к вам не попадут, ваши — к чужим тоже. Лимиты — телеграмные: с ПК на телефон до 50 МБ, с телефона на ПК до 20 МБ. Способ по Wi-Fi с QR-кодом работает как раньше.
+- **Автораскладка выучила слова, которые нельзя трогать.** Аббревиатуры и чат-сленг, которые пишут как есть, — «пк», «тг», «вк», «впн», «лол», pc, vpn, lol, wtf и ещё 100+ слов — больше не «исправляются» в абракадабру. А в Настройки → Поведение теперь есть свой список исключений: добавьте любое слово, и остров оставит его ровно как набрано.
+
 ## 2.2.2 — 2026-12-11
 
 - **Home is the main page again.** The island used to open on the tab you use most (learned habits — for many people that meant Chats). Now it opens on Home, unless you folded it only seconds ago or something live needs attention (a running timer, a Discord call, something just copied).
