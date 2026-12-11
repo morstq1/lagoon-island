@@ -143,6 +143,7 @@ public partial class MainWindow : Window
         Safely("shape", () => UpdateShape(false));
         Safely("home", InitHome);
         Safely("settings page", InitSettingsPage);
+        Safely("start tab", () => { var t = StartTabButton(); if (t != TabHome) t.IsChecked = true; });
         Safely("buddy", InitBuddyReactions);
         Safely("updates", InitUpdates);
         Safely("layout switcher", () => { if (_settings.AutoLayoutSwitch && !IsToolRun) LayoutSwitcher.Start(); });

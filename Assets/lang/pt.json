@@ -1395,5 +1395,7 @@
   "служба работает · {0}": "serviço rodando · {0}",
   "установлена, остановлена": "instalado, parado",
   "Развернуть": "Expandir",
-  "Свернуть карточку": "Recolher"
+  "Свернуть карточку": "Recolher",
+  "Главная страница острова": "Página principal da ilha",
+  "Вкладка, которая открывается при запуске и при открытии острова. По умолчанию — Главная.": "A aba que abre ao iniciar e ao expandir a ilha. Início por padrão."
 }

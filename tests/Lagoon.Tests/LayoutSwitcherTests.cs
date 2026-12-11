@@ -14,6 +14,13 @@ public class LayoutSwitcherTests
     [InlineData("cnjk", "стол")]
     [InlineData("jryj", "окно")]
     [InlineData("gecnm", "пусть")]
+    [InlineData("xt", "че")]             // morstq's live examples: short words,
+    [InlineData("nfv", "там")]           // words with ; (ж) inside, and пусть
+    [InlineData("nj;t", "тоже")]
+    [InlineData("ofc", "щас")]
+    [InlineData(",ele", "буду")]         // frequent forms the dictionary lacks
+    [InlineData("vjuen", "могут")]
+    [InlineData("vt;le", "между")]
     [InlineData("ns", "ты")]             // two-letter words convert too
     [InlineData("rfr", "как")]
     [InlineData("xnj", "что")]

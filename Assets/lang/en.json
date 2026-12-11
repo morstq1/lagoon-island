@@ -1395,5 +1395,7 @@
   "служба работает · {0}": "service running · {0}",
   "установлена, остановлена": "installed, stopped",
   "Развернуть": "Expand",
-  "Свернуть карточку": "Collapse"
+  "Свернуть карточку": "Collapse",
+  "Главная страница острова": "The island's main page",
+  "Вкладка, которая открывается при запуске и при открытии острова. По умолчанию — Главная.": "The tab that opens at launch and when you unfold the island. Home by default."
 }

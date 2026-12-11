@@ -106,6 +106,13 @@ public static class LayoutSwitcher
         "yfi", "yflj", "yflt;lf", "yfrjytw", "yfv", "yfxbyfnm", "yfxfkmybr", "yhfdbnmcz",
         "yjc", "yjdsq", "yjuf", "yjxm", "yjxm.", "yt", "yt,j", "ytdjpvj;yj",
         "ytghfdbkmysq", "ythd", "ytkmpz", "ytltkz", "zhrbq", "zpsr", "zqwj",
+        // frequent words the dictionaries do not carry (че, щас, буду, может…)
+        // and a few more everyday forms; every typed form here was checked
+        // against the English dictionary — none of them is an English word
+        "xt", "ofc", ",ele", ",eltim", ",eltv", ",eltnt", "vjuen", "ltkf.",
+        "ltkftn", "pyf.", "pyftn", "levf.", "levftn", "ujdjh.", "ujdjhbn",
+        "crf;e", "lfqnt", "gkj[j", "yjdfz", "yjdjt", "lheufz", "lheujt",
+        "nfrfz", "nfrjt", "rf;lfz", "vt;le",
     };
 
     private static readonly HashSet<string> TypedInRussian = new()
@@ -578,6 +585,17 @@ public static class LayoutSwitcher
     {
         if (Running) return;
         SetUserNeverConvert(Settings.Current.LayoutNeverConvertWords);
+        // Warm the dictionaries up NOW, on a background thread. The first word
+        // check used to decompress and index 232k words inside the keyboard
+        // hook callback itself — Windows silently drops a low-level hook whose
+        // callback runs too long, and the switcher then never fired again
+        // (gecnm, nj;t, nfv all stayed as typed). The hook must only ever do
+        // the cheap lookup.
+        _ = Task.Run(() =>
+        {
+            try { _ = DictionaryWordCount; }
+            catch (Exception ex) { Log.Write("layout switcher dictionary warmup: " + ex.Message); }
+        });
         _caps = (GetKeyState(VK_CAPITAL) & 1) != 0;
         // The hook lives on its own thread with its own message loop: if the island's UI thread
         // stalls on animation, Windows would silently drop a hook installed there (hook timeout).
@@ -593,6 +611,7 @@ public static class LayoutSwitcher
         if (_hook == IntPtr.Zero)
         {
             Log.Write("layout switcher: hook failed");
+            _thread = null;
             return;
         }
         while (GetMessage(out _, IntPtr.Zero, 0, 0) > 0) { }
@@ -600,6 +619,7 @@ public static class LayoutSwitcher
         _hook = IntPtr.Zero;
         _proc = null;
         _word.Clear();
+        _thread = null;   // a dead hook thread must not block a later Start()
     }
 
     public static void Stop()

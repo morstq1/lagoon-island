@@ -135,6 +135,20 @@ public class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void StartTabDefaultsToHomeAndSurvivesSave()
+    {
+        Assert.Equal("TabHome", new Settings().StartTab);
+        // an old settings file without the field, and a broken empty value
+        File.WriteAllText(Settings.FilePath, """{ "City": "Москва" }""");
+        Assert.Equal("TabHome", Settings.Load().StartTab);
+        File.WriteAllText(Settings.FilePath, """{ "StartTab": "" }""");
+        Assert.Equal("TabHome", Settings.Load().StartTab);
+        // a chosen main page is kept
+        new Settings { StartTab = "TabMusic" }.Save();
+        Assert.Equal("TabMusic", Settings.Load().StartTab);
+    }
+
+    [Fact]
     public void AKeySealedElsewhereIsDroppedNotThrown()
     {
         File.WriteAllText(Settings.FilePath, """{ "GeminiVoiceApiKeySealed": "bm90IGEgcmVhbCBzZWFsZWQga2V5" }""");

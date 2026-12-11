@@ -1395,5 +1395,7 @@
   "служба работает · {0}": "servicio en marcha · {0}",
   "установлена, остановлена": "instalado, detenido",
   "Развернуть": "Desplegar",
-  "Свернуть карточку": "Contraer"
+  "Свернуть карточку": "Contraer",
+  "Главная страница острова": "Página principal de la isla",
+  "Вкладка, которая открывается при запуске и при открытии острова. По умолчанию — Главная.": "La pestaña que se abre al iniciar y al desplegar la isla. Inicio por defecto."
 }

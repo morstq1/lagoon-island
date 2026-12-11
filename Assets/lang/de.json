@@ -1395,5 +1395,7 @@
   "служба работает · {0}": "Dienst läuft · {0}",
   "установлена, остановлена": "installiert, gestoppt",
   "Развернуть": "Ausklappen",
-  "Свернуть карточку": "Einklappen"
+  "Свернуть карточку": "Einklappen",
+  "Главная страница острова": "Startseite der Insel",
+  "Вкладка, которая открывается при запуске и при открытии острова. По умолчанию — Главная.": "Der Tab, der beim Start und beim Öffnen der Insel angezeigt wird. Standardmäßig Start."
 }

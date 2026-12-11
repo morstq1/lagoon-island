@@ -128,6 +128,8 @@ public sealed class Settings
     public bool SmartIsland { get; set; } = true;
     /// <summary>How often each tab was used, per hour of the day (24 counts per tab). Stays on this PC.</summary>
     public Dictionary<string, int[]> TabHabits { get; set; } = [];
+    /// <summary>The tab the island opens on (at launch and when unfolded), by tab name. Home unless chosen otherwise.</summary>
+    public string StartTab { get; set; } = "TabHome";
     /// <summary>Keep the island out of screenshots, recordings and screen sharing (Zoom, Discord, OBS).</summary>
     /// <remarks>
     /// null = automatic: hidden, except while NVIDIA's recorder (ShadowPlay / NVIDIA app overlay) runs — it refuses
@@ -548,6 +550,7 @@ public sealed class Settings
         s.VpnAppPath ??= "";
         s.VpnProfile ??= "";
         s.ZapretPath ??= "";
+        if (string.IsNullOrWhiteSpace(s.StartTab)) s.StartTab = "TabHome";
         s.CustomCommands ??= [];
         s.CustomCommands.RemoveAll(c => c == null || string.IsNullOrWhiteSpace(c.Name) || string.IsNullOrWhiteSpace(c.Value));
         if (existed) s.Onboarded = true;   // people who already use it never get the welcome steps

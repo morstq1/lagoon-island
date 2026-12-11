@@ -1354,6 +1354,15 @@
                                Text="Открывается на том, что важно сейчас (таймер, звонок, скопированное, музыка) или на вкладке, которую вы обычно открываете в это время. Пока вы печатаете, не раскрывается от курсора, а сообщения ждут паузы. При низком заряде ноутбука включает облегчённую графику. Привычки хранятся только на этом ПК."/>
                     <Button Style="{StaticResource GhostPill}" HorizontalAlignment="Left" Padding="12,6" Margin="0,0,0,10"
                             Content="Забыть привычки" Click="ResetHabits_Click"/>
+                    <DockPanel Margin="0,0,0,10">
+                      <ComboBox x:Name="StartTabBox" DockPanel.Dock="Right" Style="{StaticResource SoftCombo}" Width="220"
+                                SelectionChanged="StartTab_Changed"/>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Главная страница острова" FontSize="13"/>
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,8,0"
+                                   Text="Вкладка, которая открывается при запуске и при открытии острова. По умолчанию — Главная."/>
+                      </StackPanel>
+                    </DockPanel>
                     <TextBlock Text="Прятать остров поверх программ" FontSize="13" Margin="0,6,0,6"/>
                     <WrapPanel x:Name="HideAppChips"/>
                     <TextBlock x:Name="HideAppsEmpty" Style="{StaticResource Muted}" Text="Например, игры без полного экрана или программы для созвонов" TextWrapping="Wrap" Margin="0,0,0,6"/>

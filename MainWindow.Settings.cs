@@ -187,6 +187,7 @@ public partial class MainWindow
         LayoutSwitch.IsChecked = _settings.ShowKeyboardLayout;
         AutoLayoutSwitch.IsChecked = _settings.AutoLayoutSwitch;
         RefreshLayoutExceptions();
+        FillStartTabBox();
         LevelsSwitch.IsChecked = _settings.ShowLevels;
         ProgressSwitch.IsChecked = _settings.ShowProgress;
         MonitorSwitch.IsChecked = _settings.FollowMonitor;
@@ -302,6 +303,33 @@ public partial class MainWindow
         _settings.HomeApps = HomeAppsChip.IsChecked == true;
         _settings.Save();
         BuildHome();
+    }
+
+    private bool _fillingStartTab;
+
+    /// <summary>The main-page picker: every page tab, Home selected by default.</summary>
+    private void FillStartTabBox()
+    {
+        _fillingStartTab = true;
+        try
+        {
+            StartTabBox.Items.Clear();
+            foreach (var tab in AllPageTabs)
+                StartTabBox.Items.Add(new ComboBoxItem { Content = (string)tab.Content, Tag = tab.Name });
+            var start = StartTabButton();
+            StartTabBox.SelectedIndex = Array.IndexOf(AllPageTabs, start);
+        }
+        finally { _fillingStartTab = false; }
+    }
+
+    private void StartTab_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_fillingStartTab) return;
+        if (StartTabBox.SelectedItem is ComboBoxItem { Tag: string name })
+        {
+            _settings.StartTab = name;
+            _settings.Save();
+        }
     }
 
     private void Behavior_Click(object sender, RoutedEventArgs e)

@@ -26,11 +26,21 @@ public partial class MainWindow
     /// (a running timer, a Discord call, something just copied — smart island only).
     /// Learned habits no longer pick the tab: opening on Chats because chats are used most
     /// read as a bug, not as help.</summary>
+    /// <summary>The tab chosen in Settings › Behavior as the island's main page
+    /// (Home by default; a hidden or unknown tab falls back to Home).</summary>
+    private RadioButton StartTabButton() =>
+        AllPageTabs.FirstOrDefault(t => t.Name == _settings.StartTab
+                                        && !_settings.HiddenTabs.Contains(t.Name)) ?? TabHome;
+
     private void OpenSmart()
     {
         if ((DateTime.Now - _closedAt).TotalSeconds >= 20)
         {
-            var tab = Smart ? SmartTab() ?? TabHome : TabHome;
+            var start = StartTabButton();
+            // a chosen main page wins; with the default (Home) the smart island
+            // may still open on what needs attention right now
+            var tab = start != TabHome ? start
+                    : Smart ? SmartTab() ?? TabHome : TabHome;
             if (tab.IsChecked != true) tab.IsChecked = true;
         }
         Expand();

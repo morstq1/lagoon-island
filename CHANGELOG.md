@@ -2,6 +2,13 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.6.3 — 2026-12-11
+
+- **Layout switching fixed for real this time.** Short and everyday words were slipping through — «xt» did not become «че», «nfv» did not become «там», «nj;t» did not become «тоже», «gecnm» did not become «пусть». The root cause: the first word check unpacked the whole 232k-word dictionary inside the keyboard hook itself, and Windows silently drops a hook whose callback runs too long — after that the switcher never fired again. The dictionary now warms up in the background at start, and the frequent words the dictionaries do not carry (че, щас, буду, могут…) joined the built-in list.
+- **Choose the island's main page.** Settings › Behavior now has "The island's main page": pick any tab and the island opens on it at launch and when unfolded. Home is the default, as before.
+- **Автопереключение раскладки починено по-настоящему.** Короткие и повседневные слова проскакивали: «xt» не становилось «че», «nfv» — «там», «nj;t» — «тоже», «gecnm» — «пусть». Причина была в корне: первая проверка слова распаковывала весь словарь на 232 тысячи слов прямо внутри клавиатурного хука, а Windows молча отключает хук, чей обработчик работает слишком долго, — и переключатель больше не срабатывал вообще. Теперь словарь прогревается в фоне при запуске, а частые слова, которых нет в словарях (че, щас, буду, могут…), добавлены во встроенный список.
+- **Выбор главной страницы острова.** В Настройки › Поведение появилась «Главная страница острова»: выберите любую вкладку — остров будет открываться на ней при запуске и при разворачивании. По умолчанию, как раньше, Главная.
+
 ## 2.6.2 — 2026-12-11
 
 - **The island eats less RAM — nothing else changed.** The layout switcher's 232k-word dictionary is no longer unpacked into strings in memory (that alone was about 11 MB; it now stays in its packed form, about 2 MB, with the same answers). Pictures in the clipboard history are kept as PNG instead of raw pixels — a full-screen screenshot drops from ~15 MB to the 1-3 MB it takes as a file, and pasting still gives back the exact same picture. And the island now hands freed memory back to Windows eagerly instead of holding it. Same functions, same look, same behavior.
