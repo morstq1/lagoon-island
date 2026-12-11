@@ -2,6 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.1.3 — 2026-12-11
+
+- **Pin at the top centre.** A button in Settings → Behavior, next to the static-island switch: the island floats to the exact top centre of the screen and pins itself there — it cannot be dragged, does not float to per-program places and does not follow the mouse to another monitor until "Lock in place" is turned off.
+- **Закрепить наверху по центру.** Кнопка в Настройки → Поведение, рядом со статичным островом: остров уезжает ровно наверх в середину экрана и закрепляется там — его нельзя перетащить, он не уезжает на места отдельных программ и не следует за курсором на другой монитор, пока не выключено «Закрепить на месте».
+
 ## 2.1.2 — 2026-12-11
 
 - **Static island.** A new switch in Settings → Behavior, right under "Hide in games and full screen": the island stops moving — no waves, no swaying to the music, no reaching for the cursor. It just sits still. Off by default; the live edge, music waves and liquid waves keep their own switches and come back when static mode is off.

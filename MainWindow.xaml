@@ -1268,6 +1268,9 @@
                     <CheckBox x:Name="StaticSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Статичный остров"/>
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,-4,0,6"
                                Text="Остров не двигается: без волн, покачивания в такт музыке и тяги за курсором — просто стоит на месте."/>
+                    <Button Style="{StaticResource GhostPill}" HorizontalAlignment="Left" Padding="12,6" Margin="0,0,0,4" Content="Закрепить наверху по центру" Click="PinTopCenter_Click"/>
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,6"
+                               Text="Остров уедет наверх в середину экрана и закрепится там: перетащить его будет нельзя, пока не выключите «Закрепить на месте» выше."/>
                     <Button Style="{StaticResource GhostPill}" HorizontalAlignment="Left" Padding="12,6" Margin="0,10,0,0" Content="Спрятать остров" Click="HideIsland_Click" ToolTip="Скрыть остров с экрана. Вернуть — Ctrl+Alt+I, клик по полоске сверху или из трея"/>
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" Text="Остров спрячется, сверху останется тонкая полоска. Вернуть его можно клавишами Ctrl+Alt+I, кликом по полоске или из значка в трее."/>
                     <DockPanel Margin="0,0,0,10">

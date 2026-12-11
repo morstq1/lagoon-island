@@ -359,6 +359,16 @@ public partial class MainWindow
         _settings.Save();
     }
 
+    /// <summary>"Pin at the top centre": float home to the exact top centre and lock it there.</summary>
+    private void PinTopCenter_Click(object sender, RoutedEventArgs e)
+    {
+        _placeOwner = null;   // the top centre becomes the usual place, not some program's own
+        _settings.LockPosition = true;
+        LockSwitch.IsChecked = true;
+        _settings.Save();
+        AlignIsland(forgetAppPlace: false);
+    }
+
     private void RefreshGameAppsBlock()
     {
         GameAppsBlock.Visibility = _settings.GameStats ? Visibility.Visible : Visibility.Collapsed;

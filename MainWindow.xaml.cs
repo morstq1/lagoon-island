@@ -3478,10 +3478,12 @@ public partial class MainWindow : Window
     private void ResetPosition_Click(object sender, RoutedEventArgs e) => AlignIsland();
 
     /// <summary>Float the island back to the exact top centre of the screen it is on.</summary>
-    private void AlignIsland()
+    private void AlignIsland() => AlignIsland(forgetAppPlace: true);
+
+    private void AlignIsland(bool forgetAppPlace)
     {
         if (_hidden) ShowIsland();
-        if (_settings.PlacePerApp && ForgetAppPlace()) return;
+        if (forgetAppPlace && _settings.PlacePerApp && ForgetAppPlace()) return;
         var screen = Forms.Screen.FromPoint(new System.Drawing.Point((int)(Left + Width / 2), (int)(Top + 20)));
         var dpi = VisualTreeHelper.GetDpi(this);
         double cx = (screen.Bounds.Left + screen.Bounds.Width / 2.0) / dpi.DpiScaleX;

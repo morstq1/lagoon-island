@@ -359,6 +359,8 @@
   "Прятать в играх и полноэкранном режиме": "Hide in games and full screen",
   "Статичный остров": "Static island",
   "Остров не двигается: без волн, покачивания в такт музыке и тяги за курсором — просто стоит на месте.": "The island does not move: no waves, no swaying to the music, no reaching for the cursor — it just sits still.",
+  "Закрепить наверху по центру": "Pin at the top centre",
+  "Остров уедет наверх в середину экрана и закрепится там: перетащить его будет нельзя, пока не выключите «Закрепить на месте» выше.": "The island floats to the top centre of the screen and pins itself there: it cannot be dragged until you turn off \"Lock in place\" above.",
   "В играх показывать CPU / GPU / RAM вместо полного скрытия": "In games, show CPU / GPU / RAM instead of hiding completely",
   "Слова песни прямо в острове (караоке)": "Lyrics right in the island (karaoke)",
   "Сообщения Telegram, Discord, Viber… на острове": "Telegram, Discord, Viber… messages on the island",

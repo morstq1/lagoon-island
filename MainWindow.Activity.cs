@@ -140,7 +140,7 @@ public partial class MainWindow
     /// <summary>Once a second: with "follow the mouse" on, the folded island hops to the monitor you work on.</summary>
     private void WatchMonitor()
     {
-        if (!_settings.FollowMonitor || _dragging || _hidden || _fullscreenHidden || _mode != Mode.Compact || _liveDemo) return;
+        if (!_settings.FollowMonitor || _settings.LockPosition || _dragging || _hidden || _fullscreenHidden || _mode != Mode.Compact || _liveDemo) return;   // pinned: it stays
         if (Forms.Screen.AllScreens.Length < 2) return;
         double dpi = Dpi;
         var cur = Forms.Screen.FromPoint(Forms.Cursor.Position);

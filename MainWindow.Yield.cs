@@ -114,7 +114,7 @@ public partial class MainWindow
     {
         if (app == _frontApp) return;
         _frontApp = app;
-        if (!_settings.PlacePerApp || _dragging || _hidden || _editMode) return;
+        if (!_settings.PlacePerApp || _settings.LockPosition || _dragging || _hidden || _editMode) return;   // pinned: it stays
         string? slot = app != null && _settings.AppPlaces.ContainsKey(app) ? app : null;
         if (slot == _placeOwner) return;
         _placeOwner = slot;
