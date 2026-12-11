@@ -103,6 +103,7 @@ public sealed class AppIndex
     public ImageSource? Icon(string path)
     {
         if (_icons.TryGetValue(path, out var cached)) return cached;
+        if (_icons.Count >= 256) _icons.Clear();   // bounded, like ShellIcons
         ImageSource? img = ShellIcons.Get(path, 32);
         if (img != null) return _icons[path] = img;
         try

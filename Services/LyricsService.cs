@@ -39,6 +39,13 @@ public sealed partial class LyricsService
         return http;
     }
 
+    // bounded: lyrics also live on disk, so dropping the in-memory copy costs one file read
+    private void Remember(string key, Lyrics? lyrics)
+    {
+        if (_cache.Count >= 64) _cache.Clear();
+        _cache[key] = lyrics;
+    }
+
     public async Task<Lyrics?> GetAsync(string artist, string title, TimeSpan duration, string album = "")
     {
         (artist, title) = Clean(artist, title);
@@ -46,7 +53,7 @@ public sealed partial class LyricsService
 
         var cacheKey = $"v2|{artist}\n{title}\n{Math.Round(duration.TotalSeconds / 2)}".ToLowerInvariant();
         if (_cache.TryGetValue(cacheKey, out var cached)) return cached;
-        if (FromDisk(cacheKey) is { } disk) { _cache[cacheKey] = disk.Lyrics; return disk.Lyrics; }
+        if (FromDisk(cacheKey) is { } disk) { Remember(cacheKey, disk.Lyrics); return disk.Lyrics; }
         if (DateTime.Now < _pauseUntil) return null;   // asked to slow down: not now, not cached
 
         try
@@ -86,7 +93,7 @@ public sealed partial class LyricsService
                 }
             }
 
-            _cache[cacheKey] = result;
+            Remember(cacheKey, result);
             ToDisk(cacheKey, result);
             return result;
         }

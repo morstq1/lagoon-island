@@ -48,6 +48,56 @@ public partial class MainWindow
         }, null, 3000, 1000);
     }
 
+    // ------------------------------------------------------------------ memory: give idle pages back
+    //
+    // Task Manager shows the working set, and Windows only trims it under
+    // memory pressure — so every peak (dictionary warmup, a clipboard
+    // screenshot PNG, album art, the expanded pages) stays counted all day
+    // even though the memory is long freed. When the island has sat folded
+    // as a pill for a while, collect aggressively and empty the working set:
+    // pages the pill actually touches fault straight back from standby (no
+    // disk), the rest stops being counted and is free for other programs.
+    // Never while expanded, recording or hovered — no visible change.
+
+    [DllImport("psapi.dll")] private static extern bool EmptyWorkingSet(IntPtr process);
+
+    private long _compactSince = Environment.TickCount64;
+    private long _lastMemoryTrim;
+    private bool _trimming;
+
+    /// <summary>Called from SetMode: remember when the island folded to a pill.</summary>
+    private void NoteModeForMemoryTrim(Mode mode)
+    {
+        if (mode == Mode.Compact) _compactSince = Environment.TickCount64;
+    }
+
+    /// <summary>A big transient allocation just finished (clipboard PNG): trim soon after folding.</summary>
+    internal void RequestMemoryTrimSoon()
+    {
+        _lastMemoryTrim = 0;
+        _compactSince = Math.Min(_compactSince, Environment.TickCount64 - 20_000);
+    }
+
+    /// <summary>Cheap check from the slow tick; the trim itself runs off the UI thread.</summary>
+    private void MaybeTrimMemory()
+    {
+        if (_trimming || (_mode != Mode.Compact && !_hidden) || _recording.IsRecording || Island.IsMouseOver) return;
+        long now = Environment.TickCount64;
+        if (now - _compactSince < 30_000 || now - _lastMemoryTrim < 60_000) return;
+        _trimming = true;
+        _lastMemoryTrim = now;
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+                EmptyWorkingSet(GetCurrentProcess());
+            }
+            catch { /* trimming is best-effort */ }
+            finally { _trimming = false; }
+        });
+    }
+
     /// <summary>Sets up one feature; if it fails, the log says which and the rest of the island still starts.</summary>
     private void Safely(string what, Action init)
     {
@@ -171,7 +221,7 @@ public partial class MainWindow
 
     [StructLayout(LayoutKind.Sequential)]
     private struct PowerThrottlingState { public uint Version, ControlMask, StateMask; }
-    [DllImport("kernel32.dll")] private static extern IntPtr GetCurrentProcess();
+    [DllImport("kernel32.dll", EntryPoint = "GetCurrentProcess")] private static extern IntPtr GetCurrentProcess();
     [DllImport("kernel32.dll")] private static extern bool SetProcessInformation(IntPtr process, int infoClass, ref PowerThrottlingState info, int size);
 
     /// <summary>

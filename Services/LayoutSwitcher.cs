@@ -298,7 +298,9 @@ public static class LayoutSwitcher
                 .GetManifestResourceStream("Lagoon.layout-words.gz");
             if (resource == null) return (WordList.Empty, WordList.Empty);
             using var gzip = new GZipStream(resource, CompressionMode.Decompress);
-            using var buffer = new MemoryStream();
+            // presized: growing by doubling would copy the ~1.8 MB several times
+            // and leave the freed pages in the working set
+            using var buffer = new MemoryStream(2_000_000);
             gzip.CopyTo(buffer);
             var data = buffer.ToArray();
             // header: "LGWD1" + int32 ru count + int32 en count, then
@@ -342,18 +344,25 @@ public static class LayoutSwitcher
             Count = count;
             var offsets = new List<int>((count + BlockSize - 1) / BlockSize);
             var words = new List<string>(offsets.Capacity);
-            var current = Array.Empty<byte>();
+            // two reused buffers, swapped: allocating a fresh byte[] per word
+            // (232k of them) churned the GC heap at warmup and the touched
+            // pages stayed in the working set long after
+            var current = new byte[64];
+            var next = new byte[64];
+            int currentLength = 0;
             for (int i = 0; i < count; i++)
             {
                 if (i % BlockSize == 0) offsets.Add(pos);
                 int prefix = data[pos++];
                 int suffixLength = data[pos++];
-                var bytes = new byte[prefix + suffixLength];
-                Array.Copy(current, bytes, prefix);
-                Array.Copy(data, pos, bytes, prefix, suffixLength);
+                int length = prefix + suffixLength;
+                if (next.Length < length) next = new byte[length * 2];
+                Array.Copy(current, next, prefix);
+                Array.Copy(data, pos, next, prefix, suffixLength);
                 pos += suffixLength;
-                current = bytes;
-                if (i % BlockSize == 0) words.Add(Encoding.UTF8.GetString(bytes));
+                (current, next) = (next, current);
+                currentLength = length;
+                if (i % BlockSize == 0) words.Add(Encoding.UTF8.GetString(current, 0, currentLength));
             }
             _blockOffsets = offsets.ToArray();
             _blockWords = words.ToArray();
@@ -593,7 +602,13 @@ public static class LayoutSwitcher
         // the cheap lookup.
         _ = Task.Run(() =>
         {
-            try { _ = DictionaryWordCount; }
+            try
+            {
+                _ = DictionaryWordCount;
+                // the decompress/index peak is over: hand its pages back now
+                // instead of letting them sit in the working set all day
+                GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            }
             catch (Exception ex) { Log.Write("layout switcher dictionary warmup: " + ex.Message); }
         });
         _caps = (GetKeyState(VK_CAPITAL) & 1) != 0;

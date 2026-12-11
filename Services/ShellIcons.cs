@@ -40,6 +40,7 @@ public static class ShellIcons
     public static ImageSource? Get(string path, int size)
     {
         if (Cache.TryGetValue((path, size), out var hit)) return hit;
+        if (Cache.Count >= 256) Cache.Clear();   // icons re-extract cheaply; the cache must not grow all day
         ImageSource? result = null;
         try
         {

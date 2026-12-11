@@ -2,6 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.6.4 — 2026-12-11
+
+- **Memory, second pass — the number in Task Manager should actually go down now.** The 2.6.2 diet was real (packed dictionary, PNG clipboard), but Windows keeps counting every memory peak in the working set until the system needs the RAM — so the island could look heavier, not lighter. Now, when the island has sat folded as a pill for half a minute, it hands the freed pages back to Windows; the pages the pill itself touches come straight back, everything else stops being counted. The dictionary warmup and clipboard screenshots also release their peak right after finishing, and the icon/lyrics caches are bounded. Same functions, same look, same behavior.
+- **Память, второй заход — цифра в диспетчере задач теперь должна реально падать.** Диета 2.6.2 была настоящей (упакованный словарь, буфер в PNG), но Windows продолжает считать каждый пик памяти в рабочем наборе, пока системе не понадобится оперативка, — поэтому остров мог выглядеть тяжелее, а не легче. Теперь, когда остров полминуты сидит свёрнутой пилюлей, он отдаёт освободившиеся страницы Windows: страницы, которые нужны самой пилюле, возвращаются сразу, остальные перестают считаться. Прогрев словаря и скриншоты в буфере тоже отпускают свой пик сразу после работы, а кэши иконок и текстов песен ограничены. Функции, вид и поведение — те же.
+
 ## 2.6.3 — 2026-12-11
 
 - **Layout switching fixed for real this time.** Short and everyday words were slipping through — «xt» did not become «че», «nfv» did not become «там», «nj;t» did not become «тоже», «gecnm» did not become «пусть». The root cause: the first word check unpacked the whole 232k-word dictionary inside the keyboard hook itself, and Windows silently drops a hook whose callback runs too long — after that the switcher never fired again. The dictionary now warms up in the background at start, and the frequent words the dictionaries do not carry (че, щас, буду, могут…) joined the built-in list.

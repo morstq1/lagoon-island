@@ -3779,6 +3779,7 @@ public partial class MainWindow : Window
     {
         var old = _mode;
         _mode = mode;
+        NoteModeForMemoryTrim(mode);
         if (mode == Mode.Expanded && old != Mode.Expanded) HomeMissed.Refresh(fold: true);
 
         var views = new Dictionary<Mode, FrameworkElement>
@@ -4317,6 +4318,7 @@ public partial class MainWindow : Window
         UpdateLive();
         if (_tickCount % 4 == 0)
         {
+            MaybeTrimMemory();
             Measure("slow tick", SlowTick);
             if (_tickCount % 8 == 0) _media.PollLegacy();
             if (_mode == Mode.Expanded && TabMusic.IsChecked == true && !VolumeSlider.IsMouseCaptureWithin) RefreshVolume();

@@ -235,6 +235,7 @@ public partial class MainWindow
 
         if (item.Text != null) _clips.RemoveAll(c => c.Text == item.Text); // copying again moves it up
         _clips.Insert(0, item);
+        if (item.ImagePng != null) RequestMemoryTrimSoon();   // the raw bitmap + PNG encode peak is over
         if (_clips.Count > 30) _clips.RemoveRange(30, _clips.Count - 30);
         if (_mode == Mode.Expanded && TabClip.IsChecked == true && ClipSegHistory.IsChecked == true) RenderClipboard();
     }
