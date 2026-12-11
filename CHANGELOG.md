@@ -2,6 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.1.7 — 2026-12-11
+
+- **Automatic layout switching got a real dictionary.** Lagoon now carries built-in Russian (~146k words) and English (~86k words with forms) dictionaries — over 230k words in about 0.5 MB. A word typed in the wrong layout converts whenever the other reading is a real dictionary word ("rkfdbfnehf" → «клавиатура», "цштвщцы" → "windows"), and a word that exists in the typed language is never touched ("her" stays "her", not «рук»; «ок» stays «ок», not "jr").
+- **Автопереключение раскладки получило настоящий словарь.** В Lagoon теперь встроены русский (~146 тыс. слов) и английский (~86 тыс. слов с формами) словари — больше 230 тыс. слов примерно в 0,5 МБ. Слово, набранное не в той раскладке, переводится, когда другое прочтение — настоящее словарное слово (rkfdbfnehf → «клавиатура», «цштвщцы» → windows), а слово, которое существует в набранном языке, никогда не трогается (her остаётся her, а не «рук»; «ок» остаётся «ок», а не jr).
+
 ## 2.1.6 — 2026-12-11
 
 - **Automatic layout switching now converts (almost) everything.** Short words convert too ("ns" → «ты», "еру" → "the"), the built-in word list grew to 1100+ common Russian and English words ("gecnm" → «пусть», "xnj" → «что»), and the plausibility check learned which letter pairs never occur in real words. Correct text is still left alone ("hello", "privet", "wasd", "vs" stay as typed).

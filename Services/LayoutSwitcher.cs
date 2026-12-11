@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -9,8 +11,9 @@ namespace Lagoon.Services;
 /// "привет", "руддщ" instead of "hello") is fixed the moment the word ends (space, Enter, tab,
 /// punctuation): the island deletes it, switches the keyboard layout and types it again correctly.
 /// Only the Russian/English pair, only in other programs (never in Lagoon itself, never in
-/// password fields), and only when the word clearly looks like the other language — a built-in
-/// list of common words plus a plausibility check, so correct text is left alone.
+/// password fields), and only when the word clearly looks like the other language — a list of
+/// common words, built-in Russian/English dictionaries (~232k words, embedded compressed)
+/// and a plausibility check, so correct text is left alone.
 /// </summary>
 public static class LayoutSwitcher
 {
@@ -195,6 +198,78 @@ public static class LayoutSwitcher
         { "бщ", "вщ", "гщ", "дщ", "жщ", "зщ", "кщ", "мщ", "пщ", "фщ", "хщ", "чщ", "шщ", "щщ" };
     private static readonly string[] EnRare = { "cn", "nm" };
 
+    // Ambiguous forms that must never convert, whatever the dictionaries say:
+    // real words/slang in the typed layout whose other-layout reading is also a
+    // real word ("туче" is not "next" mistyped, "ок" is not "jr", "vs" is versus).
+    private static readonly HashSet<string> NeverConvert = new()
+    {
+        "туче", "ок", "ща", "мда", "рук", "vs", "dj",
+    };
+
+    // Built-in dictionaries of correct words: ~146k Russian and ~86k English
+    // (Hunspell word lists, see THIRD-PARTY-NOTICES.md), front-coded and
+    // gzipped into an embedded resource (~0.5 MB). Loaded once, lazily, on
+    // the first word check; if anything goes wrong the lists stay empty and
+    // the common-word lists plus the plausibility check still work.
+    private static readonly Lazy<(string[] Ru, string[] En)> DictionaryWords =
+        new(LoadDictionaryWords);
+
+    internal static int DictionaryWordCount =>
+        DictionaryWords.Value.Ru.Length + DictionaryWords.Value.En.Length;
+
+    private static bool IsKnownWord(string word, bool english)
+    {
+        var words = english ? DictionaryWords.Value.En : DictionaryWords.Value.Ru;
+        return Array.BinarySearch(words, word, StringComparer.Ordinal) >= 0;
+    }
+
+    private static (string[] Ru, string[] En) LoadDictionaryWords()
+    {
+        try
+        {
+            using var resource = typeof(LayoutSwitcher).Assembly
+                .GetManifestResourceStream("Lagoon.layout-words.gz");
+            if (resource == null) return (Array.Empty<string>(), Array.Empty<string>());
+            using var gzip = new GZipStream(resource, CompressionMode.Decompress);
+            using var buffer = new MemoryStream();
+            gzip.CopyTo(buffer);
+            var data = buffer.ToArray();
+            // header: "LGWD1" + int32 ru count + int32 en count, then
+            // front-coded entries (prefix byte length, suffix byte length, suffix)
+            int pos = 5;
+            int ruCount = BitConverter.ToInt32(data, pos); pos += 4;
+            int enCount = BitConverter.ToInt32(data, pos); pos += 4;
+            var ru = ReadFrontCoded(data, ref pos, ruCount);
+            var en = ReadFrontCoded(data, ref pos, enCount);
+            Array.Sort(ru, StringComparer.Ordinal);
+            Array.Sort(en, StringComparer.Ordinal);
+            return (ru, en);
+        }
+        catch (Exception ex)
+        {
+            Log.Write("layout switcher dictionary: " + ex.Message);
+            return (Array.Empty<string>(), Array.Empty<string>());
+        }
+    }
+
+    private static string[] ReadFrontCoded(byte[] data, ref int pos, int count)
+    {
+        var words = new string[count];
+        var current = Array.Empty<byte>();
+        for (int i = 0; i < count; i++)
+        {
+            int prefix = data[pos++];
+            int suffixLength = data[pos++];
+            var bytes = new byte[prefix + suffixLength];
+            Array.Copy(current, bytes, prefix);
+            Array.Copy(data, pos, bytes, prefix, suffixLength);
+            pos += suffixLength;
+            current = bytes;
+            words[i] = Encoding.UTF8.GetString(bytes);
+        }
+        return words;
+    }
+
     /// <summary>How implausible a word looks in its language. 0 = perfectly normal.</summary>
     internal static int Penalty(string word, bool english)
     {
@@ -241,14 +316,33 @@ public static class LayoutSwitcher
     internal static bool ShouldConvert(string typed, string candidate, bool typedEnglish)
     {
         if (typed.Length < 2) return false;
-        // known words convert at any length ("ns" = ты, "еру" = the);
-        // the plausibility check needs at least three letters to judge
+        // Common words convert at any length ("ns" = ты, "еру" = the). This list
+        // wins over the dictionaries: "ns"/"bp"/"kb" are also obscure English
+        // abbreviations, but typed in a chat they mean ты/из/ли.
         if ((typedEnglish ? TypedInEnglish : TypedInRussian).Contains(typed)) return true;
+        if (NeverConvert.Contains(typed)) return false;
+        // A word that exists in the typed language is correct text — never touch
+        // it ("hello", "privet", "her" is not "рук" mistyped, "работа" stays).
+        if (IsKnownWord(typed, typedEnglish)) return false;
+        // The other-layout reading is a real word and the typed form is not:
+        // a layout mistake, even when the typed form looks plausible
+        // ("rkfdbfnehf" = клавиатура, "цштвщцы" = windows).
+        if (IsKnownWord(candidate, !typedEnglish)) return true;
+        // Neither side is in a dictionary (slang, names, rare forms):
+        // fall back to plausibility, which needs at least three letters.
         if (typed.Length < 3) return false;
         int typedPenalty = Penalty(typed, typedEnglish);
         int candidatePenalty = Penalty(candidate, !typedEnglish);
-        return candidatePenalty <= 2 && typedPenalty - candidatePenalty >= 4;
+        return candidatePenalty <= 3 && typedPenalty - candidatePenalty >= 3;
     }
+
+    /// <summary>A word we are sure about: a common mistyping, or a dictionary
+    /// word in the other layout whose typed form is not a word itself.</summary>
+    private static bool IsKnownMistyping(string typed, string candidate, bool typedEnglish) =>
+        (typedEnglish ? TypedInEnglish : TypedInRussian).Contains(typed)
+        || (!NeverConvert.Contains(typed)
+            && !IsKnownWord(typed, typedEnglish)
+            && IsKnownWord(candidate, !typedEnglish));
 
     // ------------------------------------------------------------------ keyboard hook
 
@@ -481,11 +575,16 @@ public static class LayoutSwitcher
         if (!known && take > 2 && IsLayoutPunctuation(word[^1].Vk, typedEnglish))
         {
             string trimmedTyped = WordText(word, typedEnglish, take - 1).ToLowerInvariant();
-            if ((typedEnglish ? TypedInEnglish : TypedInRussian).Contains(trimmedTyped))
+            string trimmedCandidate = WordText(word, !typedEnglish, take - 1).ToLowerInvariant();
+            // the trimmed word is a known mistyping (a common word, or a real
+            // dictionary word in the other layout that is not a word as typed)
+            // and the whole thing is not: the last key was punctuation
+            if (IsKnownMistyping(trimmedTyped, trimmedCandidate, typedEnglish)
+                && !IsKnownMistyping(typed, candidate, typedEnglish))
             {
                 take--;
                 typed = trimmedTyped;
-                candidate = WordText(word, !typedEnglish, take).ToLowerInvariant();
+                candidate = trimmedCandidate;
                 known = true;
             }
         }

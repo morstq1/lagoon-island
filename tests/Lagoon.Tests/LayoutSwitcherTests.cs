@@ -17,6 +17,13 @@ public class LayoutSwitcherTests
     [InlineData("ns", "ты")]             // two-letter words convert too
     [InlineData("rfr", "как")]
     [InlineData("xnj", "что")]
+    // dictionary words: the typed form looks plausible, only the built-in
+    // Russian dictionary (~146k words) knows the other reading is real
+    [InlineData(",b,kbjntrf", "библиотека")]
+    [InlineData("rkfdbfnehf", "клавиатура")]
+    [InlineData("vjybnjh", "монитор")]
+    [InlineData("fcnhjyjvbz", "астрономия")]
+    [InlineData("[jkjlbkmybr", "холодильник")]
     public void RussianTypedInEnglishIsFixed(string typed, string candidate) =>
         Assert.True(LayoutSwitcher.ShouldConvert(typed, candidate, typedEnglish: true));
 
@@ -27,6 +34,12 @@ public class LayoutSwitcherTests
     [InlineData("ерфтлы", "thanks")]
     [InlineData("сщьзгеук", "computer")]
     [InlineData("пп", "gg")]
+    // dictionary words from the built-in English list (~86k with affix forms)
+    [InlineData("цштвщцы", "windows")]
+    [InlineData("лунищфкв", "keyboard")]
+    [InlineData("вшсешщтфкн", "dictionary")]
+    [InlineData("фыекщтщьн", "astronomy")]
+    [InlineData("ше", "it")]             // two letters, known only via the dictionary
     public void EnglishTypedInRussianIsFixed(string typed, string candidate) =>
         Assert.True(LayoutSwitcher.ShouldConvert(typed, candidate, typedEnglish: false));
 
@@ -46,6 +59,22 @@ public class LayoutSwitcherTests
     [InlineData("acne", "фсту", true)]    // rare letter pair, but a real English word
     [InlineData("vs", "мы", true)]        // versus stays versus
     [InlineData("gg", "пп", true)]        // typed in English, stays English
+    [InlineData("her", "рук", true)]      // both readings are real words: typed one wins
+    [InlineData("bob", "ищи", true)]
+    [InlineData("рук", "her", false)]
+    [InlineData("ок", "jr", false)]       // slang, not "jr" mistyped
+    [InlineData("ща", "of", false)]
+    [InlineData("мда", "vlf", false)]
+    [InlineData("dj", "во", true)]        // DJ stays DJ
+    [InlineData("lol", "дщд", true)]
+    [InlineData("keyboard", "лунищфкв", true)]
+    [InlineData("библиотека", ",b,kbjntrf", false)]
     public void CorrectTextIsLeftAlone(string typed, string candidate, bool typedEnglish) =>
         Assert.False(LayoutSwitcher.ShouldConvert(typed, candidate, typedEnglish));
+
+    [Fact]
+    public void BuiltInDictionaryIsLoaded() =>
+        // ~146k Russian + ~86k English words in the embedded resource
+        Assert.True(LayoutSwitcher.DictionaryWordCount > 200_000,
+            $"dictionary has only {LayoutSwitcher.DictionaryWordCount} words");
 }

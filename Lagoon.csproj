@@ -16,7 +16,7 @@
     <!-- the demo and test fields are set only by the runs compiled in Debug; in a release build they stay empty -->
     <NoWarn Condition="'$(Configuration)' == 'Release'">$(NoWarn);CS0649</NoWarn>
 
-    <Version>2.1.6</Version>
+    <Version>2.1.7</Version>
     <Product>Lagoon</Product>
     <AssemblyTitle>Lagoon</AssemblyTitle>
     <Description>Lagoon, a Lagoon-style island for Windows: music, lyrics, weather, timers, screenshots, chat and more at the top of the screen.</Description>
@@ -61,6 +61,8 @@
     <None Update="Assets\claude-hook.ps1" CopyToOutputDirectory="PreserveNewest" />
     <Resource Include="Assets\icon.ico" />
     <EmbeddedResource Include="Assets\lang\*.json" />
+    <!-- built-in RU/EN word lists for the layout switcher; see tools/build-layout-dictionary.py -->
+    <EmbeddedResource Include="Assets\layout-words.gz" LogicalName="Lagoon.layout-words.gz" />
     <EmbeddedResource Include="CHANGELOG.md" LogicalName="Lagoon.CHANGELOG.md" />
   </ItemGroup>
 

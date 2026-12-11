@@ -1,14 +1,14 @@
 ; Lagoon for Windows — installer (Inno Setup 6).
 ;
 ;   dotnet publish Lagoon.csproj -c Release -r win-x64 --self-contained true -o publish/Lagoon
-;   iscc /DAppVer=2.1.6 installer\Lagoon.iss          -> dist\Lagoon-2.1.6-setup.exe
+;   iscc /DAppVer=2.1.7 installer\Lagoon.iss          -> dist\Lagoon-2.1.7-setup.exe
 ;
 ; Per-user install (no admin rights), Start-menu entry, optional desktop icon and autostart,
 ; a proper entry in Windows "Installed apps", and an uninstaller that also removes the Claude Code
 ; hooks and autostart, and offers to delete settings, notes and chat logins.
 
 #ifndef AppVer
-  #define AppVer "2.1.6"
+  #define AppVer "2.1.7"
 #endif
 
 [Setup]
