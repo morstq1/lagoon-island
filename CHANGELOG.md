@@ -2,6 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.6.2 — 2026-12-11
+
+- **The island eats less RAM — nothing else changed.** The layout switcher's 232k-word dictionary is no longer unpacked into strings in memory (that alone was about 11 MB; it now stays in its packed form, about 2 MB, with the same answers). Pictures in the clipboard history are kept as PNG instead of raw pixels — a full-screen screenshot drops from ~15 MB to the 1-3 MB it takes as a file, and pasting still gives back the exact same picture. And the island now hands freed memory back to Windows eagerly instead of holding it. Same functions, same look, same behavior.
+- **Остров ест меньше оперативной памяти — больше ничего не изменилось.** Словарь автораскладки на 232 тысячи слов больше не распаковывается в строки в памяти (это было около 11 МБ; теперь он лежит в упакованном виде, около 2 МБ, ответы те же). Картинки в истории буфера обмена хранятся как PNG, а не сырыми пикселями: скриншот во весь экран — не ~15 МБ, а 1-3 МБ, как файл, а вставка возвращает ровно ту же картинку. И остров теперь сразу отдаёт освободившуюся память Windows, а не держит её про запас. Функции, вид и поведение — те же.
+
 ## 2.6.1 — 2026-12-11
 
 - **The Zapret card now starts folded.** On the System page it is a compact row — the title, the service status and an "Expand" button; one click opens the strategies, filters and the rest, another folds it back. The island remembers if you left it expanded.

@@ -264,63 +264,128 @@ public static class LayoutSwitcher
     // gzipped into an embedded resource (~0.5 MB). Loaded once, lazily, on
     // the first word check; if anything goes wrong the lists stay empty and
     // the common-word lists plus the plausibility check still work.
-    private static readonly Lazy<(string[] Ru, string[] En)> DictionaryWords =
+    //
+    // The words are NOT unpacked into 232k strings (that was ~11 MB of RAM
+    // for a word check that runs once per typed word). The decompressed
+    // front-coded bytes stay as they are (~1.8 MB for both languages) with
+    // a sparse index: every 128th word decoded, so a lookup binary-searches
+    // the index and then decodes at most 128 entries. Same answers, about
+    // 9 MB less memory.
+    private static readonly Lazy<(WordList Ru, WordList En)> DictionaryWords =
         new(LoadDictionaryWords);
 
     internal static int DictionaryWordCount =>
-        DictionaryWords.Value.Ru.Length + DictionaryWords.Value.En.Length;
+        DictionaryWords.Value.Ru.Count + DictionaryWords.Value.En.Count;
 
-    private static bool IsKnownWord(string word, bool english)
-    {
-        var words = english ? DictionaryWords.Value.En : DictionaryWords.Value.Ru;
-        return Array.BinarySearch(words, word, StringComparer.Ordinal) >= 0;
-    }
+    private static bool IsKnownWord(string word, bool english) =>
+        (english ? DictionaryWords.Value.En : DictionaryWords.Value.Ru).Contains(word);
 
-    private static (string[] Ru, string[] En) LoadDictionaryWords()
+    /// <summary>Dictionary membership, for tests.</summary>
+    internal static bool IsDictionaryWord(string word, bool english) => IsKnownWord(word, english);
+
+    private static (WordList Ru, WordList En) LoadDictionaryWords()
     {
         try
         {
             using var resource = typeof(LayoutSwitcher).Assembly
                 .GetManifestResourceStream("Lagoon.layout-words.gz");
-            if (resource == null) return (Array.Empty<string>(), Array.Empty<string>());
+            if (resource == null) return (WordList.Empty, WordList.Empty);
             using var gzip = new GZipStream(resource, CompressionMode.Decompress);
             using var buffer = new MemoryStream();
             gzip.CopyTo(buffer);
             var data = buffer.ToArray();
             // header: "LGWD1" + int32 ru count + int32 en count, then
-            // front-coded entries (prefix byte length, suffix byte length, suffix)
+            // front-coded entries (prefix byte length, suffix byte length, suffix),
+            // each list in ordinal order
             int pos = 5;
             int ruCount = BitConverter.ToInt32(data, pos); pos += 4;
             int enCount = BitConverter.ToInt32(data, pos); pos += 4;
-            var ru = ReadFrontCoded(data, ref pos, ruCount);
-            var en = ReadFrontCoded(data, ref pos, enCount);
-            Array.Sort(ru, StringComparer.Ordinal);
-            Array.Sort(en, StringComparer.Ordinal);
+            var ru = new WordList(data, ref pos, ruCount);
+            var en = new WordList(data, ref pos, enCount);
             return (ru, en);
         }
         catch (Exception ex)
         {
             Log.Write("layout switcher dictionary: " + ex.Message);
-            return (Array.Empty<string>(), Array.Empty<string>());
+            return (WordList.Empty, WordList.Empty);
         }
     }
 
-    private static string[] ReadFrontCoded(byte[] data, ref int pos, int count)
+    /// <summary>One front-coded word list kept in its packed byte form (see above).</summary>
+    private sealed class WordList
     {
-        var words = new string[count];
-        var current = Array.Empty<byte>();
-        for (int i = 0; i < count; i++)
+        internal static readonly WordList Empty = new();
+
+        private const int BlockSize = 128;
+        private readonly byte[] _data;
+        private readonly int[] _blockOffsets;   // byte offset of each block's first entry
+        private readonly string[] _blockWords;  // that first entry, decoded, for binary search
+        internal int Count { get; }
+
+        private WordList()
         {
-            int prefix = data[pos++];
-            int suffixLength = data[pos++];
-            var bytes = new byte[prefix + suffixLength];
-            Array.Copy(current, bytes, prefix);
-            Array.Copy(data, pos, bytes, prefix, suffixLength);
-            pos += suffixLength;
-            current = bytes;
-            words[i] = Encoding.UTF8.GetString(bytes);
+            _data = [];
+            _blockOffsets = [];
+            _blockWords = [];
         }
-        return words;
+
+        internal WordList(byte[] data, ref int pos, int count)
+        {
+            _data = data;
+            Count = count;
+            var offsets = new List<int>((count + BlockSize - 1) / BlockSize);
+            var words = new List<string>(offsets.Capacity);
+            var current = Array.Empty<byte>();
+            for (int i = 0; i < count; i++)
+            {
+                if (i % BlockSize == 0) offsets.Add(pos);
+                int prefix = data[pos++];
+                int suffixLength = data[pos++];
+                var bytes = new byte[prefix + suffixLength];
+                Array.Copy(current, bytes, prefix);
+                Array.Copy(data, pos, bytes, prefix, suffixLength);
+                pos += suffixLength;
+                current = bytes;
+                if (i % BlockSize == 0) words.Add(Encoding.UTF8.GetString(bytes));
+            }
+            _blockOffsets = offsets.ToArray();
+            _blockWords = words.ToArray();
+        }
+
+        internal bool Contains(string word)
+        {
+            if (Count == 0 || word.Length == 0) return false;
+            int block = Array.BinarySearch(_blockWords, word, StringComparer.Ordinal);
+            if (block >= 0) return true;
+            block = ~block - 1;
+            if (block < 0) return false;
+            // decode this block from its first word; entries are ordinal-sorted,
+            // so the first word past the target ends the search
+            int pos = _blockOffsets[block];
+            var current = Encoding.UTF8.GetBytes(_blockWords[block]);
+            int inBlock = Math.Min(BlockSize, Count - block * BlockSize);
+            for (int i = 0; i < inBlock; i++)
+            {
+                if (i > 0)
+                {
+                    int prefix = _data[pos++];
+                    int suffixLength = _data[pos++];
+                    var bytes = new byte[prefix + suffixLength];
+                    Array.Copy(current, bytes, prefix);
+                    Array.Copy(_data, pos, bytes, prefix, suffixLength);
+                    pos += suffixLength;
+                    current = bytes;
+                }
+                else
+                {
+                    pos += 2 + _data[pos + 1];   // skip the first entry: header + suffix
+                }
+                int cmp = string.CompareOrdinal(Encoding.UTF8.GetString(current), word);
+                if (cmp == 0) return true;
+                if (cmp > 0) return false;
+            }
+            return false;
+        }
     }
 
     /// <summary>How implausible a word looks in its language. 0 = perfectly normal.</summary>

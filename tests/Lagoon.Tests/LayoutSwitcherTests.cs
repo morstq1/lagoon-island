@@ -140,4 +140,25 @@ public class LayoutSwitcherTests
         // ~146k Russian + ~86k English words in the embedded resource
         Assert.True(LayoutSwitcher.DictionaryWordCount > 200_000,
             $"dictionary has only {LayoutSwitcher.DictionaryWordCount} words");
+
+    [Theory]
+    // the packed (front-coded, sparse-index) dictionary answers exactly like
+    // the unpacked word lists did: real words in, gibberish and the other
+    // language's words out, including the very first and last entries
+    [InlineData("клавиатура", false, true)]
+    [InlineData("работа", false, true)]
+    [InlineData("абажур", false, true)]       // first Russian entry
+    [InlineData("ёршик", false, true)]        // last Russian entry
+    [InlineData("ркф", false, false)]
+    [InlineData("windows", false, false)]
+    [InlineData("windows", true, true)]
+    [InlineData("hello", true, true)]
+    [InlineData("aa", true, true)]            // first English entry
+    [InlineData("zzz", true, true)]           // last English entry
+    [InlineData("qwertyuiop", true, false)]
+    [InlineData("привет", true, false)]
+    [InlineData("", true, false)]
+    [InlineData("", false, false)]
+    public void PackedDictionaryMembership(string word, bool english, bool expected) =>
+        Assert.Equal(expected, LayoutSwitcher.IsDictionaryWord(word, english));
 }

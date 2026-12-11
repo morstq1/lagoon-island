@@ -16,7 +16,8 @@
     <!-- the demo and test fields are set only by the runs compiled in Debug; in a release build they stay empty -->
     <NoWarn Condition="'$(Configuration)' == 'Release'">$(NoWarn);CS0649</NoWarn>
 
-    <Version>2.6.1</Version>
+
+    <Version>2.6.2</Version>
     <Product>Lagoon</Product>
     <AssemblyTitle>Lagoon</AssemblyTitle>
     <Description>Lagoon, a Lagoon-style island for Windows: music, lyrics, weather, timers, screenshots, chat and more at the top of the screen.</Description>
@@ -32,6 +33,12 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Lagoon.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- the island sits at the top of the screen all day: give freed memory
+         back to Windows eagerly instead of holding it in the GC heap -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="9" />
   </ItemGroup>
 
   <ItemGroup>

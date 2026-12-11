@@ -116,7 +116,45 @@ public partial class MainWindow
 
     // ================================================================ clipboard history
 
-    private sealed record ClipItem(string? Text, BitmapSource? Image, string[]? Files, DateTime At);
+    // A copied picture is kept as PNG bytes, not as a raw bitmap: a full-screen
+    // screenshot is ~15 MB of pixels but usually 1-3 MB as PNG, and the history
+    // holds up to 30 entries. The row thumbnail is decoded small, once; pasting
+    // decodes the full picture back, byte for byte the same image.
+    private sealed record ClipItem(string? Text, byte[]? ImagePng, string[]? Files, DateTime At)
+    {
+        private BitmapSource? _thumb;
+
+        internal BitmapSource? Thumb
+        {
+            get
+            {
+                if (ImagePng == null) return null;
+                if (_thumb == null)
+                {
+                    var bmp = new BitmapImage();
+                    bmp.BeginInit();
+                    bmp.CacheOption = BitmapCacheOption.OnLoad;
+                    bmp.DecodePixelHeight = 140;   // rows draw at most 70 tall
+                    bmp.StreamSource = new MemoryStream(ImagePng);
+                    bmp.EndInit();
+                    bmp.Freeze();
+                    _thumb = bmp;
+                }
+                return _thumb;
+            }
+        }
+
+        internal BitmapSource FullImage()
+        {
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.StreamSource = new MemoryStream(ImagePng!);
+            bmp.EndInit();
+            bmp.Freeze();
+            return bmp;
+        }
+    }
 
     private readonly List<ClipItem> _clips = [];
     private IntPtr _lastExternalWindow;
@@ -169,7 +207,20 @@ public partial class MainWindow
                 else if (Clipboard.ContainsImage())
                 {
                     var img = Clipboard.GetImage();
-                    if (img != null) { img.Freeze(); item = new ClipItem(null, img, null, DateTime.Now); }
+                    if (img != null)
+                    {
+                        img.Freeze();
+                        // PNG-encode off the UI thread: a 4K screenshot takes a moment
+                        var png = await Task.Run(() =>
+                        {
+                            var enc = new PngBitmapEncoder();
+                            enc.Frames.Add(BitmapFrame.Create(img));
+                            using var ms = new MemoryStream();
+                            enc.Save(ms);
+                            return ms.ToArray();
+                        });
+                        item = new ClipItem(null, png, null, DateTime.Now);
+                    }
                 }
                 else if (Clipboard.ContainsFileDropList())
                 {
@@ -203,8 +254,8 @@ public partial class MainWindow
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            FrameworkElement content = c.Image != null
-                ? new Image { Source = c.Image, MaxHeight = 70, HorizontalAlignment = HorizontalAlignment.Left, Stretch = Stretch.Uniform }
+            FrameworkElement content = c.ImagePng != null
+                ? new Image { Source = c.Thumb, MaxHeight = 70, HorizontalAlignment = HorizontalAlignment.Left, Stretch = Stretch.Uniform }
                 : new TextBlock
                 {
                     Text = c.Text ?? string.Join(", ", c.Files!.Select(Path.GetFileName)),
@@ -234,7 +285,7 @@ public partial class MainWindow
         try
         {
             if (c.Text != null) Clipboard.SetText(c.Text);
-            else if (c.Image != null) Clipboard.SetImage(c.Image);
+            else if (c.ImagePng != null) Clipboard.SetImage(c.FullImage());
             else if (c.Files != null) FileDropActions.CopyFiles(c.Files);
         }
         catch { ShowToast("", L.T("Буфер обмена занят"), null); return; }
