@@ -6,8 +6,8 @@ namespace Lagoon;
 
 /// <summary>
 /// The smart island (Settings › Behavior): it watches what you do and fits in.
-///  • opens on what matters right now — a running timer, a Discord call, something you just copied, the
-///    music — or on the tab you usually open at this time of day (it learns this on its own, on this PC);
+///  • opens on Home (the main page), unless something live needs attention right now — a running
+///    timer, a Discord call, something you just copied — or you folded it only seconds ago;
 ///  • while you type it doesn't pop open under a passing cursor, and messenger notices wait for a pause;
 ///  • on a laptop running low on battery it switches to light graphics by itself.
 /// Nothing leaves the PC: the habits are counts per tab and hour in the settings file.
@@ -20,42 +20,32 @@ public partial class MainWindow
 
     private DateTime _closedAt = DateTime.MinValue, _copiedAt = DateTime.MinValue;
 
-    /// <summary>The user opens the folded island (hover or click): pick the tab, then open.</summary>
+    /// <summary>The user opens the folded island (hover or click): pick the tab, then open.
+    /// Home is the main page: the island opens on Home, unless the user just folded it a few
+    /// seconds ago (they want what they left) or something live needs attention right now
+    /// (a running timer, a Discord call, something just copied — smart island only).
+    /// Learned habits no longer pick the tab: opening on Chats because chats are used most
+    /// read as a bug, not as help.</summary>
     private void OpenSmart()
     {
-        if (Smart && SmartTab() is { } tab && tab.IsChecked != true) tab.IsChecked = true;
+        if ((DateTime.Now - _closedAt).TotalSeconds >= 20)
+        {
+            var tab = Smart ? SmartTab() ?? TabHome : TabHome;
+            if (tab.IsChecked != true) tab.IsChecked = true;
+        }
         Expand();
     }
 
-    /// <summary>Which tab fits this moment best, or null to keep the current one.</summary>
+    /// <summary>Which live tab needs attention right now, or null for Home.</summary>
     private RadioButton? SmartTab()
     {
-        // came back within a few seconds: they want what they just left
-        if ((DateTime.Now - _closedAt).TotalSeconds < 20) return null;
-
         var score = new Dictionary<RadioButton, double>();
         void Add(RadioButton t, double s) => score[t] = score.GetValueOrDefault(t) + s;
 
-        // what's going on right now
+        // what's going on right now (habits and playing music do not count: Home stays home)
         if (_timer.Active) Add(TabTimer, _timer.Running ? 3.2 : 2.2);
         if (_discordInCall) Add(TabSystem, 2.4);
         if ((DateTime.Now - _copiedAt).TotalSeconds < 25) Add(TabClip, 2.6);
-        if (_lastMedia?.IsPlaying == true) Add(TabMusic, 1.4);
-
-        // habits: the tabs opened most at this hour (and the hours around it)
-        int h = DateTime.Now.Hour;
-        double total = 0;
-        var habit = new Dictionary<string, double>();
-        foreach (var (name, hours) in _settings.TabHabits)
-        {
-            if (hours.Length != 24) continue;
-            double v = hours[h] + 0.5 * (hours[(h + 23) % 24] + hours[(h + 1) % 24]);
-            habit[name] = v;
-            total += v;
-        }
-        if (total >= 6)   // enough to go on
-            foreach (var (name, v) in habit)
-                if (PageTabs.FirstOrDefault(t => t.Name == name) is { } tab) Add(tab, 2.0 * v / total);
 
         if (score.Count == 0) return null;
         var best = score.MaxBy(kv => kv.Value);

@@ -2,6 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.2.2 — 2026-12-11
+
+- **Home is the main page again.** The island used to open on the tab you use most (learned habits — for many people that meant Chats). Now it opens on Home, unless you folded it only seconds ago or something live needs attention (a running timer, a Discord call, something just copied).
+- **Главная снова главная страница.** Остров раньше открывался на вкладке, которой пользуются чаще всего (выученные привычки — у многих это были Чаты). Теперь открывается на «Главной», если только вы не свернули его пару секунд назад или что-то живое не требует внимания (работающий таймер, звонок Discord, только что скопированное).
+
 ## 2.2.1 — 2026-12-11
 
 - **Choose your VPN app.** The VPN tile used to open the first app it found (Happ won over everything). Settings → Behavior → "VPN app" now lets you pick Auto, any installed VPN app found on the PC (Sota VPN is now recognised, alongside Happ, Hiddify, v2rayN, Amnezia and others), or your own .exe/.lnk file. The tile shows and opens exactly what you chose; if it disappears, the island honestly falls back to Auto and says so.
