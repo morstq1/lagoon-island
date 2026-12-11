@@ -2,6 +2,13 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.1.6 — 2026-12-11
+
+- **Automatic layout switching now converts (almost) everything.** Short words convert too ("ns" → «ты», "еру" → "the"), the built-in word list grew to 1100+ common Russian and English words ("gecnm" → «пусть», "xnj" → «что»), and the plausibility check learned which letter pairs never occur in real words. Correct text is still left alone ("hello", "privet", "wasd", "vs" stay as typed).
+- The layout hook now lives on its own thread, so a busy island animation can never make Windows silently drop it.
+- **Автопереключение раскладки теперь переводит (почти) всё.** Короткие слова тоже переводятся (ns → «ты», «еру» → the), встроенный список вырос до 1100+ частых русских и английских слов (gecnm → «пусть», xnj → «что»), а проверка правдоподобия выучила, каких сочетаний букв в настоящих словах не бывает. Правильный текст по-прежнему не трогается (hello, privet, wasd, vs остаются как есть).
+- Хук раскладки теперь живёт в отдельном потоке: занятая анимация острова не сможет сделать так, что Windows молча его отключит.
+
 ## 2.1.5 — 2026-12-11
 
 - **Automatic layout switching (like Punto Switcher).** A word typed in the wrong layout fixes itself when the word ends: "ghbdtn" becomes «привет» and the layout switches to Russian, "руддщ" becomes "hello" and the layout switches to English. Works in other programs; Lagoon itself and password fields are never touched, and correct text is left alone (a built-in list of common words plus a plausibility check). On by default; toggle in Settings → Behavior → "Automatic layout switching".

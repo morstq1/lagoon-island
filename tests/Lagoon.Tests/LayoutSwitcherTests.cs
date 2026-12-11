@@ -13,6 +13,10 @@ public class LayoutSwitcherTests
     [InlineData("rybuf", "книга")]       // not in the word list: the plausibility check catches it
     [InlineData("cnjk", "стол")]
     [InlineData("jryj", "окно")]
+    [InlineData("gecnm", "пусть")]
+    [InlineData("ns", "ты")]             // two-letter words convert too
+    [InlineData("rfr", "как")]
+    [InlineData("xnj", "что")]
     public void RussianTypedInEnglishIsFixed(string typed, string candidate) =>
         Assert.True(LayoutSwitcher.ShouldConvert(typed, candidate, typedEnglish: true));
 
@@ -22,6 +26,7 @@ public class LayoutSwitcherTests
     [InlineData("еру", "the")]
     [InlineData("ерфтлы", "thanks")]
     [InlineData("сщьзгеук", "computer")]
+    [InlineData("пп", "gg")]
     public void EnglishTypedInRussianIsFixed(string typed, string candidate) =>
         Assert.True(LayoutSwitcher.ShouldConvert(typed, candidate, typedEnglish: false));
 
@@ -38,7 +43,9 @@ public class LayoutSwitcherTests
     [InlineData("туче", "next", false)]       // a real Russian word, not "next" mistyped
     [InlineData("работа", "hf,jnf", false)]
     [InlineData("work", "цщкл", true)]
-    [InlineData("gg", "пп", true)]            // too short to judge
+    [InlineData("acne", "фсту", true)]    // rare letter pair, but a real English word
+    [InlineData("vs", "мы", true)]        // versus stays versus
+    [InlineData("gg", "пп", true)]        // typed in English, stays English
     public void CorrectTextIsLeftAlone(string typed, string candidate, bool typedEnglish) =>
         Assert.False(LayoutSwitcher.ShouldConvert(typed, candidate, typedEnglish));
 }

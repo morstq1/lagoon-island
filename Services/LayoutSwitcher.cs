@@ -21,139 +21,156 @@ public static class LayoutSwitcher
     private static readonly HashSet<string> TypedInEnglish = new()
     {
         "'nb", "'nf", "'nj", "'njn", ",elen", ",eltn", ",f,eirf", ",f,jxrf",
-        ",hfn", ",hfnm", ",jkmijq", ",jkmit", ",jkmybwf", ",jktpym", ",jufnsq", ",kb;t",
-        ",scnhj", ",scnhsq", ",sk", ",skb", ",skf", ",skj", ",snm", ",t;fnm",
-        ",tlysq", ",tpjgfcysq", ";bdjn", ";bdjnyjt", ";bnm", ";bpym", ";lfnm", ";tkeljr",
-        ";tyf", ";tyobyf", "[e;t", "[elibq", "[fhfrnth", "[jhjibq", "[jhjij", "[jkjlysq",
-        "[jlbnm", "[jntnm", "[jpzby", "[jpzqrf", "[kt,", "ajnj", "bcxtpfnm", "blnb",
-        "bltz", "bpdbyb", "buhf", "buhfnm", "byjulf", "bynthtcysq", "c.hghbp", "cbkmysq",
-        "cbltnm", "cbufhtnf", "cdbymz", "cdj,jlf", "cdjq", "cdtnksq", "cel", "cf[fh",
-        "cfl", "cflbnmcz", "cfvsq", "cgbyf", "cgfcb,j", "cgfkmyz", "cgfnm", "cghfibdfnm",
-        "cgtwbfkmyj", "cj,frf", "cjcnjznm", "cjctl", "cjj,otybt", "cjkm", "cjkywt", "cjr",
-        "cjy", "ckeifnm", "ckexfnmcz", "ckexfqyj", "ckf,sq", "ckj;yj", "ckjdj", "ckjy",
-        "cksifnm", "cktle.obq", "cltkfnm", "cneltyn", "cnfhsq", "cnfnm", "cnhbv", "cnhf[",
-        "cnhfyf", "cnjbnm", "cnjg", "cnjznm", "cntyf", "crfpfnm", "crjhj", "csh",
-        "csy", "ctcnhf", "cthdth", "cthlwt", "ctkj", "ctqxfc", "ctreylf", "ctujlyz",
-        "ctvmz", "cvjnhtnm", "cvt[", "cvtiyjq", "cxfcnmt", "cybvfnm", "cyfxfkf", "cytu",
-        "dbltj", "dbltnm", "dblyj", "dbyj", "dcnfdfnm", "dcnhtxfnmcz", "dctulf", "df;yj",
-        "df;ysq", "dfc", "dfi", "dfv", "dfyyfz", "dhfx", "dhtvtyyj", "dhtvz",
-        "djghjc", "djkjcs", "djkr", "djlbntkm", "djlf", "djlrf", "djn", "djpdhfofnmcz",
-        "djpvj;yj", "djqyf", "drk.xfnm", "ds[jlyst", "dsit", "dsrk.xfnm", "dthf", "dthysq",
-        "dtlm", "dtnth", "dtxth", "dtxthbyrf", "dtxthjv", "dxthf", "dybvfntkmyj", "dyer",
-        "dyexrf", "e,bhfnm", "e;t", "e[j", "e[jlbnm", "ecgt[", "ecnfyjdrf", "ehjdtym",
+        ",hfn", ",hfnm", ",jkmijq", ",jkmit", ",jkmybwf", ",jktpym", ",jkty", ",jufnsq",
+        ",kb;t", ",s", ",scnhj", ",scnhsq", ",sk", ",skb", ",skf", ",skj",
+        ",snm", ",t;fnm", ",tlysq", ",tpjgfcysq", ";bd", ";bdjn", ";bdjnyjt", ";bnm",
+        ";bpym", ";lfnm", ";t", ";tkeljr", ";tyf", ";tyobyf", "[e;t", "[elibq",
+        "[fhfrnth", "[jhjibq", "[jhjij", "[jkjlysq", "[jlbnm", "[jnm", "[jntnm", "[jnz",
+        "[jpzby", "[jpzqrf", "[kt,", "ajnj", "bcxtpfnm", "bkb", "blnb", "bltz",
+        "bp", "bpdbyb", "buhf", "buhfnm", "bvtyyj", "byjulf", "bynthtcysq", "c.hghbp",
+        "cbkmysq", "cbltnm", "cbufhtnf", "cdbymz", "cdj,jlf", "cdj,jlty", "cdjq", "cdtnksq",
+        "cegth", "cel", "cf[fh", "cfl", "cflbnmcz", "cfv", "cfvf", "cfvsq",
+        "cgbyf", "cgfcb,j", "cgfkmyz", "cgfnm", "cghfibdfnm", "cgtwbfkmyj", "cj", "cj,frf",
+        "cjcnjznm", "cjctl", "cjdctv", "cjj,otybt", "cjkm", "cjkywt", "cjr", "cjukfcty",
+        "cjy", "ckbirjv", "ckeifnm", "ckeifq", "ckexfnmcz", "ckexfqyj", "ckf,sq", "ckj;yj",
+        "ckjdj", "ckjy", "cksifnm", "cktle.obq", "cltkfnm", "cneltyn", "cnfhsq", "cnfnm",
+        "cnhbv", "cnhf[", "cnhfyf", "cnjbnm", "cnjg", "cnjznm", "cntyf", "crfpfnm",
+        "crjhj", "crjkmrj", "csh", "csy", "ctcnhf", "cthdth", "cthlwt", "ctkj",
+        "ctqxfc", "ctreylf", "ctujlyz", "ctvmz", "cvjnhb", "cvjnhtnm", "cvt[", "cvtiyjq",
+        "cxfcnkbd", "cxfcnmt", "cybvfnm", "cyfxfkf", "cytu", "dblbim", "dbltj", "dbltnm",
+        "dblyj", "dbyj", "dbyjdfn", "dc`", "dcnfdfnm", "dcnhtxfnmcz", "dct", "dctulf",
+        "dcz", "df;yj", "df;ysq", "dfc", "dfi", "dfv", "dfyyfz", "dghjxtv",
+        "dhfx", "dhtvtyyj", "dhtvz", "djghjc", "djj,ot", "djkjcs", "djkr", "djlbntkm",
+        "djlf", "djlrf", "djn", "djpdhfofnmcz", "djpvj;yj", "djqyf", "drk.xfnm", "ds",
+        "ds[jlyst", "dsit", "dsrk.xfnm", "dtcm", "dtcmvf", "dthf", "dthysq", "dtlm",
+        "dtnth", "dtxth", "dtxthbyrf", "dtxthjv", "dxthf", "dybvfntkmyj", "dyer", "dyexrf",
+        "e,bhfnm", "e;t", "e[j", "e[jlbnm", "ecgt[", "ecnfk", "ecnfyjdrf", "ehjdtym",
         "ekbwf", "eks,rf", "elbdbntkmysq", "elfxb", "elfxf", "enhj", "enhjv", "enrf",
         "etp;fnm", "ex`,f", "exbnm", "exbnmcz", "exbntkm", "extybr", "fhvbz", "fkrjujkm",
-        "flvby", "frrehfnyj", "frrfeyn", "gbcfnm", "gbdj", "gbnm", "gecnjq", "gentitcndjdfnm",
-        "gfccf;bh", "gfer", "gfgf", "gfhjkm", "gfhr", "gfhtym", "gfktw", "ghb[jlbnm",
-        "ghbdsxrf", "ghbdtn", "ghbhjlf", "ghbtp;fnm", "ghfdbkmysq", "ghfdbntkmcndj", "ghfdj", "ghfdlf",
-        "ghfplybr", "ghj,ktvf", "ghjabkm", "ghjbc[jlbnm", "ghjcbnm", "ghjcnb", "ghjcnj", "ghjlern",
-        "ghjlfdfnm", "ghjlfdtw", "ghsufnm", "ghtpbltyn", "gj,tlbntkm", "gj,tlf", "gj;fkeqcnf", "gjcktlybq",
-        "gjcnjzyyj", "gjdtltybt", "gjk", "gjkbwbz", "gjkexfnm", "gjkexfnmcz", "gjkt", "gjkysq",
-        "gjlfhjr", "gjlheuf", "gjlj;lb", "gjllth;rf", "gjnjkjr", "gjnjv", "gjnjve", "gjp;t",
-        "gjplhfdkz.", "gjql`v", "gjregfnm", "gjregfntkm", "gjrf", "gjrfpsdfnm", "gjujlf", "gjvjom",
-        "gjvjufnm", "gjvybnm", "gjwtkeq", "gjybvfnm", "gjyznyj", "gjzdkznmcz", "gkfdfnm", "gkfnbnm",
-        "gkfx", "gkfy", "gkj[jq", "gktxj", "gnbwf", "gthdsq", "gtnm", "gtxtym",
-        "gxtkf", "hbcjdfnm", "herf", "hf,jnf", "hf,jnfnm", "hfccrfpsdfnm", "hfleuf", "hfljcnm",
-        "hfymit", "hjlbntkb", "hjn", "hs,f", "hsyjr", "ht,`yjr", "htitybt", "htlrj",
-        "htpekmnfn", "htrf", "irjkf", "itz", "j,]zcyznm", "j,]znbt", "j,kfrj", "j,otcndj",
-        "j,sxyj", "j,tpmzyf", "j,zpfntkmyj", "jabwbfyn", "jakfqy", "jcnfdfnmcz", "jcnjhj;yj", "jdwf",
-        "jgfcysq", "jib,rf", "jktym", "jltdfnmcz", "jndtn", "jndtxfnm", "jngecr", "jnghfdkznm",
-        "jnls[fnm", "jnrhsdfnm", "jnrhsnsq", "jnyjitybt", "jpthj", "jrtfy", "jryj", "jujhjl",
-        "jxtym", "jykfqy", "k.,bnm", "k.,jdm", "k.,jq", "k.lb", "k`urbq", "k`urbt",
-        "kbcf", "kbwj", "kexit", "keyf", "kflyj", "kj,", "kj;bnmcz", "kj;m",
-        "kj;ysq", "kjiflm", "kjuby", "kt;fnm", "ktc", "ktcnybwf", "ktd", "ktnfnm",
-        "ktrfhcndj", "kzueirf", "ldthm", "leif", "levfnm", "lf;t", "lfdfnm", "lfdfq",
-        "lfdyj", "lfkmit", "lhepmz", "lheu", "lheujq", "lj,hjt", "lj;lm", "ljhjuf",
-        "ljkuj", "ljrnjh", "ljv", "ljxm", "ltdeirf", "ltdjxrf", "lthtdyz", "ltkfnm",
-        "ltkj", "ltleirf", "ltnb", "ltym", "ltymub", "ly`v", "lzlz", "n.hmvf",
-        "n`gksq", "n`nz", "n`vysq", "nb[bq", "nbuh", "ndjq", "nehbcn", "nfhfrfy",
-        "nfr;t", "nfrjq", "nfywtdfnm", "nhelysq", "nj;t", "njdfh", "njkmrj", "njulf",
-        "nt,t", "nt,z", "ntkj", "nz;`ksq", "o`rf", "pdjybnm", "pdjyjr", "pdtplf",
-        "pe,", "pf,sdfnm", "pfdnhf", "pflfxf", "pflfybt", "pfntv", "pfrfyxbdfnm", "pfrhsdfnm",
-        "pfrhsnsq", "pfrjy", "pfuheprf", "pfybvfnmcz", "pfzw", "plhfdcndeqnt", "pljhjdmt", "pvtz",
-        "pyfnm", "rdfhnbhf", "re[yz", "rehbwf", "rf;lsq", "rfpfnmcz", "rfyfk", "rhfcbdsq",
-        "rhjdm", "rhscf", "rhsif", "rj;f", "rjat", "rjcnm", "rjhbljh", "rjhjdf",
-        "rjirf", "rjkktuf", "rjktyj", "rjn", "rjnjhsq", "rjpf", "rjulf", "rjvfh",
-        "rjvyfnf", "rjytxyj", "rkbtyn", "rkbvfn", "rybuf", "t[fnm", "tcnm", "tlf",
-        "to`", "tplbnm", "tuj", "tve", "ue,s", "uekznm", "uhecnm", "uheggf",
-        "uhelm", "uhjpf", "uhjvrbq", "uhzpysq", "ujcelfhcndj", "ujcnb", "ujcnbyfz", "ujcnm",
-        "ujdjhbnm", "ujhf", "ujhjl", "ujhkj", "ujhzxbq", "ujkjc", "ujkjdf", "ujnjdbnm",
-        "ukfdysq", "ukfp", "vbh", "vbybcnh", "vbyenf", "ve;", "ve;xbyf", "ve[f",
-        "vehfdtq", "vepsrf", "vfckj", "vfibyf", "vfkj", "vfkmxbr", "vfktymrbq", "vfufpby",
-        "vfvf", "vj;tn", "vj;yj", "vj`", "vjb", "vjht", "vjkjljq", "vjkjrj",
-        "vjkybz", "vjlthfnjh", "vjpu", "vjq", "vjvtyn", "vjxm", "vjz", "vsckm",
-        "vsim", "vsiwf", "vsnm", "vtczw", "vtldtlm", "vtlktyyj", "vtlktyysq", "vtxnf",
-        "vtymit", "vtyz", "vyjuj", "vyt", "vzcj", "vzurbq", "wtkm", "wtyf",
-        "xbcnbnm", "xbcnsq", "xbnfnm", "xedcndj", "xfc", "xfcnj", "xfn", "xfq",
-        "xtkjdtr", "yb;t", "ybrjulf", "ye;yj", "ye;ysq", "yf[jlbnmcz", "yfc", "yfcnhjqrb",
-        "yfcnhjtybt", "yfdthyjt", "yfhjl", "yfi", "yflt;lf", "yfrjytw", "yfv", "yfxbyfnm",
-        "yfxfkmybr", "yhfdbnmcz", "yjc", "yjdsq", "yjuf", "yjxm", "yjxm.", "yt,j",
-        "ytdjpvj;yj", "ytghfdbkmysq", "ythd", "ytltkz", "zhrbq", "zpsr", "zqwj",
+        "flvby", "frrehfnyj", "frrfeyn", "gbcfnm", "gbdj", "gbnm", "gecnjq", "gecnm",
+        "gentitcndjdfnm", "gfccf;bh", "gfer", "gfgf", "gfhjkm", "gfhr", "gfhtym", "gfktw",
+        "ghb[jlbnm", "ghbdsxrf", "ghbdtn", "ghbhjlf", "ghbrjkmyj", "ghbtp;fnm", "ghfd", "ghfdbkmysq",
+        "ghfdbntkmcndj", "ghfdj", "ghfdlf", "ghfplybr", "ghj,ktvf", "ghjabkm", "ghjbc[jlbnm", "ghjcbnm",
+        "ghjcnb", "ghjcnj", "ghjlern", "ghjlfdfnm", "ghjlfdtw", "ghjnbd", "ghsufnm", "ghtpbltyn",
+        "ghtrhfcyj", "gj", "gj'njve", "gj,tlbntkm", "gj,tlf", "gj;fkeqcnf", "gjcktlybq", "gjcnjzyyj",
+        "gjdtltybt", "gjk", "gjkbwbz", "gjkexfnm", "gjkexfnmcz", "gjkt", "gjkysq", "gjlfhjr",
+        "gjlheuf", "gjlj;lb", "gjllth;rf", "gjnjkjr", "gjnjv", "gjnjve", "gjp;t", "gjplhfdkz.",
+        "gjql`v", "gjregfnm", "gjregfntkm", "gjrf", "gjrfpsdfnm", "gjujlf", "gjvjom", "gjvjufnm",
+        "gjvybnm", "gjwtkeq", "gjxnb", "gjxtve", "gjybvfnm", "gjybvftim", "gjyznyj", "gjzdkznmcz",
+        "gkfdfnm", "gkfnbnm", "gkfx", "gkfy", "gkj[jq", "gktxj", "gnbwf", "gthdsq",
+        "gtnm", "gtxtym", "gxtkf", "hbcjdfnm", "herf", "hf,jnf", "hf,jnfnm", "hfccrfpsdfnm",
+        "hfl", "hfleuf", "hflf", "hfljcnm", "hfls", "hfymit", "hjlbntkb", "hjn",
+        "hs,f", "hsyjr", "ht,`yjr", "htitybt", "htlrj", "htpekmnfn", "htrf", "irjkf",
+        "itz", "j,", "j,]zcyznm", "j,]znbt", "j,kfrj", "j,otcndj", "j,sxyj", "j,tpmzyf",
+        "j,zpfntkmyj", "j,zpfy", "jabwbfyn", "jakfqy", "jcj,tyyj", "jcnfdfnmcz", "jcnjhj;yj", "jdwf",
+        "jgfcysq", "jib,rf", "jktym", "jltdfnmcz", "jlyfrj", "jn", "jndtn", "jndtxfnm",
+        "jngecr", "jnghfdkznm", "jnkbxyj", "jnls[fnm", "jnrelf", "jnrhsdfnm", "jnrhsnsq", "jnyjitybt",
+        "jpthj", "jrtfy", "jryj", "jujhjl", "jxtym", "jy", "jyb", "jyf",
+        "jyj", "jykfqy", "k.,bnm", "k.,jdm", "k.,jq", "k.lb", "k`urbq", "k`urbt",
+        "kb", "kb,j", "kbcf", "kbim", "kbwj", "kexit", "keyf", "kflyj",
+        "kj,", "kj;bnmcz", "kj;m", "kj;ysq", "kjiflm", "kjuby", "kt;fnm", "ktc",
+        "ktcnybwf", "ktd", "ktnfnm", "ktrfhcndj", "kzueirf", "ldthm", "leif", "levfnm",
+        "lf", "lf;t", "lfdfnm", "lfdfq", "lfdyj", "lfkmit", "lhepmz", "lheu",
+        "lheujq", "lj", "lj,hjt", "lj;lm", "ljdjkmyj", "ljdjkty", "ljhjuf", "ljk;ty",
+        "ljk;yf", "ljk;ys", "ljkuj", "ljrnjh", "ljv", "ljxm", "ltdeirf", "ltdjxrf",
+        "lthtdyz", "ltkfnm", "ltkj", "ltleirf", "ltnb", "ltym", "ltymub", "ly`v",
+        "lzlz", "n.hmvf", "n`gksq", "n`nz", "n`vysq", "nb[bq", "nbuh", "ndjq",
+        "nehbcn", "nen", "nf", "nfhfrfy", "nfr", "nfr;t", "nfrjq", "nfv",
+        "nfywtdfnm", "nhelysq", "nj", "nj;t", "njdfh", "njkmrj", "njn", "njulf",
+        "ns", "nt", "nt,t", "nt,z", "ntkj", "nz;`ksq", "o`rf", "pdjybnm",
+        "pdjyjr", "pdtplf", "pe,", "pf", "pf,sdfnm", "pfdnhf", "pflfxf", "pflfybt",
+        "pfnj", "pfntv", "pfrfyxbdfnm", "pfrhsdfnm", "pfrhsnsq", "pfrjy", "pfuheprf", "pfvtxfntkmyj",
+        "pfxtv", "pfybvfnmcz", "pfyzn", "pfzw", "plhfdcndeqnt", "pljhjd", "pljhjdj", "pljhjdmt",
+        "pvtz", "pyfnm", "pyftim", "pyfxbn", "rcnfnb", "rdfhnbhf", "re[yz", "rehbwf",
+        "relf", "rf;lsq", "rfpfnmcz", "rfr", "rfrbt", "rfrfz", "rfrjq", "rfrjt",
+        "rfyfk", "rhenj", "rhfcbdsq", "rhfqyt", "rhjdm", "rhscf", "rhsif", "rj",
+        "rj;f", "rjat", "rjcnm", "rjhbljh", "rjhjdf", "rjhjxt", "rjirf", "rjkktuf",
+        "rjktyj", "rjn", "rjnjhsq", "rjpf", "rjulf", "rjvfh", "rjvyfnf", "rjytxyj",
+        "rkbtyn", "rkbvfn", "rkfcc", "rnj", "rybuf", "t[fnm", "t`", "tckb",
+        "tcnm", "tlf", "to`", "tplbnm", "tuj", "tve", "ue,s", "uekznm",
+        "uhecnm", "uheggf", "uhelm", "uhjpf", "uhjvrbq", "uhzpysq", "ujcelfhcndj", "ujcnb",
+        "ujcnbyfz", "ujcnm", "ujdjhbnm", "ujhf", "ujhjl", "ujhkj", "ujhzxbq", "ujkjc",
+        "ujkjdf", "ujkjlty", "ujnjd", "ujnjdbnm", "ukfdysq", "ukfp", "ult", "v`hnd",
+        "vbh", "vbybcnh", "vbyenf", "ve;", "ve;xbyf", "ve[f", "vehfdtq", "vepsrf",
+        "vfckj", "vfibyf", "vfkj", "vfkmxbr", "vfktymrbq", "vfufpby", "vfvf", "vj;tn",
+        "vj;yj", "vj`", "vjb", "vjht", "vjkjljq", "vjkjrj", "vjkybz", "vjlthfnjh",
+        "vjpu", "vjq", "vjvtyn", "vjxm", "vjz", "vsckm", "vsim", "vsiwf",
+        "vsnm", "vtczw", "vtldtlm", "vtlktyyj", "vtlktyysq", "vtxnf", "vtymit", "vtyz",
+        "vyjuj", "vyt", "vzcj", "vzurbq", "wtkm", "wtyf", "xbcnbnm", "xbcnsq",
+        "xbnfnm", "xedcndj", "xfc", "xfcnj", "xfn", "xfq", "xnj", "xnj,",
+        "xnj,s", "xtkjdtr", "xtq", "yb", "yb;t", "ybrjulf", "ye;yj", "ye;ysq",
+        "yf", "yf[jlbnmcz", "yfc", "yfcnhjqrb", "yfcnhjtybt", "yfdthyjt", "yfghbvth", "yfhjl",
+        "yfi", "yflj", "yflt;lf", "yfrjytw", "yfv", "yfxbyfnm", "yfxfkmybr", "yhfdbnmcz",
+        "yjc", "yjdsq", "yjuf", "yjxm", "yjxm.", "yt", "yt,j", "ytdjpvj;yj",
+        "ytghfdbkmysq", "ythd", "ytkmpz", "ytltkz", "zhrbq", "zpsr", "zqwj",
     };
 
     private static readonly HashSet<string> TypedInRussian = new()
     {
         "агдд", "агттн", "адн", "адщцук", "акн", "акуу", "акшутв", "акшутвы",
-        "акщь", "ауц", "афдыу", "аферук", "афсу", "афые", "афьшдн", "ашду",
-        "ашдь", "ашку", "ашкые", "аштв", "аштпук", "аштшыр", "ашыр", "ащгтв",
-        "ащдвук", "ащддщц", "ащк", "ащкуруфв", "ащкуые", "ащкь", "ащщв", "ащщеифдд",
-        "вкн", "вудуеу", "вфгпреук", "вфкл", "вфн", "вфтпукщгы", "вшааукуте", "вшв",
-        "вшкен", "вщп", "вщуы", "вщцт", "вщцтдщфв", "вщщк", "гзвфеу", "гздщфв",
-        "гпдн", "гтвук", "гыгфддн", "гыу", "гыуктфьу", "дгсл", "дгтп", "дуае",
-        "дуееук", "дуеы", "думуд", "дуп", "дуфкт", "дуыы", "дуыыщт", "дфгпр",
-        "дфеук", "дфкпу", "дфтв", "дфые", "дшау", "дшееду", "дшзы", "дшлу",
-        "дшму", "дшмук", "дшпре", "дштл", "дшту", "дшыеут", "дщгв", "дщму",
-        "дщпшт", "дщтп", "дщц", "дщщл", "дщыу", "дщыук", "егкт", "екгу",
-        "екн", "екуу", "еркуу", "еркщгпр", "еркщфе", "еру", "еруку", "ерун",
-        "ерут", "ерушк", "еруыу", "еруь", "ерфе", "ерфт", "ерфтлы", "ерштл",
-        "ерштп", "ершы", "ерщгпре", "ерщыу", "еудд", "еуф", "еуфсрук", "еуфь",
-        "ефдл", "ефиду", "ефлу", "ецщ", "ешкув", "ешьу", "ещвфн", "ещпуерук",
-        "ещтпгу", "ещщ", "ещщер", "ещьщккщц", "зге", "здуфыу", "здфн", "здфнук",
-        "здфсу", "здфте", "зкуеен", "зкшсу", "зкщашду", "зкщидуь", "зкщифидн", "зрщещ",
-        "зрщту", "зукыщт", "зущзду", "зфзук", "зфке", "зфкен", "зфпу", "зфыыцщкв",
-        "зшсегку", "зщште", "зщщк", "игн", "игын", "идщщв", "икуфв", "икфшт",
-        "икшпре", "икщерук", "ину", "иуащку", "иудщц", "иуееук", "иуецуут", "иупшт",
-        "иусфгыу", "иуут", "иуфгешагд", "иуые", "ифв", "ифин", "ифсл", "ифтфтф",
-        "ишкв", "ишкервфн", "ишп", "ищвн", "ищер", "ищн", "ищту", "ищщл",
-        "йгуые", "йгуыешщт", "йгшуе", "кгт", "крнерь", "кусушму", "куфв", "куфвн",
-        "куфддн", "кфшт", "кшмук", "кшпре", "кшср", "кщфв", "кщщь", "лтуу",
-        "лтщц", "лууз", "лштв", "лшыы", "мукн", "мукышщт", "мфсфешщт", "мшвущ",
-        "мщшсу", "нуфк", "нуы", "нуыеуквфн", "нщг", "нщгк", "нщгтп", "огые",
-        "ощи", "пкуфе", "пкщгз", "пнь", "пуе", "пфьу", "пшму", "пще",
-        "пщщв", "пщщвину", "ргп", "ргтпкн", "ргыифтв", "ргьфт", "руддщ", "рудз",
-        "рук", "руку", "руфв", "руфке", "руфмн", "рфв", "рфззн", "рфкв",
-        "рфму", "рфтв", "рфшк", "рфы", "ршпр", "ршы", "ршь", "рщгк",
-        "рщгыу", "рщдшвфн", "рще", "рщц", "рщьу", "сдуфт", "сдщыу", "сдщыув",
-        "скн", "сруул", "сруые", "срфе", "срфтпу", "срфттуд", "срфшк", "срфьзшщт",
-        "сршдв", "сршт", "сфдд", "сфе", "сфк", "сфт", "сфьу", "сшен",
-        "сщаауу", "сщгдв", "сщгтекн", "сщдв", "сщтпкфегдфешщты", "сщщд", "сщьзгеук", "сщьу",
-        "тгьиук", "тукму", "тумук", "тусл", "туув", "туфк", "туц", "тфьу",
-        "тшпре", "тшсу", "тщц", "тщыу", "уккщк", "умукн", "умут", "умутштп",
-        "уну", "утв", "уфк", "уфкер", "уфср", "уфын", "учфь", "учфьзду",
-        "уьзен", "фаеук", "фаеуктщщт", "фвв", "фвьшт", "фдд", "фдкуфвн", "фдцфны",
-        "фдщтп", "фдыщ", "фззду", "фищге", "фку", "фкщгтв", "фкь", "фпфшт",
-        "фссщгте", "фтв", "фтн", "фтпкн", "фтшьфд", "фтщерук", "фтыцук", "фцуыщьу",
-        "фцфн", "фшк", "фыл", "фьфяштп", "цкшеу", "цкщтп", "црн", "цруку",
-        "црфе", "цршду", "цршср", "црщ", "црщыу", "црщь", "цудсщьу", "цуку",
-        "цуте", "цуул", "цуулутв", "цуфл", "цфеср", "цфеук", "цфкь", "цфн",
-        "цфте", "цфше", "цфы", "цшау", "цшдд", "цшер", "цшерщге", "цшт",
+        "акщь", "ауц", "афдыу", "аферук", "афкь", "афсу", "афые", "афьшдн",
+        "ашду", "ашдь", "ашку", "ашкые", "аштв", "аштпук", "аштшыр", "ашыр",
+        "ащгтв", "ащдвук", "ащддщц", "ащк", "ащкуруфв", "ащкуые", "ащкь", "ащщв",
+        "ащщеифдд", "вкн", "вкщз", "вудуеу", "вфгпреук", "вфкл", "вфн", "вфтпукщгы",
+        "вшааукуте", "вшв", "вшкен", "вщп", "вщуы", "вщцт", "вщцтдщфв", "вщщк",
+        "гзвфеу", "гздщфв", "гпдн", "гтвук", "гыгфддн", "гыу", "гыуктфьу", "дгсл",
+        "дгтп", "дуае", "дуе", "дуееук", "дуеы", "думуд", "дуп", "дуфкт",
+        "дуыы", "дуыыщт", "дфгпр", "дфеук", "дфкпу", "дфтв", "дфые", "дшау",
+        "дшееду", "дшзы", "дшлу", "дшму", "дшмук", "дшпре", "дштл", "дшту",
+        "дшыеут", "дщгв", "дщд", "дщму", "дщпшт", "дщтп", "дщц", "дщще",
+        "дщщл", "дщыу", "дщыук", "егкт", "еир", "екгу", "екн", "екуу",
+        "еркуу", "еркщгпр", "еркщфе", "еру", "еруку", "ерун", "ерут", "ерушк",
+        "еруыу", "еруь", "ерфе", "ерфт", "ерфтлы", "ерч", "ерштл", "ерштп",
+        "ершы", "ерщгпре", "ерщыу", "еудд", "еуф", "еуфсрук", "еуфь", "ефдл",
+        "ефиду", "ефлу", "ецщ", "ешкув", "ешьу", "ещвфн", "ещпуерук", "ещтпгу",
+        "ещщ", "ещщер", "ещьщккщц", "зге", "здуфыу", "здфн", "здфнук", "здфсу",
+        "здфте", "зды", "зкуеен", "зкшсу", "зкщ", "зкщашду", "зкщидуь", "зкщифидн",
+        "зрщещ", "зрщту", "зукыщт", "зущзду", "зфзук", "зфке", "зфкен", "зфпу",
+        "зфыыцщкв", "зшсегку", "зщште", "зщщк", "игн", "игын", "идщщв", "иец",
+        "икуфв", "икфшт", "икшпре", "икщерук", "ину", "иуащку", "иудщц", "иуееук",
+        "иуецуут", "иупшт", "иусфгыу", "иуут", "иуфгешагд", "иуые", "ифв", "ифин",
+        "ифсл", "ифтфтф", "ишкв", "ишкервфн", "ишп", "ищвн", "ищер", "ищн",
+        "ищту", "ищщл", "ищыы", "йгуые", "йгуыешщт", "йгшуе", "кгт", "крнерь",
+        "кусушму", "куфв", "куфвн", "куфддн", "кфештп", "кфтл", "кфшт", "кшмук",
+        "кшпре", "кшср", "кщфв", "кщщь", "лтуу", "лтщц", "лууз", "лштв",
+        "лшыы", "мукн", "мукышщт", "мфсфешщт", "мшвущ", "мщшсу", "нуз", "нуфк",
+        "нуфр", "нуы", "нуыеуквфн", "нщг", "нщгк", "нщгтп", "огые", "ощи",
+        "пкуфе", "пкштв", "пкщгз", "пнь", "пп", "пуе", "пфьу", "пшму",
+        "пще", "пщееф", "пщттф", "пщщв", "пщщвину", "ргп", "ргтпкн", "ргыифтв",
+        "ргьфт", "руддщ", "рудз", "руку", "руфв", "руфке", "руфмн", "рфв",
+        "рфззн", "рфкв", "рфму", "рфтв", "рфшк", "рфы", "ршпр", "ршы",
+        "ршь", "рщгк", "рщгыу", "рщдшвфн", "рще", "рщц", "рщьу", "сдуфт",
+        "сдщыу", "сдщыув", "скн", "сруул", "сруые", "срфе", "срфтпу", "срфттуд",
+        "срфшк", "срфьзшщт", "сршдв", "сршт", "сфдд", "сфе", "сфк", "сфт",
+        "сфьу", "сшен", "сщаауу", "сщгдв", "сщгтекн", "сщдв", "сщтпкфегдфешщты", "сщщд",
+        "сщьзгеук", "сщьу", "тгьиук", "тукму", "тумук", "тусл", "туув", "туфк",
+        "туц", "тфьу", "тшпре", "тшсу", "тщзу", "тщц", "тщщи", "тщыу",
+        "уккщк", "умукн", "умут", "умутштп", "уну", "утв", "уфк", "уфкер",
+        "уфср", "уфын", "учфь", "учфьзду", "уьзен", "уя", "фаеук", "фаеуктщщт",
+        "фвв", "фвьшт", "фдд", "фдкуфвн", "фдцфны", "фдщтп", "фдыщ", "фззду",
+        "фищге", "фку", "фкщгтв", "фкь", "фпфшт", "фссщгте", "фтв", "фтн",
+        "фтпкн", "фтшьфд", "фтщерук", "фтыцук", "фцуыщьу", "фцфн", "фшк", "фыл",
+        "фьфяштп", "цеа", "цз", "цкшеу", "цкщтп", "црн", "цруку", "црфе",
+        "цршду", "цршср", "црщ", "црщыу", "црщь", "цудсщьу", "цуку", "цуте",
+        "цуул", "цуулутв", "цуфл", "цфеср", "цфеук", "цфкь", "цфн", "цфте",
+        "цфттф", "цфше", "цфы", "цшау", "цшдд", "цшер", "цшерщге", "цшт",
         "цштв", "цштвщц", "цштвщцы", "цшттук", "цщгдв", "цщкв", "цщкдв", "цщкл",
-        "цщкые", "цщкыу", "цщьфт", "шеы", "штеуктуе", "штеукуыештп", "штещ", "штыефдд",
-        "шьзщкефте", "щаа", "щаадшту", "щаеут", "щге", "щгк", "щдв", "щерук",
-        "щзут", "щкфтпу", "щлфн", "щмук", "щтдн", "щтдшту", "щту", "щцт",
-        "щшд", "ыгззщке", "ыгку", "ыгпфк", "ыгср", "ыгт", "ыдщц", "ыегвн",
-        "ыегвуте", "ыекуфь", "ыекщтп", "ыефк", "ыефке", "ыешдд", "ыещз", "ыещкн",
-        "ыещку", "ыещьфср", "ызн", "ызудд", "ызуфл", "ызщке", "ылн", "ылшт",
-        "ырн", "ыру", "ырщгдв", "ырщгдвук", "ырщз", "ырщке", "ырщц", "ысрщщд",
-        "ытщц", "ыудд", "ыуе", "ыуеештпы", "ыукмук", "ыукшщгы", "ыусщтв", "ыутв",
-        "ыутеутсу", "ыуу", "ыууь", "ыуф", "ыфау", "ыфв", "ыфде", "ыфму",
-        "ыфн", "ыфц", "ыфшв", "ыфьу", "ышеу", "ышыеук", "ыщае", "ыщгтв",
-        "ыщккн", "ыщт", "ыщтп", "ыщщт", "ыщьу", "ыщьуерштп", "ыщьуешьуы", "ыьфдд",
-        "ыьшду", "ьгср", "ьгые", "ьгысду", "ьгышс", "ьнер", "ьут", "ьуфе",
-        "ьуфт", "ьуыыфпу", "ьфву", "ьфклуе", "ьфлу", "ьфн", "ьфниу", "ьфт",
-        "ьфтн", "ьшдл", "ьшпре", "ьштгеу", "ьшыышщт", "ьщвукфещк", "ьщгер", "ьщгтефшт",
-        "ьщерук", "ьщктштп", "ьщку", "ьщму", "ьщмшу", "ьщтер", "ьщтун", "ьщщт",
-        "ьщые", "ьщьуте",
+        "цщкые", "цщкыу", "цщц", "цщьфт", "швл", "шеы", "штеуктуе", "штеукуыештп",
+        "штещ", "штыефдд", "шьзщкефте", "шьщ", "щаа", "щаадшту", "щаеут", "щге",
+        "щгк", "щдв", "щерук", "щзут", "щкфтпу", "щлфн", "щмук", "щтдн",
+        "щтдшту", "щту", "щцт", "щшд", "щьп", "ыгззщке", "ыгку", "ыгпфк",
+        "ыгср", "ыгт", "ыдщц", "ыегвн", "ыегвуте", "ыекуфь", "ыекщтп", "ыефк",
+        "ыефке", "ыешдд", "ыещз", "ыещкн", "ыещку", "ыещьфср", "ызн", "ызудд",
+        "ызуфл", "ызщке", "ылн", "ылшдд", "ылшт", "ырн", "ыру", "ырщгдв",
+        "ырщгдвук", "ырщз", "ырщке", "ырщц", "ысрщщд", "ытщц", "ыудд", "ыуе",
+        "ыуеештпы", "ыукмук", "ыукшщгы", "ыусщтв", "ыутв", "ыутеутсу", "ыуу", "ыууь",
+        "ыуф", "ыфау", "ыфв", "ыфде", "ыфму", "ыфн", "ыфц", "ыфшв",
+        "ыфьу", "ышеу", "ышыеук", "ыщае", "ыщгтв", "ыщккн", "ыщт", "ыщтп",
+        "ыщщт", "ыщьу", "ыщьуерштп", "ыщьуешьуы", "ыьфдд", "ыьшду", "ьгср", "ьгые",
+        "ьгысду", "ьгышс", "ьнер", "ьут", "ьуфе", "ьуфт", "ьуыыфпу", "ьфву",
+        "ьфеср", "ьфклуе", "ьфлу", "ьфн", "ьфниу", "ьфт", "ьфтн", "ьшдл",
+        "ьшпре", "ьштгеу", "ьшыышщт", "ьщвукфещк", "ьщгер", "ьщгтефшт", "ьщерук", "ьщктштп",
+        "ьщку", "ьщму", "ьщмшу", "ьщтер", "ьщтун", "ьщщт", "ьщые", "ьщьуте",
     };
 
     private const string EnVowels = "aeiou";
@@ -163,9 +180,20 @@ public static class LayoutSwitcher
 
     // letter pairs that (almost) never occur in real words of the language
     private static readonly string[] RuImpossible =
-        { "жы", "шы", "чы", "щы", "цы", "чя", "щя", "чю", "щю", "ъъ", "ьъ", "ъь" };
+        { "жы", "шы", "чы", "щы", "цы", "чя", "щя", "чю", "щю", "ъъ", "ьъ", "ъь", "цщ", "йы", "йэ" };
     private static readonly string[] EnImpossible =
-        { "zx", "xz", "qj", "jq", "vx", "xv", "zq", "qz", "jx", "xj", "wq", "qw" };
+        { "zx", "xz", "qj", "jq", "vx", "xv", "zq", "qz", "jx", "xj", "wq", "qw",
+          "bq", "bx", "bz", "cb", "cf", "cg", "cj", "cm", "cp", "cq", "cv", "cx",
+          "dq", "dx", "dz", "fq", "fx", "fz", "gq", "gx", "gz", "hx", "hz",
+          "jb", "jc", "jd", "jf", "jg", "jh", "jk", "jl", "jm", "jn", "jp", "jr", "js", "jt", "jv", "jw", "jz",
+          "kq", "kx", "kz", "mq", "mx", "mz", "nq", "nx", "nz", "pq", "px", "pz",
+          "sx", "tq", "tx", "tz", "vb", "vc", "vd", "vf", "vg", "vh", "vj", "vk", "vl", "vm", "vn", "vp", "vq", "vt", "vw", "vz",
+          "wx", "wz", "xb", "xc", "xd", "xf", "xg", "xh", "xk", "xl", "xn", "xp", "xq", "xr", "xs", "xt", "xv", "xw",
+          "yq", "yx", "yz", "zb", "zc", "zd", "zf", "zg", "zh", "zj", "zk", "zm", "zn", "zp", "zq", "zr", "zs", "zt", "zv", "zw" };
+    // rare but possible pairs: a small penalty, they add up in gibberish ("gecnm" = пусть)
+    private static readonly string[] RuRare =
+        { "бщ", "вщ", "гщ", "дщ", "жщ", "зщ", "кщ", "мщ", "пщ", "фщ", "хщ", "чщ", "шщ", "щщ" };
+    private static readonly string[] EnRare = { "cn", "nm" };
 
     /// <summary>How implausible a word looks in its language. 0 = perfectly normal.</summary>
     internal static int Penalty(string word, bool english)
@@ -201,6 +229,8 @@ public static class LayoutSwitcher
         }
         foreach (var pair in english ? EnImpossible : RuImpossible)
             if (word.Contains(pair)) penalty += 4;
+        foreach (var pair in english ? EnRare : RuRare)
+            if (word.Contains(pair)) penalty += 2;
         return penalty;
     }
 
@@ -210,8 +240,11 @@ public static class LayoutSwitcher
     /// </summary>
     internal static bool ShouldConvert(string typed, string candidate, bool typedEnglish)
     {
-        if (typed.Length < 3) return false;
+        if (typed.Length < 2) return false;
+        // known words convert at any length ("ns" = ты, "еру" = the);
+        // the plausibility check needs at least three letters to judge
         if ((typedEnglish ? TypedInEnglish : TypedInRussian).Contains(typed)) return true;
+        if (typed.Length < 3) return false;
         int typedPenalty = Penalty(typed, typedEnglish);
         int candidatePenalty = Penalty(candidate, !typedEnglish);
         return candidatePenalty <= 2 && typedPenalty - candidatePenalty >= 4;
@@ -273,6 +306,20 @@ public static class LayoutSwitcher
     [DllImport("user32.dll")] private static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);
     [DllImport("kernel32.dll")] private static extern IntPtr GetModuleHandle(string? name);
     [DllImport("user32.dll")] private static extern short GetKeyState(int key);
+    [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
+    [DllImport("user32.dll")] private static extern int GetMessage(out MSG msg, IntPtr window, uint min, uint max);
+    [DllImport("user32.dll")] private static extern bool PostThreadMessage(uint threadId, uint message, IntPtr wParam, IntPtr lParam);
+    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MSG
+    {
+        public IntPtr Window;
+        public uint Message;
+        public IntPtr WParam, LParam;
+        public uint Time;
+        public int X, Y;
+    }
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
     [DllImport("user32.dll")] private static extern IntPtr GetKeyboardLayout(uint threadId);
@@ -304,29 +351,49 @@ public static class LayoutSwitcher
 
     private static HookProc? _proc;          // kept alive while the hook is installed
     private static IntPtr _hook;
+    private static Thread? _thread;
+    private static uint _threadId;
     private static readonly List<(int Vk, bool Upper)> _word = new();
     private static IntPtr _wordWindow, _wordFocus;
+    private static bool _caps;   // tracked from the hook itself: GetKeyState is per-thread-queue
 
-    public static bool Running => _hook != IntPtr.Zero;
+    public static bool Running => _thread != null;
 
     public static void Start()
     {
         if (Running) return;
-        _proc = HookCallback;
-        _hook = SetWindowsHookEx(WH_KEYBOARD_LL, _proc, GetModuleHandle(null), 0);
-        if (!Running) Log.Write("layout switcher: hook failed");
+        _caps = (GetKeyState(VK_CAPITAL) & 1) != 0;
+        // The hook lives on its own thread with its own message loop: if the island's UI thread
+        // stalls on animation, Windows would silently drop a hook installed there (hook timeout).
+        _thread = new Thread(HookThread) { IsBackground = true, Name = "Lagoon layout switcher" };
+        _thread.Start();
     }
 
-    public static void Stop()
+    private static void HookThread()
     {
-        if (!Running) return;
+        _threadId = GetCurrentThreadId();
+        _proc = HookCallback;
+        _hook = SetWindowsHookEx(WH_KEYBOARD_LL, _proc, GetModuleHandle(null), 0);
+        if (_hook == IntPtr.Zero)
+        {
+            Log.Write("layout switcher: hook failed");
+            return;
+        }
+        while (GetMessage(out _, IntPtr.Zero, 0, 0) > 0) { }
         UnhookWindowsHookEx(_hook);
         _hook = IntPtr.Zero;
         _proc = null;
         _word.Clear();
     }
 
-    private static bool Down(int vk) => (GetKeyState(vk) & 0x8000) != 0;
+    public static void Stop()
+    {
+        if (!Running) return;
+        PostThreadMessage(_threadId, 0x0012 /* WM_QUIT */, IntPtr.Zero, IntPtr.Zero);
+        _thread = null;
+    }
+
+    private static bool Down(int vk) => (GetAsyncKeyState(vk) & 0x8000) != 0;
 
     private static IntPtr HookCallback(int code, IntPtr wParam, IntPtr lParam)
     {
@@ -351,7 +418,8 @@ public static class LayoutSwitcher
     /// <summary>True when the key was swallowed because the word before it is being converted.</summary>
     private static bool HandleKey(int vk, uint scan)
     {
-        if (vk is VK_SHIFT or 0xA0 or 0xA1 or VK_CAPITAL) return false;   // modifiers alone change nothing
+        if (vk == VK_CAPITAL) { _caps = !_caps; return false; }
+        if (vk is VK_SHIFT or 0xA0 or 0xA1) return false;   // modifiers alone change nothing
         if (Down(VK_CONTROL) || Down(VK_MENU) || Down(VK_LWIN) || Down(VK_RWIN))
         {
             _word.Clear();   // shortcuts are not typing
@@ -376,16 +444,18 @@ public static class LayoutSwitcher
             return false;
         }
         var focus = FocusedControl(thread);
-        if (fg != _wordWindow || focus != _wordFocus)
+        // clicked or tabbed into another field (a zero focus means "unknown", not "changed":
+        // some programs report it intermittently and must not wipe the word being typed)
+        if (fg != _wordWindow || (focus != IntPtr.Zero && _wordFocus != IntPtr.Zero && focus != _wordFocus))
         {
-            _word.Clear();   // clicked or tabbed into another field
+            _word.Clear();
             _wordWindow = fg;
-            _wordFocus = focus;
         }
+        if (focus != IntPtr.Zero) _wordFocus = focus;
 
         if (LetterKeys.TryGetValue(vk, out var letters))
         {
-            bool upper = Down(VK_SHIFT) || (vk is >= 'A' and <= 'Z' && (GetKeyState(VK_CAPITAL) & 1) != 0);
+            bool upper = Down(VK_SHIFT) || (vk is >= 'A' and <= 'Z' && _caps);
             _word.Add((vk, upper));
             if (_word.Count > 64) _word.Clear();   // not a word any more
             return false;
@@ -394,7 +464,7 @@ public static class LayoutSwitcher
         // anything else ends the word
         var word = _word.ToArray();
         _word.Clear();
-        if (word.Length < 3) return false;
+        if (word.Length < 2) return false;
 
         int lang = (int)((long)GetKeyboardLayout(thread) & 0xFFFF) & 0x3FF;
         bool typedEnglish = lang == 0x09;          // English (any variant)
@@ -408,7 +478,7 @@ public static class LayoutSwitcher
         string typed = WordText(word, typedEnglish, take).ToLowerInvariant();
         string candidate = WordText(word, !typedEnglish, take).ToLowerInvariant();
         bool known = (typedEnglish ? TypedInEnglish : TypedInRussian).Contains(typed);
-        if (!known && take > 3 && IsLayoutPunctuation(word[^1].Vk, typedEnglish))
+        if (!known && take > 2 && IsLayoutPunctuation(word[^1].Vk, typedEnglish))
         {
             string trimmedTyped = WordText(word, typedEnglish, take - 1).ToLowerInvariant();
             if ((typedEnglish ? TypedInEnglish : TypedInRussian).Contains(trimmedTyped))
@@ -492,7 +562,7 @@ public static class LayoutSwitcher
     {
         var state = new byte[256];
         if (Down(VK_SHIFT)) state[VK_SHIFT] = 0x80;
-        if ((GetKeyState(VK_CAPITAL) & 1) != 0) state[VK_CAPITAL] = 0x01;
+        if (_caps) state[VK_CAPITAL] = 0x01;
         var buffer = new char[4];
         int n = ToUnicodeEx((uint)vk, scan, state, buffer, buffer.Length, 0, GetKeyboardLayout(thread));
         return n == 1 ? buffer[0] : '\0';
