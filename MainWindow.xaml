@@ -1410,6 +1410,20 @@
                     <CheckBox x:Name="AutostartSwitch" Style="{StaticResource Switch}" Click="Autostart_Click" Content="Запускать вместе с Windows"/>
                     <CheckBox x:Name="CleanDesktopSwitch" Style="{StaticResource Switch}" Click="CleanDesktopSwitch_Click"
                               Content="Чистый рабочий стол: прятать значки"/>
+                    <TextBlock Text="VPN-приложение" FontSize="13" Margin="0,14,0,6"/>
+                    <DockPanel Margin="0,0,0,6">
+                      <Button DockPanel.Dock="Right" Style="{StaticResource GhostPill}" Padding="12,6" Margin="8,0,0,0"
+                              Content="Файл…" Click="VpnAppFile_Click"/>
+                      <ComboBox x:Name="VpnAppBox" Style="{StaticResource SoftCombo}" DisplayMemberPath="Display"
+                                SelectionChanged="VpnAppBox_SelectionChanged"/>
+                    </DockPanel>
+                    <TextBlock x:Name="VpnAppHint" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                    <StackPanel x:Name="VpnProfileBlock" Visibility="Collapsed">
+                      <TextBlock Text="Сервер VPN (профиль Windows)" FontSize="13" Margin="0,8,0,6"/>
+                      <ComboBox x:Name="VpnProfileBox" Style="{StaticResource SoftCombo}" DisplayMemberPath="Display"
+                                SelectionChanged="VpnProfileBox_SelectionChanged"/>
+                      <TextBlock x:Name="VpnProfileHint" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,6"/>
+                    </StackPanel>
                     <Button Style="{StaticResource AccentPill}" HorizontalAlignment="Left" Margin="0,12,0,0" Padding="14,7"
                             Click="ResetPosition_Click" ToolTip="Поставить остров ровно по центру вверху экрана">
                       <StackPanel Orientation="Horizontal">

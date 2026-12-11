@@ -376,6 +376,16 @@ Assets/                icon and the Claude Code bridge script
 
 Every push is built by GitHub Actions; the ready zip is under **Actions → artifacts**.
 
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- **Authors, committers and reviewers:** [morstq](https://github.com/morstq1)
+- **Approvers:** [morstq](https://github.com/morstq1)
+- **What is signed:** only the artifacts built automatically in GitHub Actions from this repository's tags (the installer and the portable zip). Binaries built locally are never signed.
+- **Privacy policy:** [PRIVACY.md](PRIVACY.md)
+
 ---
 
 <div align="center">

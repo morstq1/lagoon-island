@@ -2,6 +2,15 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.2.1 — 2026-12-11
+
+- **Choose your VPN app.** The VPN tile used to open the first app it found (Happ won over everything). Settings → Behavior → "VPN app" now lets you pick Auto, any installed VPN app found on the PC (Sota VPN is now recognised, alongside Happ, Hiddify, v2rayN, Amnezia and others), or your own .exe/.lnk file. The tile shows and opens exactly what you chose; if it disappears, the island honestly falls back to Auto and says so.
+- **Choose the VPN server profile.** If Windows has VPN profiles, pick which server profile the tile connects to — in Settings or by right-clicking the VPN tile (connected profile is ticked, click again to disconnect). Inside third-party apps like Sota the server is still chosen in the app itself — the island opens the app and says so plainly.
+- **Code signing policy** added to the README (SignPath Foundation application): free code signing provided by SignPath.io, certificate by SignPath Foundation; only GitHub Actions artifacts from tags will be signed.
+- **Выбор VPN-приложения.** Плитка VPN раньше открывала первое найденное приложение (Happ побеждал всё). Теперь Настройки → Поведение → «VPN-приложение»: Авто, любое найденное установленное приложение (Sota VPN теперь распознаётся, рядом с Happ, Hiddify, v2rayN, Amnezia и другими) или свой файл .exe/.lnk. Плитка показывает и открывает именно выбранное; если оно пропало — остров честно откатывается на Авто и говорит об этом.
+- **Выбор сервера-профиля VPN.** Если в Windows есть VPN-профили, выберите, к какому серверу-профилю подключает плитка, — в настройках или правым кликом по плитке VPN (подключённый отмечен галочкой, повторный клик отключает). Внутри сторонних приложений типа Sota сервер по-прежнему выбирается в самом приложении — остров открывает приложение и честно пишет об этом.
+- **Code signing policy** добавлена в README (заявка в SignPath Foundation): бесплатная подпись кода от SignPath.io, сертификат SignPath Foundation; подписываться будут только артефакты GitHub Actions из тегов.
+
 ## 2.2.0 — 2026-12-11
 
 - **Files to your phone, two ways.** A new "Files" tab moves files between the PC and the phone. Over Wi-Fi: the island shows a QR code, the phone (same network) opens a page to download shared files and upload its own — token-protected, only while the feature is on. Over Telegram: connect your own bot (token stored encrypted), confirm the chat once, then send files from the island and receive files sent to the bot. Received files land in Downloads\Lagoon. Dragging a file onto the collapsed island offers "To phone".

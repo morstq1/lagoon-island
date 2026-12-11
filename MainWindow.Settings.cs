@@ -175,6 +175,7 @@ public partial class MainWindow
 
         ClaudeGlowSwitch.IsChecked = _settings.ClaudeGlow;
         CleanDesktopSwitch.IsChecked = _settings.CleanDesktop;
+        _ = RefreshVpnSettingsAsync();
         HandDrawnSwitch.IsChecked = _settings.HandDrawn;
         GameStatsSwitch.IsChecked = _settings.GameStats;
         GameOnlyListedSwitch.IsChecked = _settings.GameStatsOnlyListed;

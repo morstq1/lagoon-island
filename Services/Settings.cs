@@ -274,6 +274,17 @@ public sealed class Settings
     public bool RecordSystemAudio { get; set; } = true;
     public bool RecordMicrophone { get; set; } = true;
 
+    /// <summary>
+    /// The VPN app the control-centre tile opens, picked by hand in Settings: its name
+    /// ("Sota VPN"), and for a file of the user's own also its path. Both "" = Auto
+    /// (a Windows VPN profile if there is one, else the first known app found).
+    /// A pick that disappears falls back to Auto; see <see cref="VpnSelection"/>.
+    /// </summary>
+    public string VpnAppName { get; set; } = "";
+    public string VpnAppPath { get; set; } = "";
+    /// <summary>The Windows VPN profile (server) the tile connects; "" = the first profile.</summary>
+    public string VpnProfile { get; set; } = "";
+
     /// <summary>The source used last in the Music tab (see MusicPlayers).</summary>
     public string MusicSource { get; set; } = "";
     public string MusicFolder { get; set; } = "";
@@ -498,6 +509,9 @@ public sealed class Settings
         s.RecordHotkey ??= "Ctrl+Alt+R";
         s.ThemeHotkey ??= "Ctrl+Alt+T";
         s.CommandHotkey ??= "Alt+Space";
+        s.VpnAppName ??= "";
+        s.VpnAppPath ??= "";
+        s.VpnProfile ??= "";
         s.CustomCommands ??= [];
         s.CustomCommands.RemoveAll(c => c == null || string.IsNullOrWhiteSpace(c.Name) || string.IsNullOrWhiteSpace(c.Value));
         if (existed) s.Onboarded = true;   // people who already use it never get the welcome steps

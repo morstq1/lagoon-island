@@ -129,41 +129,50 @@ public static class ControlCenter
 
     public static Task DisconnectVpnAsync(string name) => Task.Run(() => Rasdial($"\"{name}\" /disconnect"));
 
-    /// <summary>Windows' own VPN page (for adding a profile or for third-party VPN apps).</summary>
-    // VPN apps that don't create a Windows VPN profile (proxy / TUN clients): the tile opens them instead
-    private static readonly string[] VpnApps =
-        ["Happ", "Hiddify", "v2rayN", "AmneziaVPN", "Amnezia", "Outline", "WireGuard", "NekoRay", "Nekobox", "Throne",
-         "Clash Verge", "Karing", "Streisand", "Proton VPN", "Windscribe", "Mullvad VPN", "Cloudflare WARP"];
-    private static (string Name, string Path)? _vpnApp;
-    private static DateTime _vpnAppAt;
+    // VPN apps that don't create a Windows VPN profile (proxy / TUN clients): the tile opens them
+    // instead, and the server is picked inside the app — there is no API to switch it from here.
+    // Which one (Auto, the user's pick, a pick that vanished) is VpnSelection's pure logic.
+    private static List<VpnSelection.App> _vpnApps = [];
+    private static DateTime _vpnAppsAt;
+    private static readonly object VpnAppsLock = new();
 
-    /// <summary>An installed VPN client found by its Start-menu shortcut (re-checked every minute).</summary>
-    public static (string Name, string Path)? VpnApp()
+    /// <summary>
+    /// Every known VPN client found by its Start-menu / desktop shortcut, in Auto priority order
+    /// (re-checked every minute; <paramref name="force"/> re-checks now, for the settings list).
+    /// </summary>
+    public static List<VpnSelection.App> InstalledVpnApps(bool force = false)
     {
-        if (DateTime.UtcNow - _vpnAppAt < TimeSpan.FromMinutes(1)) return _vpnApp;
-        _vpnAppAt = DateTime.UtcNow;
-        _vpnApp = null;
-        try
+        lock (VpnAppsLock)
         {
-            var roots = new[] { Environment.GetFolderPath(Environment.SpecialFolder.Programs),
-                                Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),
-                                Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) };
-            var links = roots.Where(Directory.Exists)
-                .SelectMany(r => { try { return Directory.EnumerateFiles(r, "*.lnk", SearchOption.AllDirectories); } catch { return []; } })
-                .ToList();
-            foreach (var app in VpnApps)
+            if (!force && DateTime.UtcNow - _vpnAppsAt < TimeSpan.FromMinutes(1)) return _vpnApps;
+            _vpnAppsAt = DateTime.UtcNow;
+            try
             {
-                var hit = links.FirstOrDefault(l => Path.GetFileNameWithoutExtension(l).StartsWith(app, StringComparison.OrdinalIgnoreCase)
-                                                    && !Path.GetFileNameWithoutExtension(l).Contains("uninstall", StringComparison.OrdinalIgnoreCase));
-                if (hit != null) { _vpnApp = (app, hit); break; }
+                var roots = new[] { Environment.GetFolderPath(Environment.SpecialFolder.Programs),
+                                    Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),
+                                    Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) };
+                var links = roots.Where(Directory.Exists)
+                    .SelectMany(r => { try { return Directory.EnumerateFiles(r, "*.lnk", SearchOption.AllDirectories); } catch { return []; } })
+                    .ToList();
+                _vpnApps = VpnSelection.MatchInstalled(links);
             }
+            catch (Exception ex) { Log.Write("vpn: find apps: " + ex.GetType().Name + ": " + ex.Message); }
+            return _vpnApps;
         }
-        catch (Exception ex) { Log.Write("vpn: find app: " + ex.GetType().Name + ": " + ex.Message); }
-        return _vpnApp;
     }
+
+    /// <summary>The Auto VPN app: the first known client found, if any.</summary>
+    public static (string Name, string Path)? VpnApp() =>
+        InstalledVpnApps() is [var first, ..] ? (first.Name, first.Path) : null;
+
+    /// <summary>The app the tile opens for this pick (Settings.VpnAppName / VpnAppPath), Auto when it is gone.</summary>
+    public static VpnSelection.Pick ChosenVpnApp(string? chosenName, string? chosenPath, bool force = false) =>
+        VpnSelection.Choose(InstalledVpnApps(force), chosenName, chosenPath,
+                            !string.IsNullOrWhiteSpace(chosenPath) && File.Exists(chosenPath));
 
     public static void OpenVpnApp(string path) => Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
 
+    /// <summary>Windows' own VPN page (for adding a profile or for third-party VPN apps).</summary>
     public static void OpenVpnSettings() => Process.Start(new ProcessStartInfo("ms-settings:network-vpn") { UseShellExecute = true });
 
     // ------------------------------------------------------------------ power

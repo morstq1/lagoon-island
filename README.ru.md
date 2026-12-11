@@ -345,6 +345,16 @@ Lagoon.exe --snapshot docs/screenshots
 
 Устройство проекта и остальное — в [английском README](README.md#project-layout). Каждый push собирается в GitHub Actions — готовый архив во вкладке **Actions → артефакты**.
 
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- **Авторы, коммиттеры и ревьюеры:** [morstq](https://github.com/morstq1)
+- **Аппруверы:** [morstq](https://github.com/morstq1)
+- **Что подписывается:** только артефакты, собранные автоматически в GitHub Actions из тегов этого репозитория (установщик и portable-архив). Локально собранные бинарники не подписываются.
+- **Политика приватности:** [PRIVACY.md](PRIVACY.md)
+
 ---
 
 <div align="center">
