@@ -2,6 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.6.1 — 2026-12-11
+
+- **The Zapret card now starts folded.** On the System page it is a compact row — the title, the service status and an "Expand" button; one click opens the strategies, filters and the rest, another folds it back. The island remembers if you left it expanded.
+- **Карточка Zapret теперь свёрнута по умолчанию.** На странице «Система» это компактная строка — заголовок, статус службы и кнопка «Развернуть»; один клик открывает стратегии, фильтры и всё остальное, второй сворачивает обратно. Остров запоминает, если вы оставили её развёрнутой.
+
 ## 2.6.0 — 2026-12-11
 
 - **Zapret menu in the island.** The System page now has a Zapret card (Flowseal/zapret-discord-youtube). If Zapret is not on the computer, one button downloads the official release from GitHub and unpacks it. If it is, the island finds your folder and lists every strategy really in it — general, general (ALT), ALT2 and so on up to the last ALT — with the installed one ticked; picking a strategy installs it as the Windows service exactly like service.bat does (Windows asks for administrator rights once). Beside it: remove services, check status, Game Filter (off / TCP / UDP / TCP+UDP), IPSet Filter (none / loaded / any), auto-update check, replace active fakes, update the IPSet list, update the hosts file, check Zapret updates and run the strategy tests. Diagnostics still lives in service.bat itself — the island opens your own file for it.

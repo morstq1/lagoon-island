@@ -293,6 +293,9 @@ public sealed class Settings
     /// <summary>The user's Zapret folder (Flowseal), remembered once found or downloaded; "" = search again.</summary>
     public string ZapretPath { get; set; } = "";
 
+    /// <summary>The Zapret card on the System page is expanded; folded by default.</summary>
+    public bool ZapretExpanded { get; set; }
+
     /// <summary>The source used last in the Music tab (see MusicPlayers).</summary>
     public string MusicSource { get; set; } = "";
     public string MusicFolder { get; set; } = "";

@@ -1393,5 +1393,7 @@
   "служба не установлена": "Dienst nicht installiert",
   "служба остановлена": "Dienst gestoppt",
   "служба работает · {0}": "Dienst läuft · {0}",
-  "установлена, остановлена": "installiert, gestoppt"
+  "установлена, остановлена": "installiert, gestoppt",
+  "Развернуть": "Ausklappen",
+  "Свернуть карточку": "Einklappen"
 }

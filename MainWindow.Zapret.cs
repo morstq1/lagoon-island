@@ -19,10 +19,31 @@ public partial class MainWindow
 
     private void InitZapret()
     {
+        // The card starts folded — just the title, the status and the expand button —
+        // unless the user left it expanded last time.
+        ApplyZapretExpanded(_settings.ZapretExpanded);
         SystemPage.IsVisibleChanged += (_, _) =>
         {
-            if (SystemPage.IsVisible) _ = RefreshZapretAsync();
+            if (SystemPage.IsVisible)
+            {
+                ApplyZapretExpanded(_settings.ZapretExpanded);
+                _ = RefreshZapretAsync();
+            }
         };
+    }
+
+    private void ApplyZapretExpanded(bool expanded)
+    {
+        ZapretBody.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+        ZapretToggle.Content = expanded ? L.T("Свернуть карточку") + " ▴" : L.T("Развернуть") + " ▾";
+    }
+
+    private void ZapretToggle_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.ZapretExpanded = !_settings.ZapretExpanded;
+        _settings.Save();
+        ApplyZapretExpanded(_settings.ZapretExpanded);
+        if (_settings.ZapretExpanded) _ = RefreshZapretAsync();
     }
 
     private Button ZapretChip(string text, Func<Task> click, bool accent = false)

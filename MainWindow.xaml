@@ -929,15 +929,20 @@
               <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
                 <StackPanel>
                   <DockPanel>
+                    <Button x:Name="ZapretToggle" DockPanel.Dock="Right" Style="{StaticResource ToolChip}"
+                            Content="Развернуть ▾" Padding="10,3,10,3" Margin="10,0,0,0"
+                            VerticalAlignment="Center" Click="ZapretToggle_Click"/>
                     <TextBlock x:Name="ZapretStatus" DockPanel.Dock="Right" Style="{StaticResource Muted}"
-                               TextTrimming="CharacterEllipsis" MaxWidth="330"/>
-                    <TextBlock Style="{StaticResource Caption}" Text="ZAPRET"/>
+                               TextTrimming="CharacterEllipsis" MaxWidth="330" VerticalAlignment="Center"/>
+                    <TextBlock Style="{StaticResource Caption}" Text="ZAPRET" VerticalAlignment="Center"/>
                   </DockPanel>
-                  <TextBlock x:Name="ZapretInfo" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,6,0,0"
-                             TextWrapping="Wrap" Text="Проверяю, есть ли Zapret на компьютере…"/>
-                  <WrapPanel x:Name="ZapretStrategies" Margin="0,8,0,0"/>
-                  <WrapPanel x:Name="ZapretActions" Margin="0,4,0,0"/>
-                  <StackPanel x:Name="ZapretSettings" Margin="0,2,0,0"/>
+                  <StackPanel x:Name="ZapretBody" Visibility="Collapsed">
+                    <TextBlock x:Name="ZapretInfo" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,6,0,0"
+                               TextWrapping="Wrap" Text="Проверяю, есть ли Zapret на компьютере…"/>
+                    <WrapPanel x:Name="ZapretStrategies" Margin="0,8,0,0"/>
+                    <WrapPanel x:Name="ZapretActions" Margin="0,4,0,0"/>
+                    <StackPanel x:Name="ZapretSettings" Margin="0,2,0,0"/>
+                  </StackPanel>
                 </StackPanel>
               </Border>
               <Border x:Name="MixerTile" Style="{StaticResource Tile}" Margin="0,0,0,10" Visibility="Collapsed">

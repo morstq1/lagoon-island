@@ -1393,5 +1393,7 @@
   "служба не установлена": "servicio no instalado",
   "служба остановлена": "servicio detenido",
   "служба работает · {0}": "servicio en marcha · {0}",
-  "установлена, остановлена": "instalado, detenido"
+  "установлена, остановлена": "instalado, detenido",
+  "Развернуть": "Desplegar",
+  "Свернуть карточку": "Contraer"
 }
