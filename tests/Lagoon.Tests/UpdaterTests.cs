@@ -36,6 +36,21 @@ public class UpdaterTests
     }
 
     [Fact]
+    public void ThePortableZipAndItsDigestAreFound()
+    {
+        var json = $$"""
+            { "tag_name": "v2.0.1", "html_url": "https://github.com/morstq1/lagoon-island/releases/tag/v2.0.1",
+              "assets": [
+                { "name": "Lagoon-2.0.1-setup.exe", "browser_download_url": "https://github.com/x/setup.exe", "size": 10, "digest": "sha256:{{Sha}}" },
+                { "name": "Lagoon-win-x64.zip", "browser_download_url": "https://github.com/x/Lagoon-win-x64.zip", "size": 20, "digest": "sha256:{{Sha}}" } ] }
+            """;
+        var u = Updater.Parse(json, new Version(2, 0, 0))!;
+        Assert.EndsWith("Lagoon-win-x64.zip", u.ZipUrl);
+        Assert.Equal(Sha, u.ZipSha256);
+        Assert.Equal(20, u.ZipSize);
+    }
+
+    [Fact]
     public async Task WithoutSha256NothingIsDownloaded()
     {
         var u = Updater.Parse(Release("v2.0.1", digest: null), new Version(2, 0, 0))!;

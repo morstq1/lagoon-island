@@ -30,6 +30,18 @@ public partial class App : Application
             return;
         }
 
+        int au = Array.IndexOf(e.Args, "--apply-update");
+        if (au >= 0 && au + 3 < e.Args.Length)
+        {
+            // the portable updater helper: no window, no single-instance lock; swaps the files
+            // once the old island exits and starts the new version (see PortableUpdate)
+            string staging = e.Args[au + 1], target = e.Args[au + 2];
+            int.TryParse(e.Args[au + 3], out int pid);
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            new Thread(() => { PortableUpdate.Run(staging, target, pid); Dispatcher.Invoke(Shutdown); }) { IsBackground = true }.Start();
+            return;
+        }
+
         _mutex = new Mutex(true, "Lagoon.SingleInstance", out bool created);
         if (!created && e.Args.Contains("--restart"))
         {

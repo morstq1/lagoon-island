@@ -2,6 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.1.4 — 2026-12-11
+
+- **Portable copy updates itself.** Until now only the installed copy could update in place; a portable copy just opened the release page and the island had to be closed by hand to swap the files. Now the portable copy downloads the new zip (verified against GitHub's SHA-256), unpacks it, exits, and the unpacked helper swaps the files and starts the new version. One click on "Update" — nothing to close, nothing to unpack by hand.
+- **Portable-версия обновляется сама.** Раньше сама обновлялась только установленная копия; portable просто открывала страницу релиза, и остров приходилось выключать вручную, чтобы заменить файлы. Теперь portable сама скачивает новый архив (проверяется по SHA-256 от GitHub), распаковывает его, завершается, а распакованный помощник заменяет файлы и запускает новую версию. Один клик «Обновить» — ничего выключать и распаковывать вручную не нужно.
+
 ## 2.1.3 — 2026-12-11
 
 - **Pin at the top centre.** A button in Settings → Behavior, next to the static-island switch: the island floats to the exact top centre of the screen and pins itself there — it cannot be dragged, does not float to per-program places and does not follow the mouse to another monitor until "Lock in place" is turned off.

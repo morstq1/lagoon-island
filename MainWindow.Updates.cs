@@ -14,6 +14,10 @@ public partial class MainWindow
     private Updater.UpdateInfo? _update;
     private bool _updating;
     private bool _updateCheckFailed;
+
+    /// <summary>The island can update itself: installed copy via the setup, portable via the zip swap.</summary>
+    private bool CanUpdateInPlace => _update != null &&
+        (Updater.CanSelfUpdate ? _update.SetupUrl != null : !Updater.IsDevBuild && _update.ZipUrl != null);
     private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(6) };
 
     internal static bool IsToolRun => Environment.GetCommandLineArgs()
@@ -46,7 +50,7 @@ public partial class MainWindow
             _update = found;
             if (found != null && (manual || isNew))
                 ShowToast("", L.F("Доступна версия {0}", found.Version.ToString(3)),
-                    Updater.CanSelfUpdate ? L.T("Нажмите, чтобы обновить") : L.T("Нажмите, чтобы скачать"),
+                    CanUpdateInPlace ? L.T("Нажмите, чтобы обновить") : L.T("Нажмите, чтобы скачать"),
                     () => _ = StartUpdate(), (Brush)FindResource("AccentBlue"), ms: 9000, keep: true);
         }
         catch (Exception ex)
@@ -74,7 +78,7 @@ public partial class MainWindow
             return;
         }
         UpdateStatus.Text = L.F("Доступна версия {0} (у вас {1})", _update.Version.ToString(3), current);
-        UpdateButton.Content = Updater.CanSelfUpdate && _update.SetupUrl != null
+        UpdateButton.Content = CanUpdateInPlace
             ? L.F("Обновить до {0}", _update.Version.ToString(3))
             : L.T("Скачать с GitHub");
         UpdateButton.Visibility = Visibility.Visible;
@@ -83,9 +87,9 @@ public partial class MainWindow
     private async Task StartUpdate()
     {
         if (_update == null || _updating) return;
-        if (!Updater.CanSelfUpdate || _update.SetupUrl == null)
+        if (!CanUpdateInPlace)
         {
-            SafeShell.OpenUrl(_update.PageUrl);   // portable copy: get the new version from the release page
+            SafeShell.OpenUrl(_update.PageUrl);   // no in-place route: get the new version from the release page
             return;
         }
         _updating = true;
@@ -94,9 +98,21 @@ public partial class MainWindow
         try
         {
             ShowToast("", L.F("Скачиваю Lagoon {0}…", _update.Version.ToString(3)), null);
-            var setup = await Updater.DownloadAsync(_update, progress);
-            UpdateStatus.Text = L.T("Устанавливаю…");
-            Updater.Install(setup);   // the installer closes the island and starts the new version
+            if (Updater.CanSelfUpdate)
+            {
+                var setup = await Updater.DownloadAsync(_update, progress);
+                UpdateStatus.Text = L.T("Устанавливаю…");
+                Updater.Install(setup);   // the installer closes the island and starts the new version
+            }
+            else
+            {
+                // portable: download the zip, hand over to the unpacked helper, then exit —
+                // it swaps the files and starts the new version, nothing to close by hand
+                var zip = await Updater.DownloadZipAsync(_update, progress);
+                UpdateStatus.Text = L.T("Устанавливаю…");
+                Updater.ApplyPortableUpdate(zip);
+                Application.Current.Shutdown();
+            }
         }
         catch (Exception ex)
         {
