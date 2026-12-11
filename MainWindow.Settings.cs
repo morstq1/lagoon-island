@@ -208,20 +208,8 @@ public partial class MainWindow
         ShotRevealSwitch.IsChecked = _settings.ScreenshotReveal;
         ScaleSlider.Value = Math.Clamp(_settings.IslandScale, 80, 130);
         LiteSwitch.IsChecked = Lite;
-        if (OpenHotkeyBox.Items.Count == 0)
-        {
-            foreach (var h in OpenHotkeys) OpenHotkeyBox.Items.Add(h.Name);
-            OpenHotkeyBox.Items.Add(L.T("Выключено"));
-        }
-        OpenHotkeyBox.SelectedIndex = Math.Max(0, Array.FindIndex(OpenHotkeys, h => h.Name == _settings.OpenHotkey) is int i && i >= 0 ? i : OpenHotkeys.Length);
-        OpenHotkeyStatus.Text = L.T("Ещё раз — свернуть. Esc или клик мимо — тоже.");
-        if (CommandHotkeyBox.Items.Count == 0)
-        {
-            foreach (var h in CommandHotkeys) CommandHotkeyBox.Items.Add(h.Name);
-            CommandHotkeyBox.Items.Add(L.T("Выключено"));
-        }
-        CommandHotkeyBox.SelectedIndex = Array.FindIndex(CommandHotkeys, h => h.Name == _settings.CommandHotkey) is int ci && ci >= 0 ? ci : CommandHotkeys.Length;
-        CommandHotkeyStatus.Text = CommandHotkeyHint();
+        RefreshHotkeyRows();
+        RefreshCustomCommandRows();
         DonateButton.Visibility = DonateUrl.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         RefreshFpsAccess();
         KaraokeSwitch.IsChecked = _settings.Karaoke;
@@ -246,6 +234,7 @@ public partial class MainWindow
         RecMicSwitch.IsChecked = _settings.RecordMicrophone;
         RefreshClaudeHooksUi();
         RefreshCodexHooksUi();
+        RefreshFilesSettings();
         _settingsLoading = false;
     }
 
@@ -403,58 +392,11 @@ public partial class MainWindow
 
     private void Donate_Click(object sender, RoutedEventArgs e) { if (DonateUrl.Length > 0) SafeShell.OpenUrl(DonateUrl); }
 
-    private void OpenHotkey_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
-    {
-        if (_settingsLoading || OpenHotkeyBox.SelectedIndex < 0) return;
-        int i = OpenHotkeyBox.SelectedIndex;
-        var chosen = i < OpenHotkeys.Length ? OpenHotkeys[i].Name : "";
-        // Ctrl+Shift+Space is offered for both: one shortcut can do only one of them
-        if (chosen.Length > 0 && chosen == _settings.CommandHotkey)
-        {
-            _settingsLoading = true;
-            OpenHotkeyBox.SelectedIndex = Array.FindIndex(OpenHotkeys, h => h.Name == _settings.OpenHotkey) is int was && was >= 0 ? was : OpenHotkeys.Length;
-            _settingsLoading = false;
-            OpenHotkeyStatus.Text = L.T("Это сочетание уже открывает командную строку — выберите другое.");
-            return;
-        }
-        _settings.OpenHotkey = chosen;
-        _settings.Save();
-        OpenHotkeyStatus.Text = RegisterOpenHotkey()
-            ? L.T("Ещё раз — свернуть. Esc или клик мимо — тоже.")
-            : L.T("Это сочетание уже занято другой программой — выберите другое.");
-    }
-
-    private string CommandHotkeyHint() => _settings.CommandHotkey != "Alt+Space" ? ""
-        : _commandKeyBackupOnly ? L.T("Alt+Space занят другой программой — работает Ctrl+Alt+Space.")
-        : L.T("Если Alt+Space занят другой программой, работает Ctrl+Alt+Space.");
-
-
     private void ShotMode_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if (_settingsLoading || ShotModeBox.SelectedIndex < 0) return;
         _settings.ScreenshotQuick = ShotModeBox.SelectedIndex == 1;
         _settings.Save();
-    }
-
-    private void CommandHotkey_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
-
-    {
-        if (_settingsLoading || CommandHotkeyBox.SelectedIndex < 0) return;
-        int i = CommandHotkeyBox.SelectedIndex;
-        var chosen = i < CommandHotkeys.Length ? CommandHotkeys[i].Name : "";
-        if (chosen.Length > 0 && chosen == _settings.OpenHotkey)
-        {
-            _settingsLoading = true;
-            CommandHotkeyBox.SelectedIndex = Array.FindIndex(CommandHotkeys, h => h.Name == _settings.CommandHotkey) is int was && was >= 0 ? was : CommandHotkeys.Length;
-            _settingsLoading = false;
-            CommandHotkeyStatus.Text = L.T("Это сочетание уже открывает остров — выберите другое.");
-            return;
-        }
-        _settings.CommandHotkey = chosen;
-        _settings.Save();
-        CommandHotkeyStatus.Text = RegisterCommandHotkey()
-            ? CommandHotkeyHint()
-            : L.T("Это сочетание уже занято другой программой — выберите другое.");
     }
 
     private void LiquidSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)

@@ -410,6 +410,7 @@ public partial class MainWindow
         e.Effects = DragDropEffects.Copy;
         e.Handled = true;
         if (_mode == Mode.Expanded && HomeApps.IsVisible) { e.Effects = DragDropEffects.Link; return; }   // pin to the apps row
+        if (_mode == Mode.Expanded && TabFiles.IsChecked == true) { e.Effects = DragDropEffects.Copy; return; }   // onto the phone page
         if (_mode == Mode.Drop && DropActions.Visibility == Visibility.Visible) return;
         ShowDropTarget();
     }
@@ -462,6 +463,8 @@ public partial class MainWindow
 
         DropActions.Children.Clear();
         AddDropAction("\uE7B8", L.T("На полку"), () => { AddToShelf(files); Done(L.T("На полке"), L.F("{0} файл(ов) ждут во вкладке «Буфер → Полка»", _settings.Shelf.Count)); });
+        if (files.All(File.Exists))
+            AddDropAction("\uE717", L.T("На телефон"), () => ShareDroppedToPhone(files), keepOpen: true);
         AddDropAction("", L.T("Поделиться"), () => FileDropActions.Share(_hwnd, files), keepOpen: true);
         AddDropAction("", L.T("Копировать для вставки"), () => { FileDropActions.CopyFiles(files); Done(L.T("Файлы в буфере"), L.T("Вставьте в Telegram, чат или папку: Ctrl+V")); });
         AddDropAction("", L.T("В ZIP"), () => _ = WorkOnDrop(files, L.T("Сжимаю в ZIP"), L.T("Архив готов"), p => FileDropActions.Zip(files, p)));

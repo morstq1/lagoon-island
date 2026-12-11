@@ -175,9 +175,9 @@ public partial class MainWindow
     // ================================================================ tabs: order and which ones are shown
 
     private static readonly string[] DefaultTabOrder =
-        ["TabHome", "TabMusic", "TabWeather", "TabChat", "TabTimer", "TabClip", "TabNotes", "TabCalendar", "TabSystem", "TabWidgets"];
+        ["TabHome", "TabMusic", "TabWeather", "TabChat", "TabTimer", "TabClip", "TabFiles", "TabNotes", "TabCalendar", "TabSystem", "TabWidgets"];
 
-    private RadioButton[] AllPageTabs => [TabHome, TabMusic, TabWeather, TabChat, TabTimer, TabClip, TabNotes, TabCalendar, TabSystem, TabWidgets];
+    private RadioButton[] AllPageTabs => [TabHome, TabMusic, TabWeather, TabChat, TabTimer, TabClip, TabFiles, TabNotes, TabCalendar, TabSystem, TabWidgets];
 
     private RadioButton[]? _pageTabs;
 
@@ -188,7 +188,20 @@ public partial class MainWindow
     {
         var all = AllPageTabs;
         var order = _settings.TabOrder.Where(n => all.Any(t => t.Name == n)).Distinct().ToList();
-        order.AddRange(DefaultTabOrder.Where(n => !order.Contains(n)));
+        // tabs the saved order does not know yet (a new tab in an update) take their default
+        // place among their neighbours instead of piling up at the end
+        for (int i = 0; i < DefaultTabOrder.Length; i++)
+        {
+            var name = DefaultTabOrder[i];
+            if (order.Contains(name)) continue;
+            int at = 0;
+            for (int j = i - 1; j >= 0; j--)
+            {
+                int prev = order.IndexOf(DefaultTabOrder[j]);
+                if (prev >= 0) { at = prev + 1; break; }
+            }
+            order.Insert(at, name);
+        }
         return order.Select(n => all.First(t => t.Name == n)).ToList();
     }
 

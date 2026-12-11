@@ -105,6 +105,36 @@ public class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void AnOldSettingsFileGetsTheDefaultHotkeysAndNoCommands()
+    {
+        // a file from before customisable hotkeys / own commands: the old choices stay, the rest defaults
+        File.WriteAllText(Settings.FilePath, """{ "City": "Kyiv", "OpenHotkey": "Alt+Q", "CommandHotkey": "" }""");
+        var s = Settings.Load();
+        Assert.Equal("Alt+Q", s.OpenHotkey);
+        Assert.Equal("", s.CommandHotkey);
+        Assert.Equal("Ctrl+Alt+I", s.HideHotkey);
+        Assert.Equal("Ctrl+Alt+S", s.ScreenshotHotkey);
+        Assert.Equal("Ctrl+Alt+R", s.RecordHotkey);
+        Assert.Equal("Ctrl+Alt+T", s.ThemeHotkey);
+        Assert.Empty(s.CustomCommands);
+    }
+
+    [Fact]
+    public void HotkeysAndOwnCommandsSurviveASave()
+    {
+        var s = new Settings { HideHotkey = "Ctrl+Shift+H", CommandHotkey = "Ctrl+Alt+Space" };
+        s.CustomCommands.Add(new CustomCommand { Name = "почта", Value = "example.com" });
+        s.CustomCommands.Add(new CustomCommand { Name = "документы", Value = @"C:\Users\me\Documents" });
+        s.Save();
+        var back = Settings.Load();
+        Assert.Equal("Ctrl+Shift+H", back.HideHotkey);
+        Assert.Equal("Ctrl+Alt+Space", back.CommandHotkey);
+        Assert.Equal(2, back.CustomCommands.Count);
+        Assert.Equal("почта", back.CustomCommands[0].Name);
+        Assert.Equal(@"C:\Users\me\Documents", back.CustomCommands[1].Value);
+    }
+
+    [Fact]
     public void AKeySealedElsewhereIsDroppedNotThrown()
     {
         File.WriteAllText(Settings.FilePath, """{ "GeminiVoiceApiKeySealed": "bm90IGEgcmVhbCBzZWFsZWQga2V5" }""");

@@ -64,6 +64,7 @@ public partial class MainWindow
 
     private void RefreshUpdateUi()
     {
+        RefreshHomeUpdateBanner();
         var current = Updater.Current.ToString(3);
         if (_updateCheckFailed)
         {
@@ -84,6 +85,37 @@ public partial class MainWindow
         UpdateButton.Visibility = Visibility.Visible;
     }
 
+    /// <summary>
+    /// The "Вышло обновление" banner on top of Home: shown once a check has found a newer release,
+    /// hidden when there is none, the check failed, or this version was put off with "Позже"
+    /// (a still newer release shows it again). One XAML element, refreshed with the settings tile,
+    /// so it appears even while Home is already open and never twice.
+    /// </summary>
+    private void RefreshHomeUpdateBanner()
+    {
+        bool putOff = _update != null
+            && Version.TryParse(_settings.DismissedUpdateVersion, out var dismissed)
+            && dismissed >= _update.Version;
+        bool show = _update != null && !putOff && !AppPackage.IsPackaged
+            && (!_updateCheckFailed || _updating);   // a failed re-check must not hide a download in flight
+        HomeUpdateBanner.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (!show || _update == null) return;
+        HomeUpdateTitle.Text = L.F("Вышло обновление Lagoon {0}", _update.Version.ToString(3));
+        if (_updating) return;   // while updating, StartUpdate owns the subtitle and the buttons
+        HomeUpdateSub.Text = L.T(CanUpdateInPlace ? "Нажмите, чтобы обновить" : "Нажмите, чтобы скачать");
+        HomeUpdateButton.Content = CanUpdateInPlace ? L.T("Обновить сейчас") : L.T("Скачать с GitHub");
+        HomeUpdateButton.IsEnabled = true;
+        HomeUpdateLater.IsEnabled = true;
+    }
+
+    private void HomeUpdateLater_Click(object sender, RoutedEventArgs e)
+    {
+        if (_update == null) return;
+        _settings.DismissedUpdateVersion = _update.Version.ToString(3);
+        _settings.Save();
+        RefreshHomeUpdateBanner();
+    }
+
     private async Task StartUpdate()
     {
         if (_update == null || _updating) return;
@@ -94,14 +126,17 @@ public partial class MainWindow
         }
         _updating = true;
         UpdateButton.IsEnabled = false;
-        var progress = new Progress<double>(p => UpdateStatus.Text = L.F("Скачиваю обновление… {0:0}%", p * 100));
+        HomeUpdateButton.IsEnabled = false;   // the banner must not start a second download either
+        HomeUpdateLater.IsEnabled = false;
+        var progress = new Progress<double>(p =>
+            UpdateStatus.Text = HomeUpdateSub.Text = L.F("Скачиваю обновление… {0:0}%", p * 100));
         try
         {
             ShowToast("", L.F("Скачиваю Lagoon {0}…", _update.Version.ToString(3)), null);
             if (Updater.CanSelfUpdate)
             {
                 var setup = await Updater.DownloadAsync(_update, progress);
-                UpdateStatus.Text = L.T("Устанавливаю…");
+                UpdateStatus.Text = HomeUpdateSub.Text = L.T("Устанавливаю…");
                 Updater.Install(setup);   // the installer closes the island and starts the new version
             }
             else
@@ -109,7 +144,7 @@ public partial class MainWindow
                 // portable: download the zip, hand over to the unpacked helper, then exit —
                 // it swaps the files and starts the new version, nothing to close by hand
                 var zip = await Updater.DownloadZipAsync(_update, progress);
-                UpdateStatus.Text = L.T("Устанавливаю…");
+                UpdateStatus.Text = HomeUpdateSub.Text = L.T("Устанавливаю…");
                 Updater.ApplyPortableUpdate(zip);
                 Application.Current.Shutdown();
             }
@@ -117,8 +152,10 @@ public partial class MainWindow
         catch (Exception ex)
         {
             Log.Write("update: " + ex.Message);
-            UpdateStatus.Text = L.T("Не получилось: ") + ex.Message;
+            UpdateStatus.Text = HomeUpdateSub.Text = L.T("Не получилось: ") + ex.Message;
             UpdateButton.IsEnabled = true;
+            HomeUpdateButton.IsEnabled = true;
+            HomeUpdateLater.IsEnabled = true;
             _updating = false;
         }
     }

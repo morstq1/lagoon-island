@@ -59,9 +59,9 @@
           <MenuItem Header="Виджеты на рабочем столе…" Click="EditWidgets_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE8A9;"/></MenuItem.Icon></MenuItem>
           <MenuItem Header="Изменить размер…" Click="EditSize_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE740;"/></MenuItem.Icon></MenuItem>
           <MenuItem Header="Выровнять по центру" Click="ResetPosition_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE8E3;"/></MenuItem.Icon></MenuItem>
-          <MenuItem Header="Сменить тему" InputGestureText="Ctrl+Alt+T" Click="ToggleTheme_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE790;"/></MenuItem.Icon></MenuItem>
+          <MenuItem x:Name="ThemeMenuItem" Header="Сменить тему" InputGestureText="Ctrl+Alt+T" Click="ToggleTheme_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE790;"/></MenuItem.Icon></MenuItem>
           <Separator/>
-          <MenuItem Header="Спрятать (смахнуть вверх)" InputGestureText="Ctrl+Alt+I" Click="HideIsland_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE70E;"/></MenuItem.Icon></MenuItem>
+          <MenuItem x:Name="HideMenuItem" Header="Спрятать (смахнуть вверх)" InputGestureText="Ctrl+Alt+I" Click="HideIsland_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE70E;"/></MenuItem.Icon></MenuItem>
           <MenuItem Header="Настройки" Click="OpenSettings_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE713;"/></MenuItem.Icon></MenuItem>
           <Separator/>
           <MenuItem Header="Выход" Click="Exit_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE7E8;"/></MenuItem.Icon></MenuItem>
@@ -277,6 +277,7 @@
             <RadioButton x:Name="TabChat" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Чат" Tag="&#xE8BD;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabTimer" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Таймер" Tag="&#xE916;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabClip" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Буфер" Tag="&#xE77F;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabFiles" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Файлы" Tag="&#xE8B7;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabNotes" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Заметки" Tag="&#xE70B;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabCalendar" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Календарь" Tag="&#xE787;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabSystem" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Система" Tag="&#xE7FC;" Checked="Tab_Checked"/>
@@ -301,6 +302,30 @@
 
             <!-- ======== HOME ======== -->
             <StackPanel x:Name="HomePage" Width="572">
+              <!-- a newer Lagoon is out (MainWindow.Updates.cs shows it; "Позже" hides it until the next version) -->
+              <Border x:Name="HomeUpdateBanner" Style="{StaticResource Tile}" Margin="4,0,4,4" Padding="12,10"
+                      BorderBrush="{DynamicResource AccentBlue}" Visibility="Collapsed">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <Border Width="36" Height="36" CornerRadius="12" Background="{DynamicResource AccentBlue}" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="15" Foreground="White"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="HomeUpdateTitle" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="HomeUpdateSub" Style="{StaticResource Muted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                  <Button x:Name="HomeUpdateButton" Grid.Column="2" Style="{StaticResource AccentPill}" Padding="14,7"
+                          VerticalAlignment="Center" Click="UpdateNow_Click"/>
+                  <Button x:Name="HomeUpdateLater" Grid.Column="3" Style="{StaticResource GhostPill}" Padding="12,7" Margin="8,0,0,0"
+                          VerticalAlignment="Center" Content="Позже" Click="HomeUpdateLater_Click"/>
+                </Grid>
+              </Border>
               <WrapPanel x:Name="ActionsGrid"/>
               <Grid x:Name="HomeStrips" Margin="4,6,4,0">
                 <Grid.ColumnDefinitions>
@@ -997,6 +1022,64 @@
               </UniformGrid>
             </StackPanel>
 
+            <!-- ======== FILES TO THE PHONE: Wi-Fi page with a QR code + the user's Telegram bot ======== -->
+            <StackPanel x:Name="FilesPage" Width="620" Visibility="Collapsed" AllowDrop="True"
+                        DragEnter="FilesPage_DragEnter" Drop="FilesPage_Drop">
+              <Border Style="{StaticResource Tile}">
+                <StackPanel>
+                  <CheckBox x:Name="PhoneFilesSwitch" Style="{StaticResource Switch}" Click="PhoneFilesSwitch_Click"
+                            Content="Файлы на телефон: Wi-Fi и Telegram"/>
+                  <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="FilesQrFrame" Background="White" CornerRadius="14" Padding="8"
+                            VerticalAlignment="Top" Visibility="Collapsed">
+                      <Image x:Name="FilesQrImage" Width="132" Height="132" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="14,0,0,0">
+                      <TextBlock x:Name="FilesWifiStatus" TextWrapping="Wrap" FontSize="12.5"/>
+                      <TextBlock x:Name="FilesWifiUrl" Style="{StaticResource Muted}" FontSize="11" Margin="0,4,0,0"
+                                 TextWrapping="Wrap"/>
+                      <WrapPanel Margin="0,10,0,0">
+                        <Button Style="{StaticResource AccentPill}" Content="Добавить файлы" Margin="0,0,8,6"
+                                Click="FilesAdd_Click"/>
+                        <Button Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6"
+                                Content="Папка приёма" Click="FilesFolderOpen_Click"/>
+                      </WrapPanel>
+                      <TextBlock Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap"
+                                 Text="Файлы можно просто перетащить сюда или на свёрнутый остров — там появится действие «На телефон»."/>
+                    </StackPanel>
+                  </Grid>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Tile}" Margin="0,10,0,0">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Caption}" Text="РАЗДАЁТСЯ С КОМПЬЮТЕРА"/>
+                  <ScrollViewer MaxHeight="168" VerticalScrollBarVisibility="Hidden" Margin="0,6,0,0">
+                    <StackPanel x:Name="FilesSharedList"/>
+                  </ScrollViewer>
+                  <TextBlock x:Name="FilesSharedEmpty" Style="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"
+                             Text="Пока пусто. Добавьте файлы — телефон сможет их скачать по QR-коду, а кнопкой «В Telegram» они уйдут в ваш чат с ботом."/>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Tile}" Margin="0,10,0,0">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Caption}" Text="TELEGRAM"/>
+                  <TextBlock x:Name="FilesTgStatus" Style="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                  <StackPanel x:Name="FilesTgPending" Visibility="Collapsed" Margin="0,8,0,0">
+                    <TextBlock x:Name="FilesTgPendingText" TextWrapping="Wrap" FontSize="12.5"/>
+                    <WrapPanel Margin="0,8,0,0">
+                      <Button Style="{StaticResource AccentPill}" Content="Это я, привязать" Margin="0,0,8,0"
+                              Click="FilesTgConfirm_Click"/>
+                      <Button Style="{StaticResource GhostPill}" Padding="12,6" Content="Не я" Click="FilesTgReject_Click"/>
+                    </WrapPanel>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+
             <!-- ======== WIDGETS (built in code: MainWindow.WidgetsPage.cs) ======== -->
             <StackPanel x:Name="WidgetsPage" Width="600" Visibility="Collapsed"/>
 
@@ -1276,24 +1359,15 @@
                     <Button Style="{StaticResource GhostPill}" HorizontalAlignment="Left" Padding="12,6" Margin="0,0,0,4" Content="Закрепить наверху по центру" Click="PinTopCenter_Click"/>
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,6"
                                Text="Остров уедет наверх в середину экрана и закрепится там: перетащить его будет нельзя, пока не выключите «Закрепить на месте» выше."/>
-                    <Button Style="{StaticResource GhostPill}" HorizontalAlignment="Left" Padding="12,6" Margin="0,10,0,0" Content="Спрятать остров" Click="HideIsland_Click" ToolTip="Скрыть остров с экрана. Вернуть — Ctrl+Alt+I, клик по полоске сверху или из трея"/>
-                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" Text="Остров спрячется, сверху останется тонкая полоска. Вернуть его можно клавишами Ctrl+Alt+I, кликом по полоске или из значка в трее."/>
-                    <DockPanel Margin="0,0,0,10">
-                      <ComboBox x:Name="OpenHotkeyBox" DockPanel.Dock="Right" Style="{StaticResource SoftCombo}" Width="200"
-                                SelectionChanged="OpenHotkey_Changed"/>
-                      <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Открывать остров клавишами" FontSize="13"/>
-                        <TextBlock x:Name="OpenHotkeyStatus" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                      </StackPanel>
-                    </DockPanel>
-                    <DockPanel Margin="0,0,0,10">
-                      <ComboBox x:Name="CommandHotkeyBox" DockPanel.Dock="Right" Style="{StaticResource SoftCombo}" Width="200"
-                                SelectionChanged="CommandHotkey_Changed"/>
-                      <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Командная строка клавишами" FontSize="13"/>
-                        <TextBlock x:Name="CommandHotkeyStatus" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                      </StackPanel>
-                    </DockPanel>
+                    <Button x:Name="HideIslandButton" Style="{StaticResource GhostPill}" HorizontalAlignment="Left" Padding="12,6" Margin="0,10,0,0" Content="Спрятать остров" Click="HideIsland_Click" ToolTip="Скрыть остров с экрана. Вернуть — Ctrl+Alt+I, клик по полоске сверху или из трея"/>
+                    <TextBlock x:Name="HideIslandHint" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" Text="Остров спрячется, сверху останется тонкая полоска. Вернуть его можно клавишами Ctrl+Alt+I, кликом по полоске или из значка в трее."/>
+                    <TextBlock Text="Горячие клавиши" FontSize="13" Margin="0,14,0,2"/>
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,10"
+                               Text="Нажмите на сочетание и нажмите новые клавиши. Esc — отмена, Delete — выключить."/>
+                    <StackPanel x:Name="HotkeyRows"/>
+                    <TextBlock x:Name="HotkeyStatus" Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+                    <Button Style="{StaticResource GhostPill}" HorizontalAlignment="Left" Padding="12,6" Margin="0,4,0,10"
+                            Content="Сбросить горячие клавиши" Click="ResetHotkeys_Click"/>
 
                     <CheckBox x:Name="LiteSwitch" Style="{StaticResource Switch}" Click="Lite_Click" ToolTip="Без стекла, свечения и эффектов: заметно меньше нагрузка" Content="Облегчённая графика для слабых ПК"/>
                     <v:CopyButton x:Name="PerfReportButton" Style="{StaticResource GhostPill}" HorizontalAlignment="Left" Padding="12,6" Margin="0,0,0,10"
@@ -1365,8 +1439,31 @@
                     </StackPanel>
                     <CheckBox x:Name="RecSysSwitch" Style="{StaticResource Switch}" Margin="0,10,0,4" Click="RecordAudio_Click" Content="Запись экрана: звук компьютера"/>
                     <CheckBox x:Name="RecMicSwitch" Style="{StaticResource Switch}" Click="RecordAudio_Click" Content="Запись экрана: микрофон"/>
-                    <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                    <TextBlock x:Name="ActionsHotkeyHint" Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
                                Text="Ctrl+Alt+S — скриншот области · Ctrl+Alt+R — запись · Ctrl+Alt+I — показать/спрятать · Ctrl+Alt+Space — командная строка"/>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
+                  <StackPanel>
+                    <TextBlock Text="Свои команды" FontSize="13" Margin="0,0,0,2"/>
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,10"
+                               Text="Свои команды для командной строки: имя — и что открыть (программу, сайт, папку или файл). В командной строке наберите имя и нажмите Enter."/>
+                    <StackPanel x:Name="CustomCommandRows"/>
+                    <TextBlock x:Name="CustomCommandsEmpty" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,10"
+                               Text="Пока нет своих команд."/>
+                    <TextBlock Text="Имя команды" Margin="0,0,0,6"/>
+                    <TextBox x:Name="CustomCommandNameBox" Style="{StaticResource SoftBox}" Height="30" KeyDown="CustomCommandBox_KeyDown"/>
+                    <TextBlock Text="Программа, сайт, папка или файл" Margin="0,10,0,6"/>
+                    <DockPanel>
+                      <Button DockPanel.Dock="Right" Style="{StaticResource GhostPill}" Padding="12,6" Margin="8,0,0,0" Content="Папка…" Click="CustomCommandFolder_Click"/>
+                      <Button DockPanel.Dock="Right" Style="{StaticResource GhostPill}" Padding="12,6" Margin="8,0,0,0" Content="Файл…" Click="CustomCommandFile_Click"/>
+                      <TextBox x:Name="CustomCommandValueBox" Style="{StaticResource SoftBox}" Height="30" KeyDown="CustomCommandBox_KeyDown"/>
+                    </DockPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                      <Button x:Name="CustomCommandSaveButton" Style="{StaticResource AccentPill}" Padding="14,7" Content="Добавить" Click="CustomCommandSave_Click"/>
+                      <Button x:Name="CustomCommandCancelButton" Style="{StaticResource GhostPill}" Padding="12,7" Margin="8,0,0,0" Content="Отмена" Visibility="Collapsed" Click="CustomCommandCancel_Click"/>
+                    </StackPanel>
+                    <TextBlock x:Name="CustomCommandStatus" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"/>
                   </StackPanel>
                 </Border>
                   </StackPanel>
@@ -1430,6 +1527,41 @@
                       <Border/>
                     </DockPanel>
                     <TextBlock x:Name="CodexHooksStatus" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                  </StackPanel>
+                </Border>
+                  </StackPanel>
+                  <StackPanel Tag="Файлы|&#xE8B7;" Visibility="Collapsed">
+                <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
+                  <StackPanel>
+                    <TextBlock Style="{StaticResource Caption}" Text="ФАЙЛЫ НА ТЕЛЕФОН · TELEGRAM-БОТ"/>
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" FontSize="11.5" Margin="0,8,0,0"
+                               Text="1. Создайте своего бота у @BotFather (команда /newbot) и скопируйте его токен. 2. Вставьте токен сюда. 3. Включите «Файлы на телефон» во вкладке «Файлы» и напишите боту /start — остров попросит подтвердить привязку чата. После этого файлы из чата будут сами падать на компьютер, а с компьютера их можно отправлять кнопкой «В Telegram»."/>
+                    <TextBlock Text="Токен бота" Margin="0,10,0,4"/>
+                    <PasswordBox x:Name="TgTokenBox" Style="{StaticResource SoftPasswordBox}" Height="30"
+                                 PasswordChanged="TgTokenBox_Changed"/>
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" FontSize="11" Margin="0,5,0,0"
+                               Text="Токен хранится только на этом ПК (зашифрован) и никуда не отправляется, кроме самого Telegram."/>
+                    <TextBlock x:Name="TgSettingsStatus" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    <WrapPanel Margin="0,8,0,0">
+                      <Button x:Name="TgUnbindButton" Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6"
+                              Content="Отвязать чат" Click="TgUnbind_Click" Visibility="Collapsed"/>
+                      <Button Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6"
+                              Content="Убрать токен" Click="TgTokenClear_Click"/>
+                    </WrapPanel>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
+                  <StackPanel>
+                    <TextBlock Style="{StaticResource Caption}" Text="ПАПКА ПРИЁМА"/>
+                    <TextBlock x:Name="FilesFolderText" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    <WrapPanel Margin="0,8,0,0">
+                      <Button Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6"
+                              Content="Выбрать папку…" Click="FilesFolderPick_Click"/>
+                      <Button Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6"
+                              Content="Открыть папку" Click="FilesFolderOpen_Click"/>
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" FontSize="11"
+                               Text="Сюда падают файлы с телефона: и по Wi-Fi, и из Telegram. Раздача по Wi-Fi включается во вкладке «Файлы» — там же QR-код для телефона."/>
                   </StackPanel>
                 </Border>
                   </StackPanel>

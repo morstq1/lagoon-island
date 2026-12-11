@@ -176,8 +176,14 @@ drag the island anywhere or **flick it up** to hide it; it hides itself in games
 
 1. Open **[Releases](https://github.com/morstq1/lagoon-island/releases/latest)** and download **`Lagoon-…-setup.exe`**.
 2. Run it. It installs just for you (no admin rights), adds Lagoon to the Start menu and can start it with Windows.
-3. Windows may show a blue **"Windows protected your PC"** window because the app isn't signed with a paid certificate.
-   Click **More info → Run anyway**. You only need to do this once.
+3. Windows may show a blue **"Windows protected your PC"** window (SmartScreen). It appears because Lagoon isn't
+   signed with a paid code-signing certificate — SmartScreen does this for any new unsigned app, not because it
+   found anything wrong. To continue:
+   - **Step 1:** click the **More info** link in that window.
+   - **Step 2:** click the **Run anyway** button that appears.
+
+   That's it — you only need to do this once. Lagoon is open source: all the code is in this repository, so you
+   can read it or build the app yourself instead.
 
 **Portable (no installation)**: download `Lagoon-…-win-x64.zip`, unzip it anywhere and run `Lagoon.exe`.
 
@@ -297,7 +303,9 @@ and a chat that can't launch programs. Found a problem? Please report it as desc
 
 **How do I uninstall it?** *Settings → Behavior → Uninstall Lagoon*, or *Windows Settings → Apps*.
 
-**The blue "Windows protected your PC" window.** The app isn't signed with a paid certificate. Click *More info → Run anyway*.
+**The blue "Windows protected your PC" window.** That's SmartScreen: the app isn't signed with a paid
+code-signing certificate, so Windows plays safe with a new unsigned program. Step 1: click *More info*.
+Step 2: click *Run anyway*. Lagoon is open source — the code is right here in this repository.
 
 **The island disappears in games.** That's on purpose ("Hide in games and full screen"). Turn on "In games, show FPS and load instead of hiding", and use "Hide the island over these apps" for windowed games.
 Nothing can be drawn over *exclusive* fullscreen games; switch the game to borderless windowed.

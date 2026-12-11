@@ -143,10 +143,20 @@ public sealed class Settings
     public int IslandScale { get; set; } = 100;
     /// <summary>Programs (exe names without .exe) in front of which the island hides.</summary>
     public List<string> HideInApps { get; set; } = [];
-    /// <summary>Shortcut that opens / folds the island: "Ctrl+Alt+O", "Ctrl+Alt+A", "Alt+Q", "Ctrl+Shift+Space" or "" (off).</summary>
+    /// <summary>Shortcut that shows / hides the island ("" = off). See <see cref="Hotkey"/> for the spelling.</summary>
+    public string HideHotkey { get; set; } = "Ctrl+Alt+I";
+    /// <summary>Shortcut that opens / folds the island ("" = off).</summary>
     public string OpenHotkey { get; set; } = "Ctrl+Alt+O";
-    /// <summary>Shortcut of the command bar: "Alt+Space" (with Ctrl+Alt+Space), "Ctrl+Alt+Space", "Ctrl+Shift+Space" or "" (off).</summary>
+    /// <summary>Shortcut of a region screenshot ("" = off).</summary>
+    public string ScreenshotHotkey { get; set; } = "Ctrl+Alt+S";
+    /// <summary>Shortcut that starts / stops screen recording ("" = off).</summary>
+    public string RecordHotkey { get; set; } = "Ctrl+Alt+R";
+    /// <summary>Shortcut that switches the theme ("" = off).</summary>
+    public string ThemeHotkey { get; set; } = "Ctrl+Alt+T";
+    /// <summary>Shortcut of the command bar ("" = off). "Alt+Space" also takes Ctrl+Alt+Space as a spare.</summary>
     public string CommandHotkey { get; set; } = "Alt+Space";
+    /// <summary>The user's own command-bar commands: a name to type, and the program/site/folder/file it opens.</summary>
+    public List<CustomCommand> CustomCommands { get; set; } = [];
     /// <summary>After a screenshot: false = open the editor, true = save it and copy it, only a short notice.</summary>
     public bool ScreenshotQuick { get; set; }
     /// <summary>Show the saved picture in File Explorer.</summary>
@@ -252,6 +262,8 @@ public sealed class Settings
     public string Language { get; set; } = "";
     /// <summary>Look for a newer release on GitHub now and then.</summary>
     public bool AutoUpdateCheck { get; set; } = true;
+    /// <summary>The update version ("2.2.0") whose banner on Home was put off with "Позже"; a newer one shows again.</summary>
+    public string DismissedUpdateVersion { get; set; } = "";
     /// <summary>Apps pinned to the row at the bottom of Home.</summary>
     public List<string> DockApps { get; set; } = [];
     public bool HomeApps { get; set; } = true;
@@ -403,6 +415,47 @@ public sealed class Settings
     public string GeminiVoice { get; set; } = "Kore";
     public int GeminiVoiceVolume { get; set; } = 100;
 
+    // files to the phone (Wi-Fi page + the user's own Telegram bot)
+    /// <summary>The Wi-Fi file page and the Telegram reader run only while this is on.</summary>
+    public bool PhoneFilesEnabled { get; set; }
+    /// <summary>Where received files land ("" = Downloads\Lagoon).</summary>
+    public string FilesReceiveFolder { get; set; } = "";
+    /// <summary>The Telegram chat the user confirmed as theirs (0 = not bound yet).</summary>
+    public long TelegramChatId { get; set; }
+    /// <summary>How that chat is called, for the settings line ("Имя (@username)").</summary>
+    public string TelegramChatName { get; set; } = "";
+    /// <summary>How far getUpdates has been read, so a restart does not fetch old files again.</summary>
+    public long TelegramUpdateOffset { get; set; }
+
+    private string _telegramToken = "", _telegramTokenSealed = "";
+
+    /// <summary>The user's bot token itself: kept in memory only, never written as text (see <see cref="TelegramBotTokenSealed"/>).</summary>
+    [JsonIgnore]
+    public string TelegramBotToken
+    {
+        get => _telegramToken;
+        set
+        {
+            value ??= "";
+            if (value == _telegramToken) return;
+            _telegramToken = value;
+            _telegramTokenSealed = Seal(value);
+            Log.Hide(value);
+        }
+    }
+
+    /// <summary>The bot token as written to the file: encrypted for this Windows user (DPAPI), base64.</summary>
+    public string TelegramBotTokenSealed
+    {
+        get => _telegramTokenSealed;
+        set
+        {
+            _telegramTokenSealed = value ?? "";
+            _telegramToken = Unseal(_telegramTokenSealed);
+            Log.Hide(_telegramToken);
+        }
+    }
+
     /// <summary>The settings file; tests point it elsewhere.</summary>
     internal static string FilePath { get; set; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
@@ -438,6 +491,15 @@ public sealed class Settings
             s.Save();   // written again without the plain key
         }
 
+        // a hand-edited file may hold nulls where the defaults belong
+        s.HideHotkey ??= "Ctrl+Alt+I";
+        s.OpenHotkey ??= "Ctrl+Alt+O";
+        s.ScreenshotHotkey ??= "Ctrl+Alt+S";
+        s.RecordHotkey ??= "Ctrl+Alt+R";
+        s.ThemeHotkey ??= "Ctrl+Alt+T";
+        s.CommandHotkey ??= "Alt+Space";
+        s.CustomCommands ??= [];
+        s.CustomCommands.RemoveAll(c => c == null || string.IsNullOrWhiteSpace(c.Name) || string.IsNullOrWhiteSpace(c.Value));
         if (existed) s.Onboarded = true;   // people who already use it never get the welcome steps
         if (s.Version < CurrentVersion)
         {

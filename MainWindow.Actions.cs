@@ -338,7 +338,9 @@ public partial class MainWindow
             (false, true) => L.T("с микрофоном"),
             _ => L.T("без звука"),
         };
-        ShowToast("", L.T("Запись экрана началась"), L.F("{0} · стоп: Ctrl+Alt+R или кнопка на «Главной»", what),
+        ShowToast("", L.T("Запись экрана началась"),
+            HotkeyOn("record") ? L.F("{0} · стоп: {1} или кнопка на «Главной»", what, DisplayHotkey("record"))
+                               : L.F("{0} · стоп: кнопка на «Главной»", what),
             null, (Brush)FindResource("Danger"), ms: 2200);
     }
 }

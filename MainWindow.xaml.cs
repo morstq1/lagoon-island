@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -155,6 +155,7 @@ public partial class MainWindow : Window
         Safely("claude", InitClaude);
         Safely("recording", InitRecording);
         Safely("extras", InitExtras);
+        Safely("phone files", InitFiles);
 
         OnTick();
         _tick.Start();
@@ -1016,7 +1017,7 @@ public partial class MainWindow : Window
                     Log.Write($"livecheck: cursor left the stack: island {Island.Height:0} px (shrank once: {(Island.Height < before - 1 ? "ok" : "FAIL")}), stack {HomeMissed.Visibility}");
                     // A2: each choice registered at once, the others let go (Ctrl+Shift+Space is the probe: free unless chosen)
                     var keys = _settings.CommandHotkey;
-                    foreach (var k in CommandHotkeys.Select(h => h.Name).Append(""))
+                    foreach (var k in new[] { "Alt+Space", "Ctrl+Alt+Space", "Ctrl+Shift+Space", "" })
                     {
                         _settings.CommandHotkey = k;
                         bool ok = RegisterCommandHotkey();
@@ -3297,64 +3298,7 @@ public partial class MainWindow : Window
         // photograph itself (the glass turned opaque a second after opening). Also keeps it out of screenshots.
         ApplyCaptureExclusion();
         Native.AddClipboardFormatListener(_hwnd);
-        uint mods = Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_NOREPEAT;
-        foreach (var (id, vk, name) in new[] { (1, 0x49u, "I"), (2, 0x54u, "T"), (3, 0x53u, "S"), (4, 0x52u, "R") })
-            if (!Native.RegisterHotKey(_hwnd, id, mods, vk))
-                Log.Write($"Ctrl+Alt+{name} is taken by another program");
-        RegisterCommandHotkey();
-        RegisterOpenHotkey();
-    }
-
-    // ---------------------------------------------------------------- the command bar's shortcut
-
-    public static readonly (string Name, uint Mods, uint Vk)[] CommandHotkeys =
-    [
-        ("Alt+Space", Native.MOD_ALT, 0x20),
-        ("Ctrl+Alt+Space", Native.MOD_CONTROL | Native.MOD_ALT, 0x20),
-        ("Ctrl+Shift+Space", Native.MOD_CONTROL | 0x4, 0x20),
-    ];
-
-    /// <summary>
-    /// Registers the command bar's shortcut; false when another program already owns it. Alt+Space (the default)
-    /// also takes Ctrl+Alt+Space, as before 2.0.1, in case another launcher already owns Alt+Space.
-    /// </summary>
-    private bool _commandKeyBackupOnly;
-
-    private bool RegisterCommandHotkey()
-    {
-        if (_hwnd == IntPtr.Zero) return true;
-        Native.UnregisterHotKey(_hwnd, 5);
-        Native.UnregisterHotKey(_hwnd, 6);
-        var hk = CommandHotkeys.FirstOrDefault(h => h.Name == _settings.CommandHotkey);
-        if (hk.Name == null) return true;   // off
-        bool ok = Native.RegisterHotKey(_hwnd, 5, hk.Mods | Native.MOD_NOREPEAT, hk.Vk);
-        if (!ok) Log.Write($"{hk.Name} is taken by another program");
-        bool backup = hk.Name == "Alt+Space" && Native.RegisterHotKey(_hwnd, 6, Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_NOREPEAT, 0x20);
-        _commandKeyBackupOnly = !ok && backup;   // the settings say so instead of a general hint
-        return ok || backup;
-    }
-
-
-    // ---------------------------------------------------------------- open / fold the island from the keyboard
-
-    public static readonly (string Name, uint Mods, uint Vk)[] OpenHotkeys =
-    [
-        ("Ctrl+Alt+O", Native.MOD_CONTROL | Native.MOD_ALT, 0x4F),
-        ("Ctrl+Alt+A", Native.MOD_CONTROL | Native.MOD_ALT, 0x41),
-        ("Alt+Q", Native.MOD_ALT, 0x51),
-        ("Ctrl+Shift+Space", Native.MOD_CONTROL | 0x4, 0x20),
-    ];
-
-    /// <summary>Registers the chosen shortcut; false when another program already owns it.</summary>
-    private bool RegisterOpenHotkey()
-    {
-        if (_hwnd == IntPtr.Zero) return true;
-        Native.UnregisterHotKey(_hwnd, 7);
-        var hk = OpenHotkeys.FirstOrDefault(h => h.Name == _settings.OpenHotkey);
-        if (hk.Name == null) return true;   // off
-        bool ok = Native.RegisterHotKey(_hwnd, 7, hk.Mods | Native.MOD_NOREPEAT, hk.Vk);
-        if (!ok) Log.Write($"{hk.Name} is taken by another program");
-        return ok;
+        RegisterAllHotkeys();   // the combinations from the settings (MainWindow.Hotkeys.cs)
     }
 
     private void ToggleOpenFromKeyboard()
@@ -3411,6 +3355,7 @@ public partial class MainWindow : Window
         Native.RemoveClipboardFormatListener(_hwnd);
         _sideToast?.Close();
         ShutdownChat();
+        ShutdownFiles();
         ShutdownMusicPlayer();
         _settings.Save();
         MagCapture.MarkClean();   // a normal exit: Windows did not take us down inside the magnifier
@@ -3777,9 +3722,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private RadioButton[] Tabs => [TabHome, TabMusic, TabWeather, TabChat, TabTimer, TabClip, TabNotes, TabCalendar, TabSystem, TabWidgets, TabSettings];
+    private RadioButton[] Tabs => [TabHome, TabMusic, TabWeather, TabChat, TabTimer, TabClip, TabFiles, TabNotes, TabCalendar, TabSystem, TabWidgets, TabSettings];
 
-    private FrameworkElement[] AllPages => [HomePage, MusicPage, WeatherPage, ChatPage, TimerPage, ClipPage, NotesPage, CalendarPage, SystemPage, WidgetsPage, SettingsPage];
+    private FrameworkElement[] AllPages => [HomePage, MusicPage, WeatherPage, ChatPage, TimerPage, ClipPage, FilesPage, NotesPage, CalendarPage, SystemPage, WidgetsPage, SettingsPage];
 
     private FrameworkElement CurrentPage
     {
@@ -3967,6 +3912,7 @@ public partial class MainWindow : Window
         else if (TabTimer.IsChecked == true) RenderTimer();
         else if (TabSystem.IsChecked == true) _ = RefreshSystemAsync(full: true);
         else if (TabWidgets.IsChecked == true) RenderWidgetsPage();
+        else if (TabFiles.IsChecked == true) RenderFilesPage();
         Remeasure();
     }
 
@@ -4597,10 +4543,14 @@ public partial class MainWindow : Window
             Visible = true,
             ContextMenuStrip = new Forms.ContextMenuStrip(),
         };
-        _tray.ContextMenuStrip.Items.Add(L.T("Показать / спрятать  (Ctrl+Alt+I)"), null, (_, _) => ToggleHidden());
-        _tray.ContextMenuStrip.Items.Add(L.T("Скриншот области  (Ctrl+Alt+S)"), null, (_, _) => _ = RunAction("region"));
+        _trayHideItem = new Forms.ToolStripMenuItem("", null, (_, _) => ToggleHidden());
+        _tray.ContextMenuStrip.Items.Add(_trayHideItem);
+        _trayShotItem = new Forms.ToolStripMenuItem("", null, (_, _) => _ = RunAction("region"));
+        _tray.ContextMenuStrip.Items.Add(_trayShotItem);
         _tray.ContextMenuStrip.Items.Add(L.T("Выровнять по центру"), null, (_, _) => AlignIsland());
-        _tray.ContextMenuStrip.Items.Add(L.T("Сменить тему  (Ctrl+Alt+T)"), null, (_, _) => ToggleTheme());
+        _trayThemeItem = new Forms.ToolStripMenuItem("", null, (_, _) => ToggleTheme());
+        _tray.ContextMenuStrip.Items.Add(_trayThemeItem);
+        UpdateHotkeyHints();   // the items above spell out the current combinations
         _tray.ContextMenuStrip.Items.Add(L.T("Изменить виджеты"), null, (_, _) => EditWidgets(true));
         _tray.ContextMenuStrip.Items.Add(L.T("Добавить виджет…"), null, (_, _) => EditWidgets(true, gallery: true));
         var pauseItem = new Forms.ToolStripMenuItem(L.T("Пауза виджетов")) { CheckOnClick = false };

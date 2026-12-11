@@ -168,6 +168,7 @@ public partial class MainWindow
         (["музыка", "music", "плеер"], L.T("Музыка"), "", () => OpenTab(TabMusic)),
         (["чат", "chat", "claude", "gemini", "deepseek", "ии", "ai"], L.T("Чат с ИИ"), "", () => OpenTab(TabChat)),
         (["буфер", "clipboard", "полка", "история"], L.T("Буфер обмена"), "", () => OpenTab(TabClip)),
+        (["файлы", "телефон", "files", "phone", "qr"], L.T("Файлы на телефон: Wi-Fi и Telegram"), "\uE8B7", () => OpenTab(TabFiles)),
         (["заметки", "заметка", "notes"], L.T("Заметки"), "", () => OpenTab(TabNotes)),
         (["календарь", "calendar", "напоминания"], L.T("Календарь"), "", () => OpenTab(TabCalendar)),
         (["система", "system", "cpu", "gpu"], L.T("Система"), "", () => OpenTab(TabSystem)),
@@ -186,9 +187,11 @@ public partial class MainWindow
 
         if (q.Length == 0)
         {
-            // a few useful things to start from
+            // a few useful things to start from, the user's own commands among them
             foreach (var c in IslandCommands.Take(4))
                 list.Add(new CommandItem(c.Title, L.T("действие"), c.Glyph, c.Run));
+            foreach (var c in _settings.CustomCommands.Take(4))
+                list.Add(CustomCommandItem(c));
             list.Add(new CommandItem(L.T("Таймер на 5 минут"), L.T("таймер 5"), "", () => StartQuickTimer(TimeSpan.FromMinutes(5))));
             return list;
         }
@@ -242,6 +245,11 @@ public partial class MainWindow
             }
         }
 
+        // the user's own commands, by name, next to the built-in ones
+        foreach (var c in _settings.CustomCommands)
+            if (CustomCommands.Matches(c, q))
+                list.Add(CustomCommandItem(c));
+
         // island actions
         foreach (var c in IslandCommands)
             if (c.Words.Any(w => w.StartsWith(lower) || (lower.Length >= 3 && w.Contains(lower))) ||
@@ -262,6 +270,25 @@ public partial class MainWindow
             () => Services.SafeShell.OpenUrl("https://www.google.com/search?q=" + Uri.EscapeDataString(q))));
 
         return list.Take(8).ToList();
+    }
+
+    /// <summary>One of the user's own commands as a result row; Enter opens what its value points at.</summary>
+    private CommandItem CustomCommandItem(CustomCommand command)
+    {
+        var (kind, _) = CustomCommands.Classify(command.Value);
+        var (subtitle, glyph) = kind switch
+        {
+            CustomCommandKind.Website => (L.T("сайт"), "\uE774"),
+            CustomCommandKind.Program => (L.T("приложение"), "\uE756"),
+            CustomCommandKind.Folder => (L.T("папка"), "\uE8B7"),
+            CustomCommandKind.File => (L.T("файл"), "\uE8A5"),
+            _ => (L.T("своя команда"), "\uE756"),
+        };
+        return new CommandItem(command.Name, subtitle, glyph, () =>
+        {
+            if (!CustomCommands.Launch(command.Value))
+                throw new InvalidOperationException(command.Value);
+        });
     }
 
     private void StartQuickTimer(TimeSpan span)

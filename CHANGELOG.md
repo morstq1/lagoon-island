@@ -2,6 +2,19 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.2.0 — 2026-12-11
+
+- **Files to your phone, two ways.** A new "Files" tab moves files between the PC and the phone. Over Wi-Fi: the island shows a QR code, the phone (same network) opens a page to download shared files and upload its own — token-protected, only while the feature is on. Over Telegram: connect your own bot (token stored encrypted), confirm the chat once, then send files from the island and receive files sent to the bot. Received files land in Downloads\Lagoon. Dragging a file onto the collapsed island offers "To phone".
+- **Customisable hotkeys.** Settings → Behavior → "Hotkeys": every shortcut (show/hide, open/collapse, screenshot, recording, theme, command line) can be re-bound by pressing the new combination, disabled, or reset to defaults. Conflicts with other island actions or other programs are reported instead of silently failing.
+- **Your own command-line commands.** Settings → Actions → "Custom commands": name a shortcut to a program, website, folder or file, then launch it from the Alt+Space command line by typing its name.
+- **Update banner on Home.** When a new version is out, the Home tab shows a banner with an "Update" button (and "Later" to dismiss that version).
+- **German, Spanish, Portuguese and Chinese translations completed** — every interface string is now translated in all seven languages.
+- **Файлы на телефон, двумя способами.** Новая вкладка «Файлы» переносит файлы между ПК и телефоном. По Wi-Fi: остров показывает QR-код, телефон (та же сеть) открывает страницу — скачать расшаренные файлы и загрузить свои; доступ по токену, только пока функция включена. Через Telegram: подключите своего бота (токен хранится зашифрованным), один раз подтвердите чат — и отправляйте файлы с острова и получайте файлы, присланные боту. Принятые файлы падают в Загрузки\Lagoon. Если перетащить файл на свёрнутый остров — появится действие «На телефон».
+- **Настраиваемые горячие клавиши.** Настройки → Поведение → «Горячие клавиши»: каждое сочетание (показать/спрятать, открыть/свернуть, скриншот, запись, тема, командная строка) можно переназначить нажатием нового сочетания, выключить или сбросить к стандартным. Конфликты с другими действиями острова или программами показываются, а не молча не работают.
+- **Свои команды в командной строке.** Настройки → Действия → «Свои команды»: дайте имя ярлыку на программу, сайт, папку или файл и запускайте из командной строки Alt+Space по имени.
+- **Плашка обновления на Главной.** Когда выходит новая версия, на вкладке «Главная» появляется плашка с кнопкой «Обновить сейчас» (и «Позже», чтобы скрыть эту версию).
+- **Немецкий, испанский, португальский и китайский переводы завершены** — теперь каждая строка интерфейса переведена на все семь языков.
+
 ## 2.1.7 — 2026-12-11
 
 - **Automatic layout switching got a real dictionary.** Lagoon now carries built-in Russian (~146k words) and English (~86k words with forms) dictionaries — over 230k words in about 0.5 MB. A word typed in the wrong layout converts whenever the other reading is a real dictionary word ("rkfdbfnehf" → «клавиатура», "цштвщцы" → "windows"), and a word that exists in the typed language is never touched ("her" stays "her", not «рук»; «ок» stays «ок», not "jr").
