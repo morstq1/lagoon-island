@@ -151,7 +151,8 @@ public partial class MainWindow
             Style = (Style)FindResource("ToolChip"), Content = L.T("В Telegram"),
             Padding = new Thickness(11, 5, 11, 5), Margin = new Thickness(8, 0, 8, 0),
             IsEnabled = !tooBig,
-            ToolTip = tooBig ? L.T("Больше 50 МБ: Telegram через бота такие не принимает, отдайте по Wi-Fi") : null,
+            ToolTip = tooBig ? L.T("Больше 500 МБ: такой файл не пройдёт, отдайте по Wi-Fi")
+                : LagoonFiles.IsBig(file.Size) ? L.T("Больше 50 МБ: бот пришлёт ссылку на скачивание") : null,
         };
         send.Click += async (_, _) => await SendToTelegramAsync(file.Path, send);
         DockPanel.SetDock(send, Dock.Right);
@@ -166,7 +167,8 @@ public partial class MainWindow
         {
             Style = (Style)FindResource("Muted"), FontSize = 11,
             Text = DownloadWatcher.FormatBytes(file.Size)
-                   + (tooBig ? " · " + L.T("больше 50 МБ: в Telegram не уйдёт, только по Wi-Fi") : ""),
+                   + (tooBig ? " · " + L.T("больше 500 МБ: не пройдёт, только по Wi-Fi")
+                      : LagoonFiles.IsBig(file.Size) ? " · " + L.T("больше 50 МБ: бот пришлёт ссылку") : ""),
         });
         row.Children.Add(texts);
         return row;
@@ -514,8 +516,8 @@ public partial class MainWindow
         var size = new FileInfo(path).Length;
         if (!LagoonFiles.CanSend(size))
         {
-            ShowToast("", L.T("Файл больше 50 МБ"),
-                L.T("Telegram через бота такие не принимает. Отдайте его по Wi-Fi — QR-код выше."));
+            ShowToast("", L.T("Файл больше 500 МБ"),
+                L.T("Даже через сервер такой не пройдёт. Отдайте его по Wi-Fi — QR-код выше."));
             return;
         }
         button.IsEnabled = false;

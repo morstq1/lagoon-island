@@ -206,10 +206,20 @@ public class LagoonFilesTests
     [Theory]
     [InlineData(0, true)]
     [InlineData(50L * 1024 * 1024, true)]
-    [InlineData(50L * 1024 * 1024 + 1, false)]
+    [InlineData(50L * 1024 * 1024 + 1, true)]       // big: by link
+    [InlineData(500L * 1024 * 1024, true)]
+    [InlineData(500L * 1024 * 1024 + 1, false)]
     [InlineData(-1, false)]
-    public void SendLimitIsFiftyMegabytes(long size, bool can) =>
+    public void SendLimitIsFiveHundredMegabytes(long size, bool can) =>
         Assert.Equal(can, LagoonFiles.CanSend(size));
+
+    [Theory]
+    [InlineData(50L * 1024 * 1024, false)]           // still a document
+    [InlineData(50L * 1024 * 1024 + 1, true)]        // link instead
+    [InlineData(500L * 1024 * 1024, true)]
+    [InlineData(500L * 1024 * 1024 + 1, false)]      // does not go at all
+    public void BigFilesGoByLink(long size, bool big) =>
+        Assert.Equal(big, LagoonFiles.IsBig(size));
 
     [Fact]
     public void BackoffGrowsAndCaps()

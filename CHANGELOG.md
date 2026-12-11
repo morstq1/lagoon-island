@@ -2,9 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
-## 2.3.1 — 2026-12-11
+## 2.4.0 — 2026-12-11
 
+- **Big files through Lagoon Files — up to 500 MB both ways.** Telegram caps bot documents at 50 MB (PC → phone) and 20 MB (phone → PC), so bigger files now travel through the relay server itself: from the PC the bot sends you a one-time download link (valid 24 hours, the file is deleted after download), and to the PC you ask the bot for /upload and send the file through a browser page. Small files still go as plain Telegram documents.
 - **Copy the pairing code in one click.** Next to the Lagoon Files pairing code on the Files tab there is now a "Copy the code" button — it puts the code on the clipboard and briefly turns into "Copied".
+- **Большие файлы через Lagoon Files — до 500 МБ в обе стороны.** Telegram ограничивает документы ботов 50 МБ (ПК → телефон) и 20 МБ (телефон → ПК), поэтому файлы больше теперь идут через сам сервер-посредник: с компьютера бот пришлёт одноразовую ссылку на скачивание (действует 24 часа, после скачивания файл удаляется), а на компьютер — команда /upload боту и загрузка через страницу в браузере. Маленькие файлы по-прежнему идут обычным документом в Telegram.
 - **Код привязки копируется в один клик.** Рядом с кодом привязки Lagoon Files во вкладке «Файлы» появилась кнопка «Копировать код» — кладёт код в буфер обмена и на секунду превращается в «Скопировано».
 
 ## 2.3.0 — 2026-12-11

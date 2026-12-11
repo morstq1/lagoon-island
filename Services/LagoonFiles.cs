@@ -13,9 +13,11 @@ namespace Lagoon.Services;
 /// "Files to the phone" through the shared @LagoonFiles_bot. One bot for everyone:
 /// the island pairs this computer with the user's own chat by a one-time code, then
 /// talks to the relay server (see lagoon-files-server README for the protocol).
-/// Files PC → phone go to POST /api/v1/send (≤ 50 MB, Telegram's sendDocument limit);
-/// files sent to the bot wait in a server queue the island long-polls and acks only
-/// after the file is on disk (≤ 20 MB — Telegram does not give bots bigger files).
+/// Files PC → phone go to POST /api/v1/send: up to 50 MB as a Telegram document,
+/// bigger ones (up to 500 MB) are stored on the relay and the bot sends a one-time
+/// download link. Files sent to the bot wait in a server queue the island long-polls
+/// and acks only after the file is on disk (documents up to 20 MB; bigger files come
+/// through the bot's /upload page into the same queue, up to 500 MB).
 /// The computer proves itself with a random id + secret (the secret is DPAPI-sealed
 /// in the settings and never logged).
 /// </summary>
@@ -29,12 +31,17 @@ public static class LagoonFiles
 
     public const string BotUsername = "LagoonFiles_bot";
 
-    /// <summary>Telegram's sendDocument limit: PC → phone.</summary>
+    /// <summary>Telegram's sendDocument limit: up to this, PC → phone is a document.</summary>
     public const long MaxSendBytes = 50L * 1024 * 1024;
-    /// <summary>Telegram's getFile limit for bots: phone → PC.</summary>
+    /// <summary>Telegram's getFile limit for bots: phone → PC as a document.</summary>
     public const long MaxReceiveBytes = 20L * 1024 * 1024;
+    /// <summary>The relay's own cap either way: bigger files travel by one-time link.</summary>
+    public const long MaxBigBytes = 500L * 1024 * 1024;
 
-    public static bool CanSend(long size) => size >= 0 && size <= MaxSendBytes;
+    public static bool CanSend(long size) => size >= 0 && size <= MaxBigBytes;
+
+    /// <summary>Over the document limit: the bot will send a download link instead.</summary>
+    public static bool IsBig(long size) => size > MaxSendBytes && size <= MaxBigBytes;
 
     // ------------------------------------------------------------------ identity
 
@@ -127,7 +134,7 @@ public static class LagoonFiles
     {
         "unauthorized" => "Сервер Lagoon Files не узнал этот компьютер. Подключите Lagoon Files заново.",
         "not_paired" => "Компьютер не привязан к чату. Подключите Lagoon Files заново.",
-        "file_too_large" => "Файл больше 50 МБ — Telegram такие через бота не принимает.",
+        "file_too_large" => "Файл больше 500 МБ — даже через сервер такой не пройдёт.",
         "rate_limited" => "Слишком много попыток привязки. Подождите минуту и попробуйте ещё раз.",
         "queue_full" => "Очередь файлов на сервере переполнена. Заберите файлы на компьютер и попробуйте ещё раз.",
         "empty_file" => "Файл пустой — отправлять нечего.",
@@ -328,7 +335,7 @@ public static class LagoonFiles
             foreach (var baseUrl in candidates)
             {
                 using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                cts.CancelAfter(TimeSpan.FromMinutes(10));
+                cts.CancelAfter(TimeSpan.FromMinutes(30));
                 try
                 {
                     await using var fs = new FileStream(path, FileMode.Open, FileAccess.Read,
