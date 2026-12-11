@@ -285,14 +285,14 @@
           </v:RubberStack>
           </Grid>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-            <v:CharacterView x:Name="MenuBuddy" VerticalAlignment="Center" Margin="0,0,12,0" Visibility="Collapsed"
+            <v:CharacterView x:Name="MenuBuddy" VerticalAlignment="Center" Margin="0,0,8,0" Visibility="Collapsed"
                              ToolTip="Нажми на меня"/>
             <!-- the menu button (Settings > Layout): the island's menu, its lines turning into a cross while open -->
             <Button x:Name="MenuButton" Style="{StaticResource IconButton}" Width="30" Height="30" Margin="0,0,4,0" Visibility="Collapsed"
                     Click="MenuButton_Click" ToolTip="Меню острова">
               <v:MenuToggleIcon x:Name="MenuToggle"/>
             </Button>
-            <TextBlock x:Name="ExpandedTime" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock x:Name="ExpandedTime" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"/>
             <RadioButton x:Name="TabSettings" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Настройки" Tag="&#xE713;" Checked="Tab_Checked"/>
             <Button Style="{StaticResource IconButton}" Width="30" Height="30" FontSize="12" Content="&#xE70E;"
                     ToolTip="Спрятать (или смахните вверх)" Click="HideIsland_Click"/>

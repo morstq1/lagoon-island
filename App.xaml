@@ -322,7 +322,7 @@
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Focusable" Value="False"/>
-      <Setter Property="Margin" Value="0,0,2,0"/>
+      <Setter Property="Margin" Value="0,0,1,0"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
@@ -340,11 +340,11 @@
                 </Border.BorderBrush>
               </Border>
               <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="16" Opacity="0"/>
-              <Border Background="Transparent" CornerRadius="16" Padding="10,7" MinWidth="34">
+              <Border Background="Transparent" CornerRadius="16" Padding="7,6" MinWidth="30">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                   <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
                              FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center"/>
-                  <ContentPresenter x:Name="Label" VerticalAlignment="Center" Margin="7,0,0,0" Visibility="Collapsed"/>
+                  <ContentPresenter x:Name="Label" VerticalAlignment="Center" Margin="5,0,0,0" Visibility="Collapsed"/>
                 </StackPanel>
               </Border>
             </Grid>

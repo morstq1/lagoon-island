@@ -6,6 +6,8 @@ All notable changes to Lagoon. Русская версия каждого пун
 
 - **Home is the main page again.** The island used to open on the tab you use most (learned habits — for many people that meant Chats). Now it opens on Home, unless you folded it only seconds ago or something live needs attention (a running timer, a Discord call, something just copied).
 - **Главная снова главная страница.** Остров раньше открывался на вкладке, которой пользуются чаще всего (выученные привычки — у многих это были Чаты). Теперь открывается на «Главной», если только вы не свернули его пару секунд назад или что-то живое не требует внимания (работающий таймер, звонок Discord, только что скопированное).
+- **Neater tab bar.** With the new Files tab the header got cramped: tab pills are a little more compact now, so the tabs, character, clock and buttons fit inside the island with room to spare.
+- **Аккуратная панель вкладок.** С новой вкладкой «Файлы» верхней панели стало тесно: пилюли вкладок теперь компактнее, и вкладки, персонаж, время и кнопки помещаются в остров с запасом, ничего не заходит за рамки.
 
 ## 2.2.1 — 2026-12-11
 
