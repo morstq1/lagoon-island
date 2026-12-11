@@ -2,6 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.6.0 — 2026-12-11
+
+- **Zapret menu in the island.** The System page now has a Zapret card (Flowseal/zapret-discord-youtube). If Zapret is not on the computer, one button downloads the official release from GitHub and unpacks it. If it is, the island finds your folder and lists every strategy really in it — general, general (ALT), ALT2 and so on up to the last ALT — with the installed one ticked; picking a strategy installs it as the Windows service exactly like service.bat does (Windows asks for administrator rights once). Beside it: remove services, check status, Game Filter (off / TCP / UDP / TCP+UDP), IPSet Filter (none / loaded / any), auto-update check, replace active fakes, update the IPSet list, update the hosts file, check Zapret updates and run the strategy tests. Diagnostics still lives in service.bat itself — the island opens your own file for it.
+- **Меню Zapret в острове.** На странице «Система» появилась карточка Zapret (Flowseal/zapret-discord-youtube). Если Zapret на компьютере нет, одна кнопка скачивает официальный релиз с GitHub и распаковывает его. Если есть, остров сам находит вашу папку и показывает все стратегии, которые реально в ней лежат, — general, general (ALT), ALT2 и так далее до последнего ALT, установленная отмечена галочкой; выбор стратегии ставит её службой Windows ровно как service.bat (Windows один раз попросит права администратора). Рядом: убрать службы, проверить статус, Game Filter (выкл. / TCP / UDP / TCP+UDP), IPSet Filter (none / loaded / any), автопроверка обновлений, замена активных фейков, обновление списка IPSet, обновление файла hosts, проверка обновлений Zapret и тесты стратегий. Диагностика по-прежнему живёт в самом service.bat — остров открывает ваш файл.
+
 ## 2.5.1 — 2026-12-11
 
 - **Big files through Lagoon Files — up to 500 MB both ways.** Telegram caps bot documents at 50 MB (PC → phone) and 20 MB (phone → PC), so bigger files now travel through the relay server itself: from the PC the bot sends you a one-time download link (valid 24 hours, the file is deleted after download), and to the PC you ask the bot for /upload and send the file through a browser page. Small files still go as plain Telegram documents.

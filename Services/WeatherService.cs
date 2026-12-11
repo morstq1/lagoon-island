@@ -69,7 +69,7 @@ public sealed class WeatherService
     {
         var h = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
         // MET Norway and OpenStreetMap ask every app to say who it is
-        h.DefaultRequestHeaders.UserAgent.ParseAdd("Lagoon/2.5.1 (+https://github.com/morstq1/lagoon-island)");
+        h.DefaultRequestHeaders.UserAgent.ParseAdd("Lagoon/2.6.0 (+https://github.com/morstq1/lagoon-island)");
         return h;
     }
 

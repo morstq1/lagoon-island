@@ -85,6 +85,7 @@ notes, a calendar, notifications and a little character that lives in the pill �
 
 - 🚀 **Apps on Home**: your favourite programs in one row at the bottom of the island. Press **+**, type a name, done (Microsoft Store apps too).
 - 🎛️ **Control center**: Wi‑Fi, Bluetooth, airplane mode, VPN, battery, lock / sleep / restart / shut down.
+- 🛡️ **Zapret menu** (System page): if Flowseal's Zapret is not on the PC, the island downloads it; if it is, pick a strategy (general, ALT, ALT2 …) right in the island and it is installed as the Windows service, with Game Filter, IPSet Filter and the other service.bat settings beside it.
 - 🧹 **Clean desktop**: hide the desktop icons with one toggle; the taskbar stays.
 - 🎮 **FPS in games**: the pill shows the game's frame rate with CPU / GPU load.
 - 👆 **Click outside to close** the open island.

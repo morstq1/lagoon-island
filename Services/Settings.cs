@@ -290,6 +290,9 @@ public sealed class Settings
     /// <summary>The Windows VPN profile (server) the tile connects; "" = the first profile.</summary>
     public string VpnProfile { get; set; } = "";
 
+    /// <summary>The user's Zapret folder (Flowseal), remembered once found or downloaded; "" = search again.</summary>
+    public string ZapretPath { get; set; } = "";
+
     /// <summary>The source used last in the Music tab (see MusicPlayers).</summary>
     public string MusicSource { get; set; } = "";
     public string MusicFolder { get; set; } = "";
@@ -541,6 +544,7 @@ public sealed class Settings
         s.VpnAppName ??= "";
         s.VpnAppPath ??= "";
         s.VpnProfile ??= "";
+        s.ZapretPath ??= "";
         s.CustomCommands ??= [];
         s.CustomCommands.RemoveAll(c => c == null || string.IsNullOrWhiteSpace(c.Name) || string.IsNullOrWhiteSpace(c.Value));
         if (existed) s.Onboarded = true;   // people who already use it never get the welcome steps

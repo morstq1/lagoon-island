@@ -925,6 +925,21 @@
                   <WrapPanel x:Name="PowerButtons" Margin="0,10,0,0"/>
                 </StackPanel>
               </Border>
+              <!-- Zapret (Flowseal): strategy choice + the service.bat settings, in the island -->
+              <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
+                <StackPanel>
+                  <DockPanel>
+                    <TextBlock x:Name="ZapretStatus" DockPanel.Dock="Right" Style="{StaticResource Muted}"
+                               TextTrimming="CharacterEllipsis" MaxWidth="330"/>
+                    <TextBlock Style="{StaticResource Caption}" Text="ZAPRET"/>
+                  </DockPanel>
+                  <TextBlock x:Name="ZapretInfo" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,6,0,0"
+                             TextWrapping="Wrap" Text="Проверяю, есть ли Zapret на компьютере…"/>
+                  <WrapPanel x:Name="ZapretStrategies" Margin="0,8,0,0"/>
+                  <WrapPanel x:Name="ZapretActions" Margin="0,4,0,0"/>
+                  <StackPanel x:Name="ZapretSettings" Margin="0,2,0,0"/>
+                </StackPanel>
+              </Border>
               <Border x:Name="MixerTile" Style="{StaticResource Tile}" Margin="0,0,0,10" Visibility="Collapsed">
                 <StackPanel>
                   <TextBlock Style="{StaticResource Caption}" Text="ГРОМКОСТЬ ПРОГРАММ"/>
