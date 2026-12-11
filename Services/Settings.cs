@@ -70,6 +70,8 @@ public sealed class Settings
     public bool Reactive { get; set; } = true;
     /// <summary>The edge moves with the music (drips with the waves, a swell with live response); off = only touches move it.</summary>
     public bool MusicWaves { get; set; } = true;
+    /// <summary>Static island: no waves, no sway to the music, no reaching for the cursor — it just sits still.</summary>
+    public bool StaticIsland { get; set; }
 
     /// <summary>Orange light under the island while a Claude character is on.</summary>
     public bool ClaudeGlow { get; set; } = true;

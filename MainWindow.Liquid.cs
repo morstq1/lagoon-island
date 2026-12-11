@@ -29,7 +29,25 @@ public partial class MainWindow
     private double _audioLevel;
     private double _dripPhase;
 
-    private bool Liquid => _settings.LiquidWaves && !Lite;
+    private bool StaticIsland => _settings.StaticIsland;
+    /// <summary>The live edge (reaches for the cursor, swells with the music) — off in static mode.</summary>
+    private bool ReactiveOn => _settings.Reactive && !StaticIsland;
+    /// <summary>The edge sways and drips with the music — off in static mode.</summary>
+    private bool MusicWavesOn => _settings.MusicWaves && !StaticIsland;
+    private bool Liquid => _settings.LiquidWaves && !Lite && !StaticIsland;
+
+    /// <summary>Static mode just switched on: every spring and wave back to rest at once, island in its place.</summary>
+    private void CalmIsland()
+    {
+        _ripple = 0;
+        _audioLevel = 0;
+        _skew.Snap(0); _sx.Snap(1); _sy.Snap(1);
+        _reach.Snap(0); _lean.Snap(0);
+        _leadX.Snap(0); _leadY.Snap(0); _bodyX.Snap(0); _bodyY.Snap(0);
+        IslandShift.X = 0;
+        IslandShift.Y = _y.Value;
+        UpdateShape(false);
+    }
     /// <summary>The waves slider: 1 at the default (60), from about 0.2 to 1.7.</summary>
     private double LiquidK => Math.Clamp(_settings.LiquidStrength, 10, 100) / 60.0;
 
@@ -86,7 +104,7 @@ public partial class MainWindow
     private void UpdateReach(Native.POINT cursor)
     {
         double bump = 0, vx = 0, vy = 0;
-        if (_settings.Reactive && !_gameFront && _mode == Mode.Compact && !_dragging && !_hidden && !_editMode && Island.IsVisible)
+        if (ReactiveOn && !_gameFront && _mode == Mode.Compact && !_dragging && !_hidden && !_editMode && Island.IsVisible)
         {
             Point tl;
             try { tl = Island.PointToScreen(new Point(0, 0)); }
@@ -315,7 +333,7 @@ public partial class MainWindow
             }
         }
 
-        bool playing = _lastMedia?.IsPlaying == true && !_hidden && !_fullscreenHidden && !_gameFront && _settings.MusicWaves;
+        bool playing = _lastMedia?.IsPlaying == true && !_hidden && !_fullscreenHidden && !_gameFront && MusicWavesOn;
         double peak = playing ? _audio.Peak : 0;
         _audioLevel += (peak - _audioLevel) * (peak > _audioLevel ? 0.45 : 0.08);
         if (!playing && _audioLevel < 0.005) _audioLevel = 0;
@@ -331,8 +349,9 @@ public partial class MainWindow
         IslandShift.X = _bodyX.Value;
         IslandShift.Y = _y.Value + _bodyY.Value;
         bool shapeMoving = Liquid && (_ripple > 0 || playing || _audioLevel > 0);
-        bool reactive = _settings.Reactive && !Lite && _mode == Mode.Compact &&
-                        (playing || _audioLevel > 0 || !_reach.IsSettled || _reach.Value > 0.01 || !_lean.IsSettled || PullMoving || PullVisible);
+        bool reactive = (ReactiveOn && !Lite && _mode == Mode.Compact &&
+                        (playing || _audioLevel > 0 || !_reach.IsSettled || _reach.Value > 0.01 || !_lean.IsSettled))
+                        || PullMoving || PullVisible;
         UpdateShape(shapeMoving);
 
         return shapeMoving || reactive || _posActive || !(_sx.IsSettled && _sy.IsSettled && _skew.IsSettled && _press.IsSettled);
@@ -375,7 +394,7 @@ public partial class MainWindow
 
         // reactive bulge of the lower edge: towards the cursor, or a gentle wandering swell with the music
         double bump = 0, bumpX = w / 2;
-        if (_settings.Reactive && !Lite && _mode == Mode.Compact)
+        if (ReactiveOn && !Lite && _mode == Mode.Compact)
         {
             if (PullVisible) bump = -1; // handled by FlowGeometry below
             else if (_audioLevel > 0.02) { bump = _audioLevel * 5.5; bumpX = w / 2 + Math.Sin(_dripPhase * 0.6) * w * 0.22; }
@@ -464,7 +483,7 @@ public partial class MainWindow
         var pts = new List<Point>(260);
         double L = 2 * (W - 2 * R) + 2 * (H - 2 * R) + 2 * Math.PI * R;
         int waves = Math.Max(3, (int)Math.Round(L / 150));
-        bool playing = _lastMedia?.IsPlaying == true && _settings.MusicWaves;
+        bool playing = _lastMedia?.IsPlaying == true && MusicWavesOn;
         double drip = (playing ? 1.2 + _audioLevel * 9 : _audioLevel * 9) * LiquidK;
 
         double s = 0;

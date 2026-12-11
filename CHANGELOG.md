@@ -2,6 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.1.2 — 2026-12-11
+
+- **Static island.** A new switch in Settings → Behavior, right under "Hide in games and full screen": the island stops moving — no waves, no swaying to the music, no reaching for the cursor. It just sits still. Off by default; the live edge, music waves and liquid waves keep their own switches and come back when static mode is off.
+- **Статичный остров.** Новый переключатель в Настройки → Поведение, сразу под «Прятать в играх и полноэкранном режиме»: остров перестаёт двигаться — без волн, покачивания в такт музыке и тяги за курсором, просто стоит на месте. По умолчанию выключен; живой отклик, волны от музыки и живые волны сохраняют свои переключатели и возвращаются, когда статичный режим выключен.
+
 ## 2.1.1 — 2026-11-24
 
 - **Clawd is the default character.** The orange pixel guy (Claude Code) now lives in the pill on a fresh install instead of the plain eyes; the full gallery of characters is still in Settings.

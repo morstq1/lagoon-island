@@ -236,6 +236,7 @@ public partial class MainWindow
         YieldSwitch.IsChecked = _settings.YieldToCursor;
         PlacePerAppSwitch.IsChecked = _settings.PlacePerApp;
         FullscreenSwitch.IsChecked = _settings.HideInFullscreen;
+        StaticSwitch.IsChecked = _settings.StaticIsland;
         AutostartSwitch.IsChecked = Autostart.IsEnabled;
         if (AppPackage.IsPackaged) UninstallButton.Visibility = Visibility.Collapsed;   // Store apps are removed in Windows Settings
         CommandBox.Text = _settings.Command;
@@ -324,6 +325,11 @@ public partial class MainWindow
             if (!_settings.PlacePerApp && _placeOwner != null) { _placeOwner = null; FloatToPlace(); }   // off: back to the usual place
         }
         _settings.HideInFullscreen = FullscreenSwitch.IsChecked == true;
+        if (_settings.StaticIsland != (StaticSwitch.IsChecked == true))
+        {
+            _settings.StaticIsland = StaticSwitch.IsChecked == true;
+            if (_settings.StaticIsland) CalmIsland();   // waves and pull stop at once, island back in its place
+        }
         _settings.GameStats = GameStatsSwitch.IsChecked == true;
         _settings.GameStatsOnlyListed = GameOnlyListedSwitch.IsChecked == true;
         RefreshGameAppsBlock();
