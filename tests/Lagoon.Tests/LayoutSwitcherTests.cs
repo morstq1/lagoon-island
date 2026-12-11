@@ -31,6 +31,28 @@ public class LayoutSwitcherTests
     [InlineData("vjybnjh", "монитор")]
     [InlineData("fcnhjyjvbz", "астрономия")]
     [InlineData("[jkjlbkmybr", "холодильник")]
+    // strong language and slang: the dictionaries do not carry them, and the
+    // typed forms contain layout punctuation ([ , . ;) that used to score 0
+    [InlineData(",kz", "бля")]
+    [InlineData("yf[eq", "нахуй")]
+    [InlineData("gj[eq", "похуй")]
+    [InlineData("[eqyz", "хуйня")]
+    [InlineData("gbpltw", "пиздец")]
+    [InlineData("t,fnm", "ебать")]
+    [InlineData("cerf", "сука")]
+    [InlineData("velfr", "мудак")]
+    [InlineData("pft,bcm", "заебись")]
+    [InlineData("j[etyyj", "охуенно")]
+    // everyday forms missing from the dictionary bases
+    [InlineData("xj", "чо")]
+    [InlineData("dfot", "ваще")]
+    [InlineData("rfgtw", "капец")]
+    [InlineData("nfrbt", "такие")]
+    [InlineData("cnfhfz", "старая")]
+    [InlineData("[jxtim", "хочешь")]
+    // unknown word with layout punctuation inside: the punctuation penalty
+    // alone (no dictionary, no mapped list) now catches it
+    [InlineData("lj[jlbim", "доходишь")]
     public void RussianTypedInEnglishIsFixed(string typed, string candidate) =>
         Assert.True(LayoutSwitcher.ShouldConvert(typed, candidate, typedEnglish: true));
 
@@ -47,6 +69,9 @@ public class LayoutSwitcherTests
     [InlineData("вшсешщтфкн", "dictionary")]
     [InlineData("фыекщтщьн", "astronomy")]
     [InlineData("ше", "it")]             // two letters, known only via the dictionary
+    [InlineData("агсл", "fuck")]         // strong language converts both ways
+    [InlineData("ыер", "shit")]
+    [InlineData("ишеср", "bitch")]
     public void EnglishTypedInRussianIsFixed(string typed, string candidate) =>
         Assert.True(LayoutSwitcher.ShouldConvert(typed, candidate, typedEnglish: false));
 
@@ -76,6 +101,9 @@ public class LayoutSwitcherTests
     [InlineData("lol", "дщд", true)]
     [InlineData("keyboard", "лунищфкв", true)]
     [InlineData("библиотека", ",b,kbjntrf", false)]
+    [InlineData("don't", "вщтэе", true)]   // apostrophe is not a layout mistake
+    [InlineData("o'clock", "щэсдщсл", true)]
+    [InlineData("can't", "сфтэе", true)]
     public void CorrectTextIsLeftAlone(string typed, string candidate, bool typedEnglish) =>
         Assert.False(LayoutSwitcher.ShouldConvert(typed, candidate, typedEnglish));
 

@@ -17,7 +17,7 @@
     <NoWarn Condition="'$(Configuration)' == 'Release'">$(NoWarn);CS0649</NoWarn>
 
 
-    <Version>2.6.4</Version>
+    <Version>2.7.0</Version>
     <Product>Lagoon</Product>
     <AssemblyTitle>Lagoon</AssemblyTitle>
     <Description>Lagoon, a Lagoon-style island for Windows: music, lyrics, weather, timers, screenshots, chat and more at the top of the screen.</Description>
@@ -39,6 +39,7 @@
     <!-- the island sits at the top of the screen all day: give freed memory
          back to Windows eagerly instead of holding it in the GC heap -->
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="9" />
+    <RuntimeHostConfigurationOption Include="System.GC.RetainVM" Value="false" />
   </ItemGroup>
 
   <ItemGroup>

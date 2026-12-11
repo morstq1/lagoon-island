@@ -116,11 +116,12 @@ public partial class MainWindow
 
     // ================================================================ clipboard history
 
-    // A copied picture is kept as PNG bytes, not as a raw bitmap: a full-screen
-    // screenshot is ~15 MB of pixels but usually 1-3 MB as PNG, and the history
-    // holds up to 30 entries. The row thumbnail is decoded small, once; pasting
-    // decodes the full picture back, byte for byte the same image.
-    private sealed record ClipItem(string? Text, byte[]? ImagePng, string[]? Files, DateTime At)
+    // A copied picture is kept as a PNG file in the temp folder, not in RAM:
+    // a full-screen screenshot is 1-3 MB as PNG and the history holds up to 30
+    // entries, so the bytes alone could sit on tens of MB all day. The row
+    // thumbnail is decoded small, once; pasting decodes the full picture
+    // back, byte for byte the same image. Files are deleted with their entry.
+    private sealed record ClipItem(string? Text, string? ImageFile, string[]? Files, DateTime At)
     {
         private BitmapSource? _thumb;
 
@@ -128,14 +129,14 @@ public partial class MainWindow
         {
             get
             {
-                if (ImagePng == null) return null;
+                if (ImageFile == null) return null;
                 if (_thumb == null)
                 {
                     var bmp = new BitmapImage();
                     bmp.BeginInit();
                     bmp.CacheOption = BitmapCacheOption.OnLoad;
                     bmp.DecodePixelHeight = 140;   // rows draw at most 70 tall
-                    bmp.StreamSource = new MemoryStream(ImagePng);
+                    bmp.UriSource = new Uri(ImageFile);
                     bmp.EndInit();
                     bmp.Freeze();
                     _thumb = bmp;
@@ -149,11 +150,33 @@ public partial class MainWindow
             var bmp = new BitmapImage();
             bmp.BeginInit();
             bmp.CacheOption = BitmapCacheOption.OnLoad;
-            bmp.StreamSource = new MemoryStream(ImagePng!);
+            bmp.UriSource = new Uri(ImageFile!);
             bmp.EndInit();
             bmp.Freeze();
             return bmp;
         }
+
+        internal void DeleteFile()
+        {
+            _thumb = null;
+            if (ImageFile == null) return;
+            try { File.Delete(ImageFile); } catch { /* already gone */ }
+        }
+    }
+
+    private static bool _clipDirCleaned;
+
+    private static string ClipImagePath()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "Lagoon", "clips");
+        Directory.CreateDirectory(dir);
+        if (!_clipDirCleaned)
+        {
+            _clipDirCleaned = true;
+            // leftovers from a previous run: its history is gone, so are the files
+            try { foreach (var f in Directory.EnumerateFiles(dir, "*.png")) File.Delete(f); } catch { /* best effort */ }
+        }
+        return Path.Combine(dir, Guid.NewGuid().ToString("N") + ".png");
     }
 
     private readonly List<ClipItem> _clips = [];
@@ -210,16 +233,17 @@ public partial class MainWindow
                     if (img != null)
                     {
                         img.Freeze();
-                        // PNG-encode off the UI thread: a 4K screenshot takes a moment
-                        var png = await Task.Run(() =>
+                        // PNG-encode off the UI thread, straight to a temp file:
+                        // a 4K screenshot takes a moment and its bytes never sit in RAM
+                        var path = ClipImagePath();
+                        await Task.Run(() =>
                         {
                             var enc = new PngBitmapEncoder();
                             enc.Frames.Add(BitmapFrame.Create(img));
-                            using var ms = new MemoryStream();
-                            enc.Save(ms);
-                            return ms.ToArray();
+                            using var fs = File.Create(path);
+                            enc.Save(fs);
                         });
-                        item = new ClipItem(null, png, null, DateTime.Now);
+                        item = new ClipItem(null, path, null, DateTime.Now);
                     }
                 }
                 else if (Clipboard.ContainsFileDropList())
@@ -235,8 +259,8 @@ public partial class MainWindow
 
         if (item.Text != null) _clips.RemoveAll(c => c.Text == item.Text); // copying again moves it up
         _clips.Insert(0, item);
-        if (item.ImagePng != null) RequestMemoryTrimSoon();   // the raw bitmap + PNG encode peak is over
-        if (_clips.Count > 30) _clips.RemoveRange(30, _clips.Count - 30);
+        if (item.ImageFile != null) RequestMemoryTrimSoon();   // the raw bitmap + PNG encode peak is over
+        while (_clips.Count > 30) { _clips[^1].DeleteFile(); _clips.RemoveAt(_clips.Count - 1); }
         if (_mode == Mode.Expanded && TabClip.IsChecked == true && ClipSegHistory.IsChecked == true) RenderClipboard();
     }
 
@@ -255,7 +279,7 @@ public partial class MainWindow
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            FrameworkElement content = c.ImagePng != null
+            FrameworkElement content = c.ImageFile != null
                 ? new Image { Source = c.Thumb, MaxHeight = 70, HorizontalAlignment = HorizontalAlignment.Left, Stretch = Stretch.Uniform }
                 : new TextBlock
                 {
@@ -286,7 +310,7 @@ public partial class MainWindow
         try
         {
             if (c.Text != null) Clipboard.SetText(c.Text);
-            else if (c.ImagePng != null) Clipboard.SetImage(c.FullImage());
+            else if (c.ImageFile != null) Clipboard.SetImage(c.FullImage());
             else if (c.Files != null) FileDropActions.CopyFiles(c.Files);
         }
         catch { ShowToast("", L.T("Буфер обмена занят"), null); return; }
@@ -310,7 +334,7 @@ public partial class MainWindow
     {
         if (ClipSegShelf.IsChecked == true) { _settings.Shelf.Clear(); _settings.Save(); }
         else if (ClipSegText.IsChecked == true) { TextToolsBox.Clear(); QrFrame.Visibility = Visibility.Collapsed; }
-        else _clips.Clear();
+        else { foreach (var c in _clips) c.DeleteFile(); _clips.Clear(); }
         RenderClipSection();
     }
 

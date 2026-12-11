@@ -102,7 +102,7 @@ public static class WallpaperLayout
 public sealed class WallpaperService
 {
     /// <summary>Blurred: the frosted middle of the glass. Clear: barely blurred, what the rim's lens bends.</summary>
-    public sealed record Monitor(Rect BoundsPx, BitmapSource Blurred, BitmapSource Clear, double Scale, byte[] Pixels, int Stride);
+    public sealed record Monitor(Rect BoundsPx, BitmapSource Blurred, BitmapSource Clear, double Scale);
 
     private const double Downscale = 1 / 3.0;
     public double BlurPx { get; set; } = 36;
@@ -332,12 +332,11 @@ public sealed class WallpaperService
             return c;
         }
         var clear = Blur(Math.Max(1, 4 * Downscale));
-        var final = new WriteableBitmap(Blur(blur));
-        int stride = w * 4;
-        var pixels = new byte[stride * h];
-        final.CopyPixels(pixels, stride, 0);
-        final.Freeze();
-        return new Monitor(px, final, clear, Downscale, pixels, stride);
+        var final = Blur(blur);
+        // no retained byte[] copy of the blurred desktop: AverageBehind samples
+        // the bitmap itself on demand (one full copy per monitor, ~1.6 MB at
+        // 2560x1440, sat in RAM all day for a few dozen sampled pixels)
+        return new Monitor(px, final, clear, Downscale);
     }
 
     /// <summary>The average colour of the blurred desktop behind a rectangle in screen pixels (null: unknown).</summary>
@@ -351,12 +350,19 @@ public sealed class WallpaperService
         int x1 = Math.Clamp((int)c.Right, x0 + 1, w), y1 = Math.Clamp((int)c.Bottom, y0 + 1, h);
         long r = 0, g = 0, b = 0, n = 0;
         int step = Math.Max(1, (x1 - x0) / 24);
-        for (int y = y0; y < y1; y += step)
-            for (int x = x0; x < x1; x += step)
-            {
-                int i = y * m.Stride + x * 4;
-                b += m.Pixels[i]; g += m.Pixels[i + 1]; r += m.Pixels[i + 2]; n++;
-            }
+        int cw = x1 - x0, ch = y1 - y0, stride = cw * 4;
+        var buf = System.Buffers.ArrayPool<byte>.Shared.Rent(stride * ch);
+        try
+        {
+            m.Blurred.CopyPixels(new Int32Rect(x0, y0, cw, ch), buf, stride, 0);
+            for (int y = 0; y < ch; y += step)
+                for (int x = 0; x < cw; x += step)
+                {
+                    int i = y * stride + x * 4;
+                    b += buf[i]; g += buf[i + 1]; r += buf[i + 2]; n++;
+                }
+        }
+        finally { System.Buffers.ArrayPool<byte>.Shared.Return(buf); }
         return n == 0 ? null : Color.FromRgb((byte)(r / n), (byte)(g / n), (byte)(b / n));
     }
 

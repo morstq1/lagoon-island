@@ -83,7 +83,7 @@ public partial class MainWindow
     {
         if (_trimming || (_mode != Mode.Compact && !_hidden) || _recording.IsRecording || Island.IsMouseOver) return;
         long now = Environment.TickCount64;
-        if (now - _compactSince < 30_000 || now - _lastMemoryTrim < 60_000) return;
+        if (now - _compactSince < 15_000 || now - _lastMemoryTrim < 30_000) return;
         _trimming = true;
         _lastMemoryTrim = now;
         _ = Task.Run(() =>

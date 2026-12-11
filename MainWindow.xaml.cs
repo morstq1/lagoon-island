@@ -146,7 +146,7 @@ public partial class MainWindow : Window
         Safely("start tab", () => { var t = StartTabButton(); if (t != TabHome) t.IsChecked = true; });
         Safely("buddy", InitBuddyReactions);
         Safely("updates", InitUpdates);
-        Safely("layout switcher", () => { if (_settings.AutoLayoutSwitch && !IsToolRun) LayoutSwitcher.Start(); });
+        Safely("layout switcher", () => { if ((_settings.AutoLayoutSwitch || _settings.T9Enabled) && !IsToolRun) LayoutSwitcher.Start(); });
         Safely("control center", InitControlCenter);
         Safely("zapret", InitZapret);
         Safely("apps", InitApps);

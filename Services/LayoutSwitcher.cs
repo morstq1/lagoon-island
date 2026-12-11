@@ -113,6 +113,47 @@ public static class LayoutSwitcher
         "ltkftn", "pyf.", "pyftn", "levf.", "levftn", "ujdjh.", "ujdjhbn",
         "crf;e", "lfqnt", "gkj[j", "yjdfz", "yjdjt", "lheufz", "lheujt",
         "nfrfz", "nfrjt", "rf;lfz", "vt;le",
+        // strong language, slang and everyday forms the dictionaries do not
+        // carry (typed forms only; checked against the English dictionary —
+        // none of them is an English word, bar one rare homograph)
+        ",kz", ",kznm", ",kzlm", ",kzlcrbq", ",kzlcndj", "yf[eq", "gj[eq", "[eq",
+        "[ez", "[eqyz", "[eqy.", "[eqyb", "[eqkj", "[e`dsq", "[etdj", "[e`dj",
+        "j[etnm", "j[etk", "j[etkf", "j[etkb", "j[etyyj", "j[etyysq", "yf[ez", "lj[ez",
+        "yb[ez", "gbplf", "gbpltw", "gbplfnsq", "gbplfnj", "gbpl`;", "gbpltnm", "gbplbn",
+        "gbplbim", "gbpl.r", "hfcgbplzq", "jgbpltytnm", "t,fnm", "t,fysq", "`,fysq", "t,fyensq",
+        "`,yensq", "t,fyfn", "t,fkj", "t,fk", "t,`n", "t,en", "t,fibnm", "pft,fnm",
+        "pft,fk", "pft,fkf", "pft,bcm", "ljt,fnmcz", "jn]t,bcm", "et,fnm", "et,jr", "e`,jr",
+        "hfp]t,fnm", "c]t,fnmcz", "ghjt,fnm", "dst,fnm", "gjt,fnm", "yft,fnm", "gjl]t,fnm", "t,fnmcz",
+        "t,exbq", "`,kz", "`gnf", "`,yenmcz", "ljk,j`,", "cerf", "cerb", "cere",
+        "cexrf", "cexrb", "cexjyjr", "cexfhf", "velfr", "velfrb", "velbkf", "veltym",
+        "ujdyj", "ujdy.r", "lthmvj", "pfkegf", "vfylf", "gbljh", "gbljhfc", "gtlbr",
+        "ufyljy", "ujyljy", "ik.[f", "ik.[b", "ik.[e", "ik.irf", "[th", "[thyz",
+        "[thy.", "yf[th", "gj[th", "[hty", "[htym", "yf[hty", "abuyz", "abuy.",
+        "yfabu", "gjabu", "ljabuf", "ybabuf", "jabutnm", "jabutk", "jabutyyj", "jabutyysq",
+        "rfgtw", "nhsyltw", "crjnbyf", "ndfhm", "vhfpm", "ehjl", "e,k.ljr", "cdjkjxm",
+        "gflkf", "uyblf", "rjp`k", "rjptk", ";jgf", ";jgs", ";jge", ";jgjq",
+        "pflybwf", "pflybwe", "chfnm", "pfchfytw", "chfysq", "chfyfz", "chfx", "j,jchfnmcz",
+        "gjchfnm", "yfchfnm", "ccfnm", "ccsrey", ",ktdfnm", "lhjxbnm", "lhjxth", "nhf[fnm",
+        "nhf[fnmcz", "lehfr", "lehf", "lehjxrf", "lt,bk", "blbjn", "rhtnby", "negjq",
+        "negfz", "kj[", "xvj", "jncnjq", "kf;f", "aeakj", "idfkm", "lhzym",
+        "ufljcnm", "ufl", "uflbyf", "pfhfpf", "x`hn", "xthn", "xj", "dfot",
+        ",kby", ";tcnm", "ghbrjk", "rkfccyj", "yjhvfkmyj", "zcyj", "cksiyj", ";fkrj",
+        "j,blyj", "cnhfiyj", "dtctkj", "uhecnyj", "crexyj", "bynthtcyj", "kturj", "nhelyj",
+        "lfktrj", ",kbprj", "dscjrj", "ybprj", "ibhjrj", "eprj", "uke,jrj", "nfrbt",
+        "lheubt", "rf;ljt", "rjnjhst", "rjnjhfz", "rjnjhjt", "cnfhfz", "vfktymrfz", "gkj[fz",
+        "[jhjifz", ",jkmifz", "gthdfz", "dnjhfz", "nhtnmz", "gjcktlyzz", "cktle.ofz", "ukfdyfz",
+        "df;yfz", "ye;yfz", "hfpyfz", "ltdxjyrf", "ltdxjyrb", "gfwfy", "gfwfys", "xedfr",
+        "xedfrb", ",hfnfy", ",hfnbirf", "ctcnh`yrf", "lhe;bot", "rjhti", "ghbzntkm", "ltdeirb",
+        "ht,znf", "inerf", "theylf", "xtge[f", "xeim", ",htl", "[jxtim", "ltkftim",
+        "cksibim", "levftim", "k.,bim", ";l`im", "bl`im", "tltim", ";bd`im", "hf,jnftim",
+        "exbimcz", "cnfhftimcz", "gsnftimcz", "cj,bhftimcz", ",jbimcz", "cvt`imcz", "eks,ftimcz", "elbdkztimcz",
+        "crexftim", "dthbim", "gjvybim", "pf,sdftim", "ghtlcnfdkztim", "xedcndetim", "pfvtxftim", "cexmt",
+        "pfkegs", "pfkegtym", "ufyljyf", "ujyljyf", "abuyb", "jabutkf", "uybls", "jdws",
+        "rehbws", "pflybws", "pfchfyws", "chfyst", "hsufk", "lehs", "negst", "negbws",
+        "uflf", "ufls", "uflbys", "hfletimcz", "pkbimcz", "joeoftim", "ukfdyst", "hfpyst",
+        "gfge", "ghbzntkmybws", "gfhyb", "gfhybirb", "gfhybire", "ltdeire", "ltdeirfv", "inerb",
+        "inere", "theyls", "theyle", "xeib", "rhenst", "uhecnyst", "uhecnb", "crexyst",
+        "crerb", "crere", "kturbt", "nhelyst", "ibhbys", "ibhbye",
     };
 
     private static readonly HashSet<string> TypedInRussian = new()
@@ -181,6 +222,7 @@ public static class LayoutSwitcher
         "ьфеср", "ьфклуе", "ьфлу", "ьфн", "ьфниу", "ьфт", "ьфтн", "ьшдл",
         "ьшпре", "ьштгеу", "ьшыышщт", "ьщвукфещк", "ьщгер", "ьщгтефшт", "ьщерук", "ьщктштп",
         "ьщку", "ьщму", "ьщмшу", "ьщтер", "ьщтун", "ьщщт", "ьщые", "ьщьуте",
+        "рфтвощи",
     };
 
     private const string EnVowels = "aeiou";
@@ -405,7 +447,7 @@ public static class LayoutSwitcher
     }
 
     /// <summary>How implausible a word looks in its language. 0 = perfectly normal.</summary>
-    internal static int Penalty(string word, bool english)
+    internal static int Penalty(string word, bool english, bool isTyped = false)
     {
         var vowels = english ? EnVowels : RuVowels;
         var consonants = english ? EnConsonants : RuConsonants;
@@ -436,6 +478,15 @@ public static class LayoutSwitcher
                 if (word[i + 1] == 'й' && RuConsonants.Contains(word[i])) penalty += 3;
             }
         }
+        if (english && isTyped)
+            // Layout punctuation inside a word ("yf[eq", "t,fnm", "ik.[f") is
+            // Russian typed in the English layout: х/б/ю/ж/э/ё/ъ sit on the
+            // [ , . ; ' ` ] keys, and real English words never contain them.
+            // Without this, such words scored 0 and never converted unless
+            // the dictionary knew them. Contractions ("don't") stay safe:
+            // their Russian reading scores far worse than the +4.
+            foreach (char c in word)
+                if (c is '[' or ']' or ';' or ',' or '.' or '\'' or '`') penalty += 4;
         foreach (var pair in english ? EnImpossible : RuImpossible)
             if (word.Contains(pair)) penalty += 4;
         foreach (var pair in english ? EnRare : RuRare)
@@ -468,7 +519,7 @@ public static class LayoutSwitcher
         // Neither side is in a dictionary (slang, names, rare forms):
         // fall back to plausibility, which needs at least three letters.
         if (typed.Length < 3) return false;
-        int typedPenalty = Penalty(typed, typedEnglish);
+        int typedPenalty = Penalty(typed, typedEnglish, isTyped: true);
         int candidatePenalty = Penalty(candidate, !typedEnglish);
         return candidatePenalty <= 3 && typedPenalty - candidatePenalty >= 3;
     }
@@ -480,6 +531,53 @@ public static class LayoutSwitcher
         && ((typedEnglish ? TypedInEnglish : TypedInRussian).Contains(typed)
             || (!IsKnownWord(typed, typedEnglish)
                 && IsKnownWord(candidate, !typedEnglish)));
+
+    // ------------------------------------------------------------------ T9 text fixing
+
+    // Slang and strong language the dictionaries do not carry: T9 must never
+    // "fix" these into polite dictionary words. Same everyday forms the
+    // layout lists above know, on the candidate side.
+    private static readonly HashSet<string> T9Protected = new(
+        ("бля блять блядь блядский блядство нахуй похуй хуй хуя хуйня хуйню хуйни хуйло хуёвый хуево хуёво охуеть охуел охуела охуели охуенно охуенный нахуя дохуя нихуя пизда пиздец пиздатый пиздато пиздёж пиздеть пиздит пиздишь пиздюк распиздяй опизденеть ебать ебаный ёбаный ебанутый ёбнутый ебанат ебало ебал ебёт ебут ебашить заебать заебал заебала заебись доебаться отъебись уебать уебок уёбок разъебать съебаться проебать выебать поебать наебать подъебать ебаться ебучий ёбля ёпта ёбнуться долбоёб сука суки суку сучка сучки сучонок сучара мудак мудаки мудила мудень говно говнюк дерьмо залупа манда пидор пидорас педик гандон гондон шлюха шлюхи шлюху шлюшка хер херня херню нахер похер хрен хрень нахрен фигня фигню нафиг пофиг дофига нифига офигеть офигел офигенно офигенный капец трындец скотина тварь мразь урод ублюдок сволочь падла гнида козёл козел жопа жопы жопу жопой задница задницу срать засранец сраный сраная срач обосраться посрать насрать ссать ссыкун блевать дрочить дрочер трахать трахаться дурак дура дурочка дебил идиот кретин тупой тупая лох чмо отстой лажа фуфло шваль дрянь гадость гад гадина зараза чёрт черт чо ваще блин жесть прикол прикольно круто классно супер отлично замечательно прекрасно здорово нормально понятно ясно видно слышно можно нельзя надо нужно жалко обидно страшно весело грустно скучно интересно важно сложно легко трудно быстро медленно далеко близко высоко низко широко узко глубоко какая какое какие такая такое такие другая другое другие каждая каждое которые которая которое старая маленькая плохая хорошая большая новая первая вторая третья последняя следующая главная важная нужная разная здравствуйте извини прости девчонка девчонки пацан пацаны чувак чуваки братан братишка сестрёнка дружище кореш приятель девушка девушки ребята народ штука ерунда чепуха чушь бред хочешь будешь делаешь знаешь понимаешь видишь слышишь думаешь любишь ждёшь идёшь едешь живёшь работаешь учишься стараешься пытаешься собираешься боишься смеёшься улыбаешься удивляешься скучаешь веришь помнишь забываешь представляешь чувствуешь замечаешь").Split(' '));
+
+    internal static bool IsT9Protected(string word) =>
+        T9Protected.Contains(word) || IsNeverConvert(word);
+
+    /// <summary>
+    /// The one obvious correction for a typo, or null. Deliberately cautious:
+    /// only a transposed pair, a missing letter or an extra letter, and only
+    /// when exactly one dictionary word is that close. Letter replacement is
+    /// not offered — the dictionary holds word bases, so a valid form it
+    /// lacks ("работу", "какая") is one replacement away from a different
+    /// real word ("работа", "какао") and must not be "fixed" into it.
+    /// </summary>
+    internal static string? FindTypoCorrection(string word, bool english)
+    {
+        if (word.Length < 4 || IsT9Protected(word) || IsKnownWord(word, english)) return null;
+        string alphabet = english ? "abcdefghijklmnopqrstuvwxyz" : "абвгдеёжзийклмнопрстуфхцчшщъыьэюя";
+        string? found = null;
+        bool Consider(string variant)
+        {
+            if (variant == word || !IsKnownWord(variant, english)) return false;
+            if (found != null && found != variant) return true;   // ambiguous: give up
+            found = variant;
+            return false;
+        }
+        for (int i = 0; i + 1 < word.Length; i++)   // transposed neighbours: "привте" -> "привет"
+            if (Consider(word[..i] + word[i + 1] + word[i] + word[(i + 2)..])) return null;
+        for (int i = 0; i < word.Length; i++)       // an extra letter: "привеет" -> "привет"
+            if (Consider(word[..i] + word[(i + 1)..])) return null;
+        for (int i = 0; i <= word.Length; i++)      // a missing letter: "компютер" -> "компьютер"
+            foreach (char c in alphabet)
+                if (Consider(word[..i] + c + word[i..])) return null;
+        return found;
+    }
+
+    /// <summary>Apply the typed word's case pattern to its correction (first letter).</summary>
+    internal static string MatchCase(string typed, string correction) =>
+        typed.Length > 0 && char.IsUpper(typed[0]) && correction.Length > 0
+            ? char.ToUpperInvariant(correction[0]) + correction[1..]
+            : correction;
 
     // ------------------------------------------------------------------ keyboard hook
 
@@ -666,6 +764,28 @@ public static class LayoutSwitcher
         return CallNextHookEx(_hook, code, wParam, lParam);
     }
 
+    // T9 sentence state, tracked beside the word buffer
+    private static bool _sentenceStart;      // after . ! ? (or Enter): next letter is capitalised
+    private static bool _lastWasSpace;
+    private static char _lastPunctuation;    // , ; : ! ? right before the caret, '\0' when none
+    private static bool _lastWasWordChar;    // a letter/digit right before the caret
+
+    private static void ResetTypingState()
+    {
+        _word.Clear();
+        _sentenceStart = false;
+        _lastWasSpace = false;
+        _lastPunctuation = '\0';
+        _lastWasWordChar = false;
+    }
+
+    private static void SendText(string text)
+    {
+        var inputs = new List<INPUT>();
+        foreach (var c in text) { inputs.Add(Unicode(c, false)); inputs.Add(Unicode(c, true)); }
+        if (inputs.Count > 0) SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<INPUT>());
+    }
+
     /// <summary>True when the key was swallowed because the word before it is being converted.</summary>
     private static bool HandleKey(int vk, uint scan)
     {
@@ -673,17 +793,19 @@ public static class LayoutSwitcher
         if (vk is VK_SHIFT or 0xA0 or 0xA1) return false;   // modifiers alone change nothing
         if (Down(VK_CONTROL) || Down(VK_MENU) || Down(VK_LWIN) || Down(VK_RWIN))
         {
-            _word.Clear();   // shortcuts are not typing
+            ResetTypingState();   // shortcuts are not typing
             return false;
         }
         if (vk == VK_BACK)
         {
             if (_word.Count > 0) _word.RemoveAt(_word.Count - 1);
+            _lastWasSpace = false;
+            _lastPunctuation = '\0';
             return false;
         }
         if (vk is VK_ESCAPE or 0x21 or 0x22 or 0x23 or 0x24 or 0x25 or 0x26 or 0x27 or 0x28 or 0x2E)
         {
-            _word.Clear();   // navigation: the caret is somewhere else now
+            ResetTypingState();   // navigation: the caret is somewhere else now
             return false;
         }
 
@@ -691,7 +813,7 @@ public static class LayoutSwitcher
         uint thread = GetWindowThreadProcessId(fg, out uint pid);
         if (fg == IntPtr.Zero || pid == (uint)Environment.ProcessId)
         {
-            _word.Clear();   // never inside Lagoon itself
+            ResetTypingState();   // never inside Lagoon itself
             return false;
         }
         var focus = FocusedControl(thread);
@@ -699,73 +821,190 @@ public static class LayoutSwitcher
         // some programs report it intermittently and must not wipe the word being typed)
         if (fg != _wordWindow || (focus != IntPtr.Zero && _wordFocus != IntPtr.Zero && focus != _wordFocus))
         {
-            _word.Clear();
+            ResetTypingState();
             _wordWindow = fg;
         }
         if (focus != IntPtr.Zero) _wordFocus = focus;
 
+        int lang = (int)((long)GetKeyboardLayout(thread) & 0xFFFF) & 0x3FF;
+        bool typedEnglish = lang == 0x09;          // English (any variant)
+        bool pairLayout = typedEnglish || lang == 0x19;
+        var settings = Settings.Current;
+        bool t9 = settings.T9Enabled && pairLayout && !IsPasswordField(focus);
+
         if (LetterKeys.TryGetValue(vk, out var letters))
         {
             bool upper = Down(VK_SHIFT) || (vk is >= 'A' and <= 'Z' && _caps);
+            if (t9 && _word.Count == 0 && pairLayout)
+            {
+                char typedChar = typedEnglish ? letters.En : letters.Ru;
+                bool isLetter = char.IsLetter(typedChar);
+                // "привет,как" -> "привет, как": a space after , ; : ! ?
+                // (not after a dot: domains and decimals keep their shape)
+                if (settings.T9Spaces && _lastPunctuation is ',' or ';' or ':' or '!' or '?' && isLetter)
+                {
+                    bool cap = settings.T9Capitalize && _sentenceStart && !upper;
+                    _word.Add((vk, upper || cap));
+                    _lastPunctuation = '\0';
+                    _lastWasSpace = false;
+                    _sentenceStart = false;
+                    _lastWasWordChar = true;
+                    SendText(" " + (upper || cap ? char.ToUpperInvariant(typedChar) : typedChar));
+                    return true;
+                }
+                // capital letter at the start of a sentence
+                if (settings.T9Capitalize && _sentenceStart && !upper && isLetter)
+                {
+                    _word.Add((vk, true));
+                    _sentenceStart = false;
+                    _lastWasSpace = false;
+                    _lastPunctuation = '\0';
+                    _lastWasWordChar = true;
+                    SendText(char.ToUpperInvariant(typedChar).ToString());
+                    return true;
+                }
+            }
             _word.Add((vk, upper));
             if (_word.Count > 64) _word.Clear();   // not a word any more
+            _lastWasSpace = false;
+            _lastPunctuation = '\0';
+            _sentenceStart = false;
+            _lastWasWordChar = true;
             return false;
         }
 
         // anything else ends the word
         var word = _word.ToArray();
         _word.Clear();
-        if (word.Length < 2) return false;
+        if (!pairLayout) { ResetTypingState(); return false; }
+        if (IsPasswordField(focus)) { ResetTypingState(); return false; }
 
-        int lang = (int)((long)GetKeyboardLayout(thread) & 0xFFFF) & 0x3FF;
-        bool typedEnglish = lang == 0x09;          // English (any variant)
-        if (!typedEnglish && lang != 0x19) return false;   // only the Russian/English pair
-        if (IsPasswordField(focus)) return false;
-
-        // A trailing key that is punctuation in the typed layout but a letter in the other one
-        // ("ghbdtn." / "руддщ,") is probably punctuation, not part of the word — unless the whole
-        // thing is a known word ("[kt," = "хлеб"). Try the trimmed word first when it is known.
-        int take = word.Length;
-        string typed = WordText(word, typedEnglish, take).ToLowerInvariant();
-        string candidate = WordText(word, !typedEnglish, take).ToLowerInvariant();
-        bool known = !IsNeverConvert(typed)
-            && (typedEnglish ? TypedInEnglish : TypedInRussian).Contains(typed);
-        if (!known && take > 2 && IsLayoutPunctuation(word[^1].Vk, typedEnglish))
+        // T9: a second space in a row becomes ". " (like on a phone), or is
+        // simply swallowed so spaces do not pile up
+        if (vk == VK_SPACE && t9 && _lastWasSpace && word.Length == 0)
         {
-            string trimmedTyped = WordText(word, typedEnglish, take - 1).ToLowerInvariant();
-            string trimmedCandidate = WordText(word, !typedEnglish, take - 1).ToLowerInvariant();
-            // the trimmed word is a known mistyping (a common word, or a real
-            // dictionary word in the other layout that is not a word as typed)
-            // and the whole thing is not: the last key was punctuation
-            if (IsKnownMistyping(trimmedTyped, trimmedCandidate, typedEnglish)
-                && !IsKnownMistyping(typed, candidate, typedEnglish))
+            if (settings.T9DoubleSpacePeriod && _lastWasWordChar)
             {
-                take--;
-                typed = trimmedTyped;
-                candidate = trimmedCandidate;
-                known = true;
+                // text ends with "word ": turn it into "word. "
+                var inputs = new List<INPUT> { Key(VK_BACK, false), Key(VK_BACK, true) };
+                foreach (var c in ". ") { inputs.Add(Unicode(c, false)); inputs.Add(Unicode(c, true)); }
+                SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<INPUT>());
+                _sentenceStart = true;
+                _lastWasWordChar = false;
+                return true;
+            }
+            if (settings.T9Spaces) return true;   // swallow the extra space
+        }
+
+        char boundary = vk is VK_SPACE or VK_RETURN or VK_TAB ? '\0' : BoundaryChar(vk, scan, thread);
+
+        bool converted = false;
+        if (word.Length >= 2 && settings.AutoLayoutSwitch)
+        {
+            // A trailing key that is punctuation in the typed layout but a letter in the other one
+            // ("ghbdtn." / "руддщ,") is probably punctuation, not part of the word — unless the whole
+            // thing is a known word ("[kt," = "хлеб"). Try the trimmed word first when it is known.
+            int take = word.Length;
+            string typed = WordText(word, typedEnglish, take).ToLowerInvariant();
+            string candidate = WordText(word, !typedEnglish, take).ToLowerInvariant();
+            bool known = !IsNeverConvert(typed)
+                && (typedEnglish ? TypedInEnglish : TypedInRussian).Contains(typed);
+            if (!known && take > 2 && IsLayoutPunctuation(word[^1].Vk, typedEnglish))
+            {
+                string trimmedTyped = WordText(word, typedEnglish, take - 1).ToLowerInvariant();
+                string trimmedCandidate = WordText(word, !typedEnglish, take - 1).ToLowerInvariant();
+                if (IsKnownMistyping(trimmedTyped, trimmedCandidate, typedEnglish)
+                    && !IsKnownMistyping(typed, candidate, typedEnglish))
+                {
+                    take--;
+                    typed = trimmedTyped;
+                    candidate = trimmedCandidate;
+                    known = true;
+                }
+            }
+            if (known || ShouldConvert(typed, candidate, typedEnglish))
+            {
+                // convert: swallow the boundary key, delete the word, switch layout, retype it correctly
+                string fixedWord = WordText(word, !typedEnglish, take);
+                string tail = take < word.Length ? WordText(word, typedEnglish, word.Length)[take..] : "";
+                SwitchLayout(fg, toRussian: typedEnglish);
+                RetypeWord(word.Length, fixedWord + tail, vk, boundary);
+                converted = true;
             }
         }
-        if (!known && !ShouldConvert(typed, candidate, typedEnglish)) return false;
 
-        // convert: swallow the boundary key, delete the word, switch layout, retype it correctly
-        string fixedWord = WordText(word, !typedEnglish, take);
-        string tail = take < word.Length ? WordText(word, typedEnglish, word.Length)[take..] : "";
-        SwitchLayout(fg, toRussian: typedEnglish);
-        var inputs = new List<INPUT>();
-        for (int i = 0; i < word.Length; i++) { inputs.Add(Key(VK_BACK, false)); inputs.Add(Key(VK_BACK, true)); }
-        foreach (var c in fixedWord + tail) { inputs.Add(Unicode(c, false)); inputs.Add(Unicode(c, true)); }
-        if (vk is VK_SPACE or VK_RETURN or VK_TAB)
+        // T9 typo fixing, only when the layout switcher left the word alone
+        if (!converted && t9 && settings.T9FixTypos && word.Length >= 4)
         {
-            inputs.Add(Key(vk, false)); inputs.Add(Key(vk, true));
+            string typedWord = WordText(word, typedEnglish, word.Length);
+            string? correction = FindTypoCorrection(typedWord.ToLowerInvariant(), typedEnglish);
+            if (correction != null)
+            {
+                RetypeWord(word.Length, MatchCase(typedWord, correction), vk, boundary);
+                converted = true;
+            }
+        }
+
+        // T9: a full stop at the end of a sentence when Enter is pressed
+        if (!converted && t9 && settings.T9Period && vk == VK_RETURN && _lastWasWordChar)
+        {
+            var inputs = new List<INPUT>();
+            foreach (var c in ".") { inputs.Add(Unicode(c, false)); inputs.Add(Unicode(c, true)); }
+            inputs.Add(Key(VK_RETURN, false)); inputs.Add(Key(VK_RETURN, true));
+            SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<INPUT>());
+            converted = true;
+        }
+
+        // sentence state for the next word
+        if (vk == VK_SPACE)
+        {
+            _lastWasSpace = true;
+            _lastPunctuation = '\0';
+        }
+        else if (vk == VK_RETURN)
+        {
+            _sentenceStart = true;
+            _lastWasSpace = false;
+            _lastPunctuation = '\0';
+            _lastWasWordChar = false;
+        }
+        else if (boundary is '.' or '!' or '?')
+        {
+            _sentenceStart = true;
+            _lastPunctuation = boundary;
+            _lastWasSpace = false;
+            _lastWasWordChar = false;
+        }
+        else if (boundary is ',' or ';' or ':')
+        {
+            _lastPunctuation = boundary;
+            _lastWasSpace = false;
+            _lastWasWordChar = false;
         }
         else
         {
-            var boundary = BoundaryChar(vk, scan, thread);
-            if (boundary != '\0') { inputs.Add(Unicode(boundary, false)); inputs.Add(Unicode(boundary, true)); }
+            _lastWasSpace = false;
+            _lastPunctuation = '\0';
+            if (vk is >= '0' and <= '9') _lastWasWordChar = true;
+        }
+        return converted;
+    }
+
+    /// <summary>Delete the typed word, type its replacement, then the boundary key.</summary>
+    private static void RetypeWord(int typedLength, string replacement, int boundaryVk, char boundary)
+    {
+        var inputs = new List<INPUT>();
+        for (int i = 0; i < typedLength; i++) { inputs.Add(Key(VK_BACK, false)); inputs.Add(Key(VK_BACK, true)); }
+        foreach (var c in replacement) { inputs.Add(Unicode(c, false)); inputs.Add(Unicode(c, true)); }
+        if (boundaryVk is VK_SPACE or VK_RETURN or VK_TAB)
+        {
+            inputs.Add(Key(boundaryVk, false)); inputs.Add(Key(boundaryVk, true));
+        }
+        else if (boundary != '\0')
+        {
+            inputs.Add(Unicode(boundary, false)); inputs.Add(Unicode(boundary, true));
         }
         SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<INPUT>());
-        return true;
     }
 
     private static string WordText((int Vk, bool Upper)[] word, bool english, int take)

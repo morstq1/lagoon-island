@@ -1397,5 +1397,14 @@
   "Развернуть": "Desplegar",
   "Свернуть карточку": "Contraer",
   "Главная страница острова": "Página principal de la isla",
-  "Вкладка, которая открывается при запуске и при открытии острова. По умолчанию — Главная.": "La pestaña que se abre al iniciar y al desplegar la isla. Inicio por defecto."
+  "Вкладка, которая открывается при запуске и при открытии острова. По умолчанию — Главная.": "La pestaña que se abre al iniciar y al desplegar la isla. Inicio por defecto.",
+  "включён": "activado",
+  "выключен": "desactivado",
+  "Т9 исправляет текст сам, как на телефоне: опечатки, заглавные буквы, точки и пробелы. Работает в других программах, остров не трогает пароли. По умолчанию выключен.": "T9 corrige tu texto solo, como en el teléfono: errores, mayúsculas, puntos y espacios. Funciona en otros programas y nunca toca las contraseñas. Desactivado por defecto.",
+  "Т9 включён": "T9 activado",
+  "Исправлять опечатки в словах": "Corregir errores en las palabras",
+  "Заглавная буква в начале предложения": "Mayúscula al principio de la frase",
+  "Точка в конце предложения": "Punto al final de la frase",
+  "Пробелы после знаков препинания": "Espacios después de la puntuación",
+  "Двойной пробел — точка": "Doble espacio hace un punto"
 }

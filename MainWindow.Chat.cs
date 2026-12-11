@@ -27,14 +27,14 @@ public partial class MainWindow
     private readonly System.Windows.Threading.DispatcherTimer _chatIdleTimer = new() { Interval = TimeSpan.FromMinutes(1) };
 
     /// <summary>
-    /// The embedded browser takes several hundred MB. After 10 minutes away from the chat it is closed
+    /// The embedded browser takes several hundred MB. After 5 minutes away from the chat it is closed
     /// (the login stays: cookies are on disk) and opens again the next time you look at the chat.
     /// </summary>
     private void ReleaseIdleChat()
     {
         if (_chat == null || _chatStarting) return;
         if (_mode == Mode.Expanded && TabChat.IsChecked == true) { _chatSeenAt = DateTime.Now; return; }
-        if (DateTime.Now - _chatSeenAt < TimeSpan.FromMinutes(10)) return;
+        if (DateTime.Now - _chatSeenAt < TimeSpan.FromMinutes(5)) return;
         var chat = _chat;
         _chat = null;
         try
@@ -45,6 +45,7 @@ public partial class MainWindow
         catch (Exception ex) { Services.Log.Write("chat: dispose: " + ex.GetType().Name + ": " + ex.Message); }
         ChatPlaceholder.Visibility = Visibility.Visible;
         _chatIdleTimer.Stop();
+        RequestMemoryTrimSoon();   // the browser peak is over: hand its pages back once folded
     }
 
     public sealed record ChatProvider(string Id, string Name, string Hint, string Url);

@@ -1394,6 +1394,28 @@
                       <TextBox x:Name="LayoutExceptionBox" Style="{StaticResource SoftBox}" Height="30" KeyDown="LayoutExceptionBox_KeyDown"
                                ToolTip="Например: пк"/>
                     </DockPanel>
+                    <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
+                      <StackPanel>
+                        <DockPanel>
+                          <Button x:Name="T9Toggle" DockPanel.Dock="Right" Style="{StaticResource ToolChip}"
+                                  Content="Развернуть ▾" Padding="10,3,10,3" Margin="10,0,0,0"
+                                  VerticalAlignment="Center" Click="T9Toggle_Click"/>
+                          <TextBlock x:Name="T9Status" DockPanel.Dock="Right" Style="{StaticResource Muted}"
+                                     TextTrimming="CharacterEllipsis" MaxWidth="200" VerticalAlignment="Center" Text="выключен"/>
+                          <TextBlock Style="{StaticResource Caption}" Text="Т9" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <StackPanel x:Name="T9Body" Visibility="Collapsed">
+                          <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,8"
+                                     Text="Т9 исправляет текст сам, как на телефоне: опечатки, заглавные буквы, точки и пробелы. Работает в других программах, остров не трогает пароли. По умолчанию выключен."/>
+                          <CheckBox x:Name="T9Switch" Style="{StaticResource Switch}" Click="T9_Click" Content="Т9 включён"/>
+                          <CheckBox x:Name="T9TyposSwitch" Style="{StaticResource Switch}" Click="T9_Click" Content="Исправлять опечатки в словах"/>
+                          <CheckBox x:Name="T9CapitalizeSwitch" Style="{StaticResource Switch}" Click="T9_Click" Content="Заглавная буква в начале предложения"/>
+                          <CheckBox x:Name="T9PeriodSwitch" Style="{StaticResource Switch}" Click="T9_Click" Content="Точка в конце предложения"/>
+                          <CheckBox x:Name="T9SpacesSwitch" Style="{StaticResource Switch}" Click="T9_Click" Content="Пробелы после знаков препинания"/>
+                          <CheckBox x:Name="T9DoubleSpaceSwitch" Style="{StaticResource Switch}" Click="T9_Click" Content="Двойной пробел — точка"/>
+                        </StackPanel>
+                      </StackPanel>
+                    </Border>
                     <CheckBox x:Name="LevelsSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Показывать громкость и яркость рядом с островом"/>
                     <CheckBox x:Name="ProgressSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Копирование, распаковка и другие долгие задачи — на острове"/>
                     <CheckBox x:Name="MonitorSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Переходить на монитор, где сейчас курсор"/>

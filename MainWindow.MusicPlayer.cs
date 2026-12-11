@@ -347,6 +347,7 @@ public partial class MainWindow
             if (web != null) { MusicWebHost.Children.Remove(web); web.Dispose(); }
         }
         catch (Exception ex) { Log.Write("music: dispose: " + ex.GetType().Name + ": " + ex.Message); }
+        if (web != null) RequestMemoryTrimSoon();   // browser peak over: hand pages back once folded
         if (!_shutDown) ShowMusicPart();
     }
 

@@ -144,6 +144,15 @@ public sealed class Settings
     /// lower case, on top of the built-in exceptions. Empty in old settings files.
     /// </summary>
     public List<string> LayoutNeverConvertWords { get; set; } = [];
+    /// <summary>T9 text fixing (typos, capital letters, punctuation spacing). Off by default.</summary>
+    public bool T9Enabled { get; set; }
+    public bool T9FixTypos { get; set; } = true;
+    public bool T9Capitalize { get; set; } = true;
+    public bool T9Period { get; set; } = true;
+    public bool T9Spaces { get; set; } = true;
+    public bool T9DoubleSpacePeriod { get; set; } = true;
+    /// <summary>The T9 card in Settings starts folded, like the Zapret card.</summary>
+    public bool T9Expanded { get; set; }
     /// <summary>The island stays where it is: no dragging, no swipe-away.</summary>
     public bool LockPosition { get; set; }
     /// <summary>Size of the island, 80…130 %.</summary>

@@ -1397,5 +1397,14 @@
   "Развернуть": "Expand",
   "Свернуть карточку": "Collapse",
   "Главная страница острова": "The island's main page",
-  "Вкладка, которая открывается при запуске и при открытии острова. По умолчанию — Главная.": "The tab that opens at launch and when you unfold the island. Home by default."
+  "Вкладка, которая открывается при запуске и при открытии острова. По умолчанию — Главная.": "The tab that opens at launch and when you unfold the island. Home by default.",
+  "включён": "on",
+  "выключен": "off",
+  "Т9 исправляет текст сам, как на телефоне: опечатки, заглавные буквы, точки и пробелы. Работает в других программах, остров не трогает пароли. По умолчанию выключен.": "T9 fixes your text by itself, like on a phone: typos, capital letters, full stops and spaces. It works in other programs and never touches passwords. Off by default.",
+  "Т9 включён": "T9 is on",
+  "Исправлять опечатки в словах": "Fix typos in words",
+  "Заглавная буква в начале предложения": "Capital letter at the start of a sentence",
+  "Точка в конце предложения": "Full stop at the end of a sentence",
+  "Пробелы после знаков препинания": "Spaces after punctuation",
+  "Двойной пробел — точка": "Double space makes a full stop"
 }
