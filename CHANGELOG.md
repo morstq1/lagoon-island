@@ -2,6 +2,13 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.1.5 — 2026-12-11
+
+- **Automatic layout switching (like Punto Switcher).** A word typed in the wrong layout fixes itself when the word ends: "ghbdtn" becomes «привет» and the layout switches to Russian, "руддщ" becomes "hello" and the layout switches to English. Works in other programs; Lagoon itself and password fields are never touched, and correct text is left alone (a built-in list of common words plus a plausibility check). On by default; toggle in Settings → Behavior → "Automatic layout switching".
+- **Settings → Behavior now explains the games switch**: turning "Hide in games and full-screen mode" off keeps the island over games instead of hiding it.
+- **Автопереключение раскладки (как Punto Switcher).** Слово, набранное не в той раскладке, исправляется само, когда слово заканчивается: ghbdtn станет «привет», а раскладка переключится на русскую; «руддщ» станет hello с переключением на английскую. Работает в других программах; сам остров и поля паролей не трогаются, правильный текст не меняется (встроенный список частых слов плюс проверка правдоподобия). Включено по умолчанию; переключатель — Настройки → Поведение → «Автопереключение раскладки».
+- **В Настройки → Поведение добавлено пояснение к кнопке про игры**: если выключить «Прятать в играх и полноэкранном режиме», остров не убирается в играх и остаётся поверх.
+
 ## 2.1.4 — 2026-12-11
 
 - **Portable copy updates itself.** Until now only the installed copy could update in place; a portable copy just opened the release page and the island had to be closed by hand to swap the files. Now the portable copy downloads the new zip (verified against GitHub's SHA-256), unpacks it, exits, and the unpacked helper swaps the files and starts the new version. One click on "Update" — nothing to close, nothing to unpack by hand.

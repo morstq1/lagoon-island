@@ -145,6 +145,7 @@ public partial class MainWindow : Window
         Safely("settings page", InitSettingsPage);
         Safely("buddy", InitBuddyReactions);
         Safely("updates", InitUpdates);
+        Safely("layout switcher", () => { if (_settings.AutoLayoutSwitch && !IsToolRun) LayoutSwitcher.Start(); });
         Safely("control center", InitControlCenter);
         Safely("apps", InitApps);
         Safely("photo", ApplyPhoto);

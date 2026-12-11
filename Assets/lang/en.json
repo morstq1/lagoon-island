@@ -1185,5 +1185,8 @@
   "Тем в галерее: {0}. Свою можно собрать в редакторе тем.": "Themes in the gallery: {0}. You can build your own in the theme editor.",
   "Текстом: его можно отправить другу, если нужна помощь": "As text: you can send it to a friend if you need help",
   "Отправьте его другу": "Send it to a friend",
-  "Повторить": "Retry"
+  "Повторить": "Retry",
+  "Автопереключение раскладки": "Automatic layout switching",
+  "Слово, набранное не в той раскладке, исправляется само: ghbdtn станет «привет», а раскладка переключится на русскую. Работает в других программах, остров не трогает пароли.": "A word typed in the wrong layout fixes itself: ghbdtn becomes «привет» and the layout switches to Russian. Works in other programs; passwords are never touched.",
+  "Выключите, чтобы остров не убирался в играх и оставался поверх полноэкранных приложений.": "Turn this off to keep the island over games and full-screen apps instead of hiding it."
 }

@@ -135,6 +135,8 @@ public sealed class Settings
     /// </remarks>
     public bool? CaptureHidden { get; set; }
     public bool ShowKeyboardLayout { get; set; } = true;
+    /// <summary>Punto-style: a word typed in the wrong layout ("ghbdtn") is fixed and the layout switched.</summary>
+    public bool AutoLayoutSwitch { get; set; } = true;
     /// <summary>The island stays where it is: no dragging, no swipe-away.</summary>
     public bool LockPosition { get; set; }
     /// <summary>Size of the island, 80…130 %.</summary>

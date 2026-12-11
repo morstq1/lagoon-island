@@ -184,6 +184,7 @@ public partial class MainWindow
         FillHideAppPicker();
         CapsSwitch.IsChecked = _settings.ShowCapsLock;
         LayoutSwitch.IsChecked = _settings.ShowKeyboardLayout;
+        AutoLayoutSwitch.IsChecked = _settings.AutoLayoutSwitch;
         LevelsSwitch.IsChecked = _settings.ShowLevels;
         ProgressSwitch.IsChecked = _settings.ShowProgress;
         MonitorSwitch.IsChecked = _settings.FollowMonitor;
@@ -338,6 +339,11 @@ public partial class MainWindow
         _settings.SmartIsland = SmartSwitch.IsChecked == true;
         _settings.ShowCapsLock = CapsSwitch.IsChecked == true;
         _settings.ShowKeyboardLayout = LayoutSwitch.IsChecked == true;
+        if (_settings.AutoLayoutSwitch != (AutoLayoutSwitch.IsChecked == true))
+        {
+            _settings.AutoLayoutSwitch = AutoLayoutSwitch.IsChecked == true;
+            if (_settings.AutoLayoutSwitch) LayoutSwitcher.Start(); else LayoutSwitcher.Stop();
+        }
         _settings.ShowLevels = LevelsSwitch.IsChecked == true;
         _settings.ShowProgress = ProgressSwitch.IsChecked == true;
         _settings.FollowMonitor = MonitorSwitch.IsChecked == true;
