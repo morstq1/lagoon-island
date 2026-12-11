@@ -1323,6 +1323,7 @@
   "Отвязать": "Unpair",
   "Откройте бота по ссылке или отсканируйте QR телефоном и нажмите Start — привязка произойдёт сама. Код действует 10 минут.": "Open the bot via the link or scan the QR with your phone and press Start — pairing happens by itself. The code is valid for 10 minutes.",
   "Открыть бота": "Open the bot",
+  "Копировать код": "Copy the code",
   "ФАЙЛЫ НА ТЕЛЕФОН · LAGOON FILES": "FILES TO THE PHONE · LAGOON FILES",
   "Адрес сервера": "Server address",
   "Если адрес сменился, пока остров был выключен, бот пришлёт новый адрес в чат (или покажет по команде /status) — вставьте его сюда.": "If the address changed while the island was off, the bot will send the new address to your chat (or show it with /status) — paste it here.",

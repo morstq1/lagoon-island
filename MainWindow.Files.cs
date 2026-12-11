@@ -302,6 +302,7 @@ public partial class MainWindow
         {
             FilesLfPairQr.Source = TextTools.QrCode(pair.BotUrl);
             FilesLfPairCode.Text = L.F("Код привязки: {0}", pair.Code);
+            FilesLfCopyCode.Content = L.T("Копировать код");
         }
         RefreshFilesSettings();
     }
@@ -398,6 +399,18 @@ public partial class MainWindow
                 { UseShellExecute = true });
         }
         catch (Exception ex) { ShowToast("", L.T("Не получилось"), ex.Message); }
+    }
+
+    private async void LfCopyCode_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lfPairing is not { } pair) return;
+        try { Clipboard.SetText(pair.Code); }
+        catch (Exception ex) { ShowToast("", L.T("Не получилось"), ex.Message); return; }
+        FilesLfCopyCode.Content = L.T("Скопировано");
+        await Task.Delay(TimeSpan.FromSeconds(1.5));
+        // the code may have been replaced or pairing finished meanwhile
+        if (_lfPairing?.Code == pair.Code)
+            FilesLfCopyCode.Content = L.T("Копировать код");
     }
 
     private async void LfUnlink_Click(object sender, RoutedEventArgs e)

@@ -2,6 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.3.1 — 2026-12-11
+
+- **Copy the pairing code in one click.** Next to the Lagoon Files pairing code on the Files tab there is now a "Copy the code" button — it puts the code on the clipboard and briefly turns into "Copied".
+- **Код привязки копируется в один клик.** Рядом с кодом привязки Lagoon Files во вкладке «Файлы» появилась кнопка «Копировать код» — кладёт код в буфер обмена и на секунду превращается в «Скопировано».
+
 ## 2.3.0 — 2026-12-11
 
 - **Files through the shared @LagoonFiles_bot — no bot of your own needed.** Telegram file transfer no longer asks you to create a personal bot and paste its token. There is now one shared bot, @LagoonFiles_bot, with a small relay server: link this computer to your own chat once with a short code (or the t.me link), and files sent from the island arrive to you personally, while files you send to the bot land on this computer (Downloads\Lagoon, with a notification). Other people's files never reach you and yours never reach them. Limits are Telegram's: up to 50 MB from PC to phone, up to 20 MB from phone to PC. The Wi-Fi QR-code way works as before.
