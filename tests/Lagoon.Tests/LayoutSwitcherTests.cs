@@ -170,6 +170,133 @@ public class LayoutSwitcherTests
         Assert.True(LayoutSwitcher.BuiltInNeverConvertCount > 50,
             $"only {LayoutSwitcher.BuiltInNeverConvertCount} built-in exceptions");
 
+    // everyday inflected forms added 2026-12-12: the dictionary bases do not
+    // carry them, the typed forms are not English words
+    [Theory]
+    [InlineData("yfgbie", "напишу")]
+    [InlineData("gjpdjyb", "позвони")]
+    [InlineData(";le", "жду")]
+    [InlineData("gjqle", "пойду")]
+    [InlineData("ghbt[fk", "приехал")]
+    [InlineData("vj;tim", "можешь")]
+    [InlineData("gjyzk", "понял")]
+    [InlineData("db;e", "вижу")]
+    [InlineData("k.,k.", "люблю")]
+    [InlineData("cltkf.", "сделаю")]
+    [InlineData("hf,jnf.", "работаю")]
+    [InlineData("cgk.", "сплю")]
+    [InlineData("crfpfk", "сказал")]
+    [InlineData("gjvjukf", "помогла")]
+    [InlineData("regbk", "купил")]
+    [InlineData("jnghfdbk", "отправил")]
+    [InlineData("pf,sk", "забыл")]
+    [InlineData("yflt.cm", "надеюсь")]
+    [InlineData(",j.cm", "боюсь")]
+    [InlineData("execm", "учусь")]
+    [InlineData("ye;ty", "нужен")]
+    [InlineData("ljvf", "дома")]
+    [InlineData("rf;lst", "каждые")]
+    [InlineData("vfibys", "машины")]
+    [InlineData("ntktajys", "телефоны")]
+    [InlineData("gjplhfdktybz", "поздравления")]
+    [InlineData("rhby;", "кринж")]
+    [InlineData("dfq,", "вайб")]
+    [InlineData("gjujlb", "погоди")]
+    [InlineData("ukzym", "глянь")]
+    public void NewEverydayRussianFormsConvert(string typed, string candidate) =>
+        Assert.True(LayoutSwitcher.ShouldConvert(typed, candidate, typedEnglish: true));
+
+    // contractions and slang typed in the Russian layout
+    [Theory]
+    [InlineData("вщте", "dont")]
+    [InlineData("шыте", "isnt")]
+    [InlineData("сщгдвте", "couldnt")]
+    [InlineData("нщгку", "youre")]
+    [InlineData("ерунку", "theyre")]
+    [InlineData("шму", "ive")]
+    [InlineData("нщгдд", "youll")]
+    [InlineData("фште", "aint")]
+    [InlineData("црфесрф", "whatcha")]
+    [InlineData("зкщддн", "prolly")]
+    [InlineData("дьфщ", "lmao")]
+    [InlineData("здя", "plz")]
+    [InlineData("тщщиы", "noobs")]
+    [InlineData("ппцз", "ggwp")]
+    public void NewEnglishContractionsConvert(string typed, string candidate) =>
+        Assert.True(LayoutSwitcher.ShouldConvert(typed, candidate, typedEnglish: false));
+
+    // code, acronyms, names and laughter must not be "fixed" by accident
+    [Theory]
+    [InlineData("win11", "цшт11", true)]
+    [InlineData("mp3", "ьз3", true)]
+    [InlineData("aaa", "ффф", true)]
+    [InlineData("ххх", "xxx", false)]
+    [InlineData("спб", "cg,", false)]
+    [InlineData("мск", "vcr", false)]
+    [InlineData("рф", "ha", false)]
+    [InlineData("сша", "cif", false)]
+    [InlineData("ук", "er", false)]
+    [InlineData("json", "ощыщт", true)]
+    [InlineData("html", "реьд", true)]
+    [InlineData("https", "реезы", true)]
+    [InlineData("api", "фзш", true)]
+    public void CodeAndAbbreviationsStay(string typed, string candidate, bool typedEnglish) =>
+        Assert.False(LayoutSwitcher.ShouldConvert(typed, candidate, typedEnglish));
+
+    [Theory]
+    [InlineData("camelCase", "сфьудСфыу", true)]
+    [InlineData("iPhone", "шЗрщту", true)]
+    [InlineData("YouTube", "НщгЕгиу", true)]
+    [InlineData("McDonald", "ЬсВщтфдв", true)]
+    [InlineData("NASA", "ТФЫФ", true)]       // acronym: plausibility alone never converts caps
+    [InlineData("JSON", "ОЩЫЩТ", true)]
+    public void MixedCaseAndAcronymsStay(string typed, string candidate, bool typedEnglish) =>
+        Assert.False(LayoutSwitcher.ShouldConvertTyped(typed, candidate, typedEnglish));
+
+    [Theory]
+    [InlineData("GHBDTN", "привет", true)]   // caps, but the other reading is a real word
+    [InlineData("Ghbdtn", "привет", true)]   // capitalised at a sentence start
+    [InlineData("РУДДЩ", "hello", false)]
+    public void CapsWordsWithKnownReadingConvert(string typed, string candidate, bool typedEnglish) =>
+        Assert.True(LayoutSwitcher.ShouldConvertTyped(typed, candidate, typedEnglish));
+
+    [Theory]
+    [InlineData('@', true)] [InlineData('/', true)] [InlineData('\\', true)]
+    [InlineData('_', true)] [InlineData('=', true)] [InlineData('#', true)]
+    [InlineData('1', true)] [InlineData('9', true)]
+    [InlineData('.', false)] [InlineData(',', false)] [InlineData('!', false)]
+    [InlineData('?', false)] [InlineData(':', false)] [InlineData(';', false)]
+    [InlineData('\0', false)]
+    public void CodeBoundariesAreRecognised(char boundary, bool expected) =>
+        Assert.Equal(expected, LayoutSwitcher.IsCodeBoundary(boundary));
+
+    // CapsLock logic: Shift cancels CapsLock on letters, CapsLock never
+    // affects layout-punctuation keys, and case is preserved per letter
+    [Theory]
+    [InlineData('A', false, false, false)]
+    [InlineData('A', true, false, true)]
+    [InlineData('A', false, true, true)]
+    [InlineData('A', true, true, false)]    // Shift+CapsLock types lower case
+    [InlineData(0xDB, false, true, false)]  // [ is х: CapsLock does not raise it
+    [InlineData(0xDB, true, false, true)]
+    [InlineData(0xBC, false, true, false)]  // , is б
+    [InlineData(0xBA, true, true, true)]    // ; is ж, Shift raises it
+    public void UpperKeyLogic(int vk, bool shift, bool caps, bool expected) =>
+        Assert.Equal(expected, LayoutSwitcher.IsUpperKey(vk, shift, caps));
+
+    [Fact]
+    public void ConvertedWordKeepsTypedCasePerLetter()
+    {
+        // "GhBdtn" typed with a mix of Shift/CapsLock states retypes as
+        // "ПрИвет" — exactly the case of each key, nothing added
+        var word = new (int, bool)[] { ('G', true), ('H', false), ('B', true), ('D', false), ('T', false), ('N', false) };
+        Assert.Equal("ПрИвет", LayoutSwitcher.WordText(word, english: false, take: 6));
+        var caps = new (int, bool)[] { ('G', true), ('H', true), ('B', true), ('D', true), ('T', true), ('N', true) };
+        Assert.Equal("ПРИВЕТ", LayoutSwitcher.WordText(caps, english: false, take: 6));
+        var lower = new (int, bool)[] { ('G', false), ('H', false), ('B', false), ('D', false), ('T', false), ('N', false) };
+        Assert.Equal("привет", LayoutSwitcher.WordText(lower, english: false, take: 6));
+    }
+
     [Fact]
     public void BuiltInDictionaryIsLoaded() =>
         // ~146k Russian + ~86k English words in the embedded resource

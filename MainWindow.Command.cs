@@ -170,6 +170,7 @@ public partial class MainWindow
         (["буфер", "clipboard", "полка", "история"], L.T("Буфер обмена"), "", () => OpenTab(TabClip)),
         (["файлы", "телефон", "files", "phone", "qr"], L.T("Файлы на телефон: Wi-Fi и Telegram"), "\uE8B7", () => OpenTab(TabFiles)),
         (["заметки", "заметка", "notes"], L.T("Заметки"), "", () => OpenTab(TabNotes)),
+        (["пароли", "пароль", "passwords", "password", "vault"], L.T("Менеджер паролей"), "", () => OpenTab(TabPasswords)),
         (["календарь", "calendar", "напоминания"], L.T("Календарь"), "", () => OpenTab(TabCalendar)),
         (["система", "system", "cpu", "gpu"], L.T("Система"), "", () => OpenTab(TabSystem)),
         (["блокировка", "заблокировать", "lock"], L.T("Заблокировать компьютер"), "", () => Native.LockWorkStation()),

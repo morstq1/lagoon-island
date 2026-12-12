@@ -154,6 +154,87 @@ public static class LayoutSwitcher
         "gfge", "ghbzntkmybws", "gfhyb", "gfhybirb", "gfhybire", "ltdeire", "ltdeirfv", "inerb",
         "inere", "theyls", "theyle", "xeib", "rhenst", "uhecnyst", "uhecnb", "crexyst",
         "crerb", "crere", "kturbt", "nhelyst", "ibhbys", "ibhbye",
+        // everyday inflected forms the dictionary bases do not carry (629 more, 2026-12-12;
+        // every typed form checked against the English dictionary — none is an English word)
+        "ghbdtncnde.", "plhfdcndeq", "edblbvcz", "cjpdjybvcz", "cgbitvcz", "yfgbie", "yfgbitim", "yfgbitn",
+        "yfgbitv", "yfgbitnt", "yfgbien", "yfgbcfk", "yfgbcfkf", "yfgbcfkb", "gbie", "gbitim",
+        "gbitn", "gbitv", "gbitnt", "gbien", "pdjy.", "pdjybim", "pdjybn", "pdjybv",
+        "pdjybnt", "pdjyzn", "gjpdjyb", "gjpdjy.", "gjpdjybim", "gjpdjybn", "gjpdjybv", "gjpdjybnt",
+        "gjpdjyzn", "gjpdjybk", "gjpdjybkf", "gjpdjybkb", ";le", ";l`n", ";l`v", ";l`nt",
+        ";len", "gjlj;lbnt", "gjlj;le", "gjlj;l`im", "gjlj;l`n", "gjqle", "gjql`im", "gjql`n",
+        "gjql`nt", "gjqlen", "ghbtle", "ghbtltim", "ghbtltn", "ghbtltv", "ghbtltnt", "ghbtlen",
+        "ghbt[fk", "ghbt[fkf", "ghbt[fkb", "etle", "etltim", "etltn", "et[fk", "et[fkf",
+        "et[fkb", "tle", "tltn", "tltv", "tltnt", "tlen", "gjt[fk", "gjt[fkf",
+        "gjt[fkb", "[jntk", "[jntkf", "[jntkb", "vjue", "vj;tim", "vj;tv", "vj;tnt",
+        "cvjukf", "cvjukb", "pyftv", "pyftnt", "pyf.n", "pyfk", "pyfkf", "pyfkb",
+        "epyf.", "epyftim", "epyftn", "epyfk", "epyfkf", "epyfkb", "levftv", "levftnt",
+        "levf.n", "levfk", "levfkf", "levfkb", "gjlevf.", "gjlevftim", "gjlevftn", "gjybvf.",
+        "gjybvftn", "gjybvftv", "gjybvftnt", "gjybvf.n", "gjyzk", "gjyzkf", "gjyzkb", "db;e",
+        "dblbn", "dblbv", "dblbnt", "dblzn", "dbltk", "dbltkf", "dbltkb", "edb;e",
+        "edblbim", "edblbn", "edblbv", "edblbnt", "edblzn", "cksie", "cksibn", "cksibv",
+        "cksibnt", "cksifn", "cksifk", "cksifkf", "cksifkb", "ecksie", "ecksibim", "ecksibn",
+        "k.,k.", "k.,bn", "k.,bv", "k.,bnt", "k.,zn", "k.,bk", "k.,bkf", "k.,bkb",
+        "ltkftv", "ltkftnt", "ltkf.n", "cltkfk", "cltkfkf", "cltkfkb", "cltkf.", "cltkftim",
+        "cltkftn", "cltkftv", "cltkftnt", "cltkf.n", "hf,jnf.", "hf,jnftn", "hf,jnftv", "hf,jnftnt",
+        "hf,jnf.n", "hf,jnfk", "hf,jnfkf", "hf,jnfkb", "buhf.", "buhftim", "buhftn", "buhftv",
+        "buhftnt", "buhf.n", "buhfk", "buhfkf", "buhfkb", "gjbuhf.", "gjbuhftim", "gjbuhftn",
+        "cb;e", "cblbim", "cblbn", "cblbv", "cblbnt", "cblzn", "cbltk", "cbltkf",
+        "cbltkb", "cnj.", "cnjbim", "cnjbn", "cnjbv", "cnjbnt", "cnjzn", "cnjzk",
+        "cnjzkf", "cnjzkb", "kt;e", "kt;bim", "kt;bn", "kt;bv", "kt;bnt", "kt;fn",
+        "kt;fk", "kt;fkf", "kt;fkb", "cgk.", "cgbim", "cgbn", "cgbv", "cgbnt",
+        "cgzn", "cgfk", "cgfkf", "cgfkb", "gjcgk.", "gjcgbim", "gjcgbn", "tkb",
+        "gm.", "gm`im", "gm`n", "gm`v", "gm`nt", "gm.n", "gbk", "gbkb",
+        "ujdjhbim", "ujdjhbv", "ujdjhbnt", "ujdjhzn", "ujdjhbk", "ujdjhbkf", "ujdjhbkb", "crf;tim",
+        "crf;tn", "crf;tv", "crf;tnt", "crf;en", "crfpfk", "crfpfkf", "crfpfkb", "cghjie",
+        "cghjcbim", "cghjcbn", "cghjcbv", "cghjcbnt", "cghjczn", "cghjcbk", "cghjcbkf", "cghjcbkb",
+        "cghfibdf.", "cghfibdftim", "cghfibdftn", "jndtnbim", "jndtnbn", "jndtnbv", "jndtnbnt", "jndtnzn",
+        "jndtnbk", "jndtnbkf", "jndtnbkb", "jndtxf.", "jndtxftim", "jndtxftn", "gjvjue", "gjvj;tim",
+        "gjvj;tn", "gjvj;tv", "gjvj;tnt", "gjvjuen", "gjvjukf", "gjvjukb", "gjvjuf.", "gjvjuftim",
+        "gjvjuftn", "regk.", "regbim", "regbn", "regbv", "regbnt", "regzn", "regbk",
+        "regbkf", "regbkb", "gjregf.", "gjregftim", "gjregftn", "ghjlfv", "ghjlfim", "ghjlfcn",
+        "ghjlflbv", "ghjlflbnt", "ghjlflen", "ghjlfk", "ghjlfkf", "ghjlfkb", "jnghfdk.", "jnghfdbim",
+        "jnghfdbn", "jnghfdbv", "jnghfdbnt", "jnghfdzn", "jnghfdbk", "jnghfdbkf", "jnghfdbkb", "jnghfdkz.",
+        "jnghfdkztim", "jnghfdkztn", "gjkexf.", "gjkexftim", "gjkexftn", "gjkexftv", "gjkexftnt", "gjkexf.n",
+        "gjkexbk", "gjkexbkf", "gjkexbkb", "gjkexe", "gjkexbim", "gjkexbn", "pf,sdf.", "pf,sdftn",
+        "pf,sdftv", "pf,sdftnt", "pf,sdf.n", "pf,sk", "pf,skf", "pf,skb", "pf,ele", "pf,eltim",
+        "pf,eltn", "gjvy.", "gjvybn", "gjvybv", "gjvybnt", "gjvyzn", "gjvybk", "gjvybkf",
+        "gjvybkb", "dth.", "dthbn", "dthbv", "dthbnt", "dthzn", "dthbk", "dthbkf",
+        "dthbkb", "gjdth.", "gjdthbim", "gjdthbn", "yflt.cm", "yflttimcz", "yflttncz", "yflttvcz",
+        "yflttntcm", "yflt.ncz", "yfltzkcz", "yfltzkfcm", "yfltzkbcm", ",j.cm", ",jbncz", ",jbvcz",
+        ",jbntcm", ",jzncz", ",jzkcz", ",jzkfcm", ",jzkbcm", "cvt.cm", "cvt`ncz", "cvt`vcz",
+        "cvt`ntcm", "cvt.ncz", "cvtzkcz", "cvtzkfcm", "cvtzkbcm", "eks,f.cm", "eks,ftncz", "eks,ftvcz",
+        "eks,ftntcm", "eks,f.ncz", "cnfhf.cm", "cnfhftncz", "cnfhftvcz", "cnfhftntcm", "cnfhf.ncz", "cnfhfkcz",
+        "cnfhfkfcm", "cnfhfkbcm", "gjcnfhf.cm", "gjcnfhftimcz", "gjcnfhftncz", "gsnf.cm", "gsnftncz", "gsnftvcz",
+        "gsnftntcm", "gsnf.ncz", "gsnfkcz", "gsnfkfcm", "gsnfkbcm", "cj,bhf.cm", "cj,bhftncz", "cj,bhftvcz",
+        "cj,bhftntcm", "cj,bhf.ncz", "cj,hfkcz", "cj,hfkfcm", "cj,hfkbcm", "cj,thecm", "cj,th`imcz", "cj,th`ncz",
+        "execm", "exbncz", "exbvcz", "exbntcm", "exfncz", "exbkcz", "exbkfcm", "exbkbcm",
+        "yfexecm", "yfexbimcz", "yfexbncz", "ujnjds", "ujnjdf", "ujnjdj", "ye;ty", "ye;yf",
+        "ye;ys", "yflj,yj", "ljvf", "cbkmyj", "ckf,j", "ytvfkj", "rf;lst", "k.,fz",
+        "k.,jt", "k.,st", "vyj.", "[jhjitt", "[jhjibt", "gkj[jt", "gkj[bt", ",jkmijt",
+        ",jkmibt", "vfktymrjt", "vfktymrbt", "yjdst", "cnfhjt", "cnfhst", "vjkjlfz", "vjkjljt",
+        "vjkjlst", "gthdjt", "gthdst", "dnjhjt", "dnjhst", "nhtnmt", "nhtnmb", "gjcktlytt",
+        "gjcktlybt", "cktle.ott", "cktle.obt", "gjlheub", "ve;xbys", ";tyobys", "vfvs", "gfgs",
+        "rdfhnbhs", "rjvyfns", "re[yb", "dfyyst", "nefktns", "cgfkmyb", "rjhbljhs", "ujhjlf",
+        "ekbws", "ljhjub", "vfibys", "fdnj,ecs", "gjtplf", "cfvjk`ns", "vfufpbys", "irjks",
+        "eybdthcbntns", "hf,jns", "jabcs", "ntktajys", "rjvgm.nths", "yjen,erb", "gkfyitns", "yfeiybrb",
+        "rkfdbfnehs", "vsirb", "vjybnjhs", "'rhfys", "he,kb", "ljkkfhs", "wtys", "crblrb",
+        "pfrfps", "ljcnfdrb", "lyz", "lyb", "ytltkb", "vtczws", "ujlf", "xfcf",
+        "xfcs", "vbyens", "ctreyls", "enhf", "dtxthf", "yjxb", "gjujls", "lj;lz",
+        "cytuf", "cjkywf", "yt,f", "j,kfrf", "nexb", "uhjps", "tls", "[kt,f",
+        "cshf", "vzcf", "hs,s", "cegf", "cfkfns", "gbwws", ",ehuth", ",ehuths",
+        "xfz", "xfb", "cjrb", "djls", "gbdf", "bpdbybnt", "ghjcnbnt", "cdblfybz",
+        "gjplhfdktybz", "hj;ltybz", "lfdfqnt", "ytf", "tcntcndtyyj", ",tpeckjdyj", "dthjznyj", "rf;tncz",
+        "nbgf", "j,otv", "ghjxbv", "ujdjhz", "xtcnyj", "ghbrjks", ";tcnb", "rhby;",
+        "rhby;f", "dfq,", "dfq,f", "[fqg", "[fqgf", "vtv", "vtvs", "hjak",
+        "hjakf", "kjk", "rtr", ",hfnfys", ",hfnbirb", "ctcnh`yrb", "ht,zn", "yfhjlf",
+        "xtge[b", ",htlf", "rfqaf", "rfqajdj", "rhenfz", "cegthcrbq", "jnkbxyfz", "yjhvfkmyfz",
+        "yjhvfkmyst", "gjyznyfz", "zcyfz", "j[etyyfz", "t,fyenfz", "ljk,j`,s", "velbks", "ujdy.rb",
+        "lthmvf", "`krb", ",kbys", ",kbyxbrb", "x`", "ybx`", "ybx`ct", "ofcnz",
+        "fufcm", "euecm", "ytfcm", "cgc", "g;", "gkbp", "cjhhb", "uje",
+        "yjhv", "yjhvjc", "rcn", "rhx", "v,", "[p", ";bpf", ";bps",
+        "bv,f", "bv,s", "jhe", "f[f[", "f[f[f", "[f[f", "[f[f[f", "gjyznytymrj",
+        "jnkbxytymrj", ",scnhtt", ",scnhtq", "crjhtq", "crjhtt", "gjujlb", "gjujlbnt", "cnjq",
+        "cnjqnt", "ckeifqnt", "cvjnhbnt", "ukzym", "ukzymnt",
     };
 
     private static readonly HashSet<string> TypedInRussian = new()
@@ -223,6 +304,13 @@ public static class LayoutSwitcher
         "ьшпре", "ьштгеу", "ьшыышщт", "ьщвукфещк", "ьщгер", "ьщгтефшт", "ьщерук", "ьщктштп",
         "ьщку", "ьщму", "ьщмшу", "ьщтер", "ьщтун", "ьщщт", "ьщые", "ьщьуте",
         "рфтвощи",
+        // contractions and slang the dictionary does not carry (35 more, 2026-12-12;
+        // every typed form checked against the Russian dictionary — none is a Russian word)
+        "вудшмукшуы", "куьуьиукы", "дьфщ", "здя", "ыкн", "тщщиы", "ппцз", "пдра",
+        "вщте", "шыте", "фкуте", "вшвте", "сщгдвте", "цщгдвте", "ырщгдвте", "рфмуте",
+        "рфыте", "рфвте", "нщгку", "ерунку", "шму", "цуму", "ерунму", "нщгдд",
+        "ерундд", "нщгв", "рув", "ерунв", "фште", "црфесрф", "зкщддн", "зкщидн",
+        "вуащ", "гтащкегтфеудн", "шь",
     };
 
     private const string EnVowels = "aeiou";
@@ -265,6 +353,8 @@ public static class LayoutSwitcher
         // Russian: platforms, tech and gaming abbreviations
         "пк", "тг", "вк", "дс", "тт", "ии", "впн", "днс", "пдф", "фпс",
         "юсб", "ссд", "озу", "цп", "хп", "мп", "лвл", "кд",
+        "спб", "мск", "екб", "нск", "рф", "сша", "оон", "ук", "гр", "др",
+        "тк", "тд", "тп", "см", "рис", "табл", "стр", "гл", "ст",
         // Russian: chat slang and shortenings
         "гг", "ггвп", "лол", "кек", "имхо", "рофл", "лмао", "кринж", "вайб",
         "хайп", "мем", "нуб", "афк", "омг", "изи", "спс", "пж", "хз", "мб",
@@ -273,6 +363,10 @@ public static class LayoutSwitcher
         // English: platforms, tech and gaming abbreviations
         "pc", "tg", "vk", "ai", "vpn", "dns", "pdf", "fps", "usb", "ssd",
         "cpu", "gpu", "ram", "ip", "qr", "dm", "vc",
+        "uk", "us", "eu", "un", "tv", "os", "ui", "ux", "am", "pm", "id",
+        "sql", "api", "url", "html", "css", "json", "xml", "sdk", "ios",
+        "mac", "win", "exe", "dll", "zip", "jpg", "png", "gif",
+        "http", "https", "www", "com", "net", "org",
         // English: chat slang and shortenings
         "gg", "ggwp", "glhf", "lol", "kek", "imho", "rofl", "lmao", "cringe",
         "meme", "vibe", "hype", "noob", "bro", "pls", "plz", "thx", "sry",
@@ -501,6 +595,10 @@ public static class LayoutSwitcher
     internal static bool ShouldConvert(string typed, string candidate, bool typedEnglish)
     {
         if (typed.Length < 2) return false;
+        // Code, versions and laughter are not layout mistakes: a digit inside
+        // ("win11", "mp3") or one letter repeated ("aaa", "ххх") stays as typed.
+        if (typed.Any(char.IsDigit)) return false;
+        if (typed.Length >= 3 && typed.All(c => c == typed[0])) return false;
         // Exceptions win over everything, including the common-word lists: a
         // word the user put on their own list ("ds" for Discord) is theirs,
         // even though "ds" usually means "вы" typed in the wrong layout.
@@ -531,6 +629,47 @@ public static class LayoutSwitcher
         && ((typedEnglish ? TypedInEnglish : TypedInRussian).Contains(typed)
             || (!IsKnownWord(typed, typedEnglish)
                 && IsKnownWord(candidate, !typedEnglish)));
+
+    /// <summary>Is this key producing an upper-case letter? CapsLock only
+    /// affects letter keys, and Shift cancels it there (Shift+CapsLock types
+    /// lower case) — the old "shift OR caps" recorded such letters as upper
+    /// and the conversion retyped the word in caps the user never typed.
+    /// Layout-punctuation keys ([ ] ; ' , . `) ignore CapsLock entirely.</summary>
+    internal static bool IsUpperKey(int vk, bool shift, bool caps) =>
+        vk is >= 'A' and <= 'Z' ? shift ^ caps : shift;
+
+    /// <summary>camelCase, iPhone, McDonald, YouTube: an upper-case letter
+    /// after the first, without the whole word being upper case, is a name or
+    /// code — never a layout mistake.</summary>
+    internal static bool HasMixedCase(string typed)
+    {
+        bool anyUpper = typed.Any(char.IsUpper);
+        bool anyLower = typed.Any(char.IsLower);
+        return anyUpper && anyLower && typed.Skip(1).Any(char.IsUpper);
+    }
+
+    /// <summary>ALL-CAPS words are acronyms until proven otherwise: they only
+    /// convert when the other reading is a known word ("GHBDTN" = ПРИВЕТ),
+    /// never on plausibility alone ("NASA", "JSON" stay).</summary>
+    internal static bool IsAllCaps(string typed) =>
+        typed.Any(char.IsLetter) && !typed.Any(char.IsLower);
+
+    /// <summary>A boundary that means code/URL/email, not a sentence:
+    /// "user@gmail", "a/b", "x=1", "abc123". The word before it — and the one
+    /// right after it — is left alone.</summary>
+    internal static bool IsCodeBoundary(char boundary) =>
+        boundary != '\0' && (char.IsDigit(boundary)
+            || "@\\/_#=$%~^&*+<>|".Contains(boundary));
+
+    /// <summary>ShouldConvert with the case the user actually typed.</summary>
+    internal static bool ShouldConvertTyped(string typedOriginal, string candidate, bool typedEnglish)
+    {
+        if (HasMixedCase(typedOriginal)) return false;
+        string typed = typedOriginal.ToLowerInvariant();
+        if (IsAllCaps(typedOriginal))
+            return IsKnownMistyping(typed, candidate, typedEnglish);
+        return ShouldConvert(typed, candidate, typedEnglish);
+    }
 
     // ------------------------------------------------------------------ T9 text fixing
 
@@ -583,6 +722,7 @@ public static class LayoutSwitcher
 
     private const int WH_KEYBOARD_LL = 13;
     private const int WM_KEYDOWN = 0x0100, WM_SYSKEYDOWN = 0x0104;
+    private const int WM_KEYUP = 0x0101, WM_SYSKEYUP = 0x0105;
     private const uint LLKHF_INJECTED = 0x10;
     private const int VK_BACK = 0x08, VK_TAB = 0x09, VK_RETURN = 0x0D, VK_ESCAPE = 0x1B;
     private const int VK_SPACE = 0x20, VK_SHIFT = 0x10, VK_CONTROL = 0x11, VK_MENU = 0x12;
@@ -685,6 +825,7 @@ public static class LayoutSwitcher
     private static readonly List<(int Vk, bool Upper)> _word = new();
     private static IntPtr _wordWindow, _wordFocus;
     private static bool _caps;   // tracked from the hook itself: GetKeyState is per-thread-queue
+    private static bool _capsKeyDown;   // autorepeat guard: holding CapsLock must toggle once, not per repeat
 
     public static bool Running => _thread != null;
 
@@ -746,10 +887,16 @@ public static class LayoutSwitcher
 
     private static IntPtr HookCallback(int code, IntPtr wParam, IntPtr lParam)
     {
-        if (code < 0 || (wParam != WM_KEYDOWN && wParam != WM_SYSKEYDOWN))
-            return CallNextHookEx(_hook, code, wParam, lParam);
+        if (code < 0) return CallNextHookEx(_hook, code, wParam, lParam);
         var key = Marshal.PtrToStructure<KbdLlHookStruct>(lParam);
         if ((key.Flags & LLKHF_INJECTED) != 0)   // our own retyping: never react to it
+            return CallNextHookEx(_hook, code, wParam, lParam);
+        if (wParam == WM_KEYUP || wParam == WM_SYSKEYUP)
+        {
+            if (key.VkCode == VK_CAPITAL) _capsKeyDown = false;
+            return CallNextHookEx(_hook, code, wParam, lParam);
+        }
+        if (wParam != WM_KEYDOWN && wParam != WM_SYSKEYDOWN)
             return CallNextHookEx(_hook, code, wParam, lParam);
         try
         {
@@ -769,6 +916,7 @@ public static class LayoutSwitcher
     private static bool _lastWasSpace;
     private static char _lastPunctuation;    // , ; : ! ? right before the caret, '\0' when none
     private static bool _lastWasWordChar;    // a letter/digit right before the caret
+    private static bool _afterCodeBoundary;  // word starts right after @ / _ = digit…: code, not text
 
     private static void ResetTypingState()
     {
@@ -777,6 +925,7 @@ public static class LayoutSwitcher
         _lastWasSpace = false;
         _lastPunctuation = '\0';
         _lastWasWordChar = false;
+        _afterCodeBoundary = false;
     }
 
     private static void SendText(string text)
@@ -789,7 +938,16 @@ public static class LayoutSwitcher
     /// <summary>True when the key was swallowed because the word before it is being converted.</summary>
     private static bool HandleKey(int vk, uint scan)
     {
-        if (vk == VK_CAPITAL) { _caps = !_caps; return false; }
+        if (vk == VK_CAPITAL)
+        {
+            // one toggle per physical press: autorepeat keydowns while the key
+            // is held used to flip _caps back and forth, desyncing it from the
+            // real CapsLock — after that every converted word came out in caps
+            // (or lower case) the user never typed, as if the island had
+            // switched CapsLock itself. The island never sends VK_CAPITAL.
+            if (!_capsKeyDown) { _caps = !_caps; _capsKeyDown = true; }
+            return false;
+        }
         if (vk is VK_SHIFT or 0xA0 or 0xA1) return false;   // modifiers alone change nothing
         if (Down(VK_CONTROL) || Down(VK_MENU) || Down(VK_LWIN) || Down(VK_RWIN))
         {
@@ -834,7 +992,7 @@ public static class LayoutSwitcher
 
         if (LetterKeys.TryGetValue(vk, out var letters))
         {
-            bool upper = Down(VK_SHIFT) || (vk is >= 'A' and <= 'Z' && _caps);
+            bool upper = IsUpperKey(vk, Down(VK_SHIFT), _caps);
             if (t9 && _word.Count == 0 && pairLayout)
             {
                 char typedChar = typedEnglish ? letters.En : letters.Ru;
@@ -899,7 +1057,8 @@ public static class LayoutSwitcher
         char boundary = vk is VK_SPACE or VK_RETURN or VK_TAB ? '\0' : BoundaryChar(vk, scan, thread);
 
         bool converted = false;
-        if (word.Length >= 2 && settings.AutoLayoutSwitch)
+        bool codeContext = _afterCodeBoundary || IsCodeBoundary(boundary);
+        if (word.Length >= 2 && settings.AutoLayoutSwitch && !codeContext)
         {
             // A trailing key that is punctuation in the typed layout but a letter in the other one
             // ("ghbdtn." / "руддщ,") is probably punctuation, not part of the word — unless the whole
@@ -922,7 +1081,9 @@ public static class LayoutSwitcher
                     known = true;
                 }
             }
-            if (known || ShouldConvert(typed, candidate, typedEnglish))
+            string typedOriginal = WordText(word, typedEnglish, take);
+            if ((known && !HasMixedCase(typedOriginal))
+                || ShouldConvertTyped(typedOriginal, candidate, typedEnglish))
             {
                 // convert: swallow the boundary key, delete the word, switch layout, retype it correctly
                 string fixedWord = WordText(word, !typedEnglish, take);
@@ -934,10 +1095,11 @@ public static class LayoutSwitcher
         }
 
         // T9 typo fixing, only when the layout switcher left the word alone
-        if (!converted && t9 && settings.T9FixTypos && word.Length >= 4)
+        if (!converted && t9 && settings.T9FixTypos && word.Length >= 4 && !codeContext)
         {
             string typedWord = WordText(word, typedEnglish, word.Length);
-            string? correction = FindTypoCorrection(typedWord.ToLowerInvariant(), typedEnglish);
+            string? correction = HasMixedCase(typedWord) ? null
+                : FindTypoCorrection(typedWord.ToLowerInvariant(), typedEnglish);
             if (correction != null)
             {
                 RetypeWord(word.Length, MatchCase(typedWord, correction), vk, boundary);
@@ -987,6 +1149,7 @@ public static class LayoutSwitcher
             _lastPunctuation = '\0';
             if (vk is >= '0' and <= '9') _lastWasWordChar = true;
         }
+        _afterCodeBoundary = IsCodeBoundary(boundary);
         return converted;
     }
 
@@ -1007,7 +1170,7 @@ public static class LayoutSwitcher
         SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<INPUT>());
     }
 
-    private static string WordText((int Vk, bool Upper)[] word, bool english, int take)
+    internal static string WordText((int Vk, bool Upper)[] word, bool english, int take)
     {
         var sb = new StringBuilder(take);
         for (int i = 0; i < take; i++)

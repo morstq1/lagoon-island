@@ -469,6 +469,9 @@ public sealed class Settings
     /// <summary>The paired account as the relay calls it ("@username" or a name), for the status line.</summary>
     public string LagoonFilesPairedName { get; set; } = "";
 
+    /// <summary>Password vault auto-lock after this many idle minutes (0 = never). Only the timeout is a setting — never any password.</summary>
+    public int VaultAutoLockMinutes { get; set; } = 5;
+
     private string _lagoonFilesSecret = "", _lagoonFilesSecretSealed = "";
 
     /// <summary>The relay secret itself: kept in memory only, never written as text (see <see cref="LagoonFilesSecretSealed"/>).</summary>

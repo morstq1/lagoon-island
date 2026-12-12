@@ -6,7 +6,7 @@ using Lagoon.Services;
 namespace Lagoon;
 
 /// <summary>
-/// Automatic updates: a quiet check shortly after start and every 6 hours. A newer release shows a
+/// Automatic updates: a quiet check shortly after start and every 30 minutes. A newer release shows a
 /// notification on the island; one click downloads the verified installer and updates in place.
 /// </summary>
 public partial class MainWindow
@@ -18,7 +18,7 @@ public partial class MainWindow
     /// <summary>The island can update itself: installed copy via the setup, portable via the zip swap.</summary>
     private bool CanUpdateInPlace => _update != null &&
         (Updater.CanSelfUpdate ? _update.SetupUrl != null : !Updater.IsDevBuild && _update.ZipUrl != null);
-    private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(6) };
+    private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromMinutes(30) };
 
     internal static bool IsToolRun => Environment.GetCommandLineArgs()
         .Any(a => a is "--snapshot" or "--promo" or "--tiktok" or "--tiktok-screen" or "--review" or "--brand" or "--live-demo" or "--cover");

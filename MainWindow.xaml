@@ -279,6 +279,7 @@
             <RadioButton x:Name="TabClip" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Буфер" Tag="&#xE77F;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabFiles" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Файлы" Tag="&#xE8B7;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabNotes" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Заметки" Tag="&#xE70B;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabPasswords" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Пароли" Tag="&#xE72E;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabCalendar" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Календарь" Tag="&#xE787;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabSystem" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Система" Tag="&#xE7FC;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabWidgets" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Виджеты" Tag="&#xE8A9;" Checked="Tab_Checked"/>
@@ -887,6 +888,12 @@
               <ScrollViewer MaxHeight="340" VerticalScrollBarVisibility="Hidden">
                 <StackPanel x:Name="NotesList"/>
               </ScrollViewer>
+            </StackPanel>
+
+            <!-- ======== PASSWORDS ======== -->
+            <StackPanel x:Name="PasswordsPage" Width="580" Visibility="Collapsed">
+              <!-- the whole page is rendered by MainWindow.Passwords.cs: create / unlock / entries -->
+              <StackPanel x:Name="PasswordsRoot"/>
             </StackPanel>
 
             <!-- ======== CALENDAR ======== -->

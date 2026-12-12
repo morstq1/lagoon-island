@@ -2,6 +2,15 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.9.0 — 2026-12-12
+
+- **Password manager.** A new "Passwords" tab: all your logins in one place with search, one-click copy and a strong-password generator. The vault lives only on your computer, encrypted with AES-256-GCM; the key comes from your master password (PBKDF2, 600,000 iterations) and is never stored or sent anywhere — without the master password nobody can open the vault, not even us. Copied passwords clear themselves from the clipboard after 30 seconds, the vault auto-locks when idle, and export/import is encrypted-only.
+- **Layout switching: bigger dictionary, no accidental switches, no phantom Caps.** About 660 more everyday word forms both ways. Code, URLs, emails, camelCase, abbreviations and words with digits are never touched now. And the root cause of "the island turns Caps on by itself" is fixed: it lost track of the real CapsLock state when the key was held and misread Shift+CapsLock, so converted words came out in caps you never typed. Letter case is now preserved exactly as typed.
+- **Updates are checked every 30 minutes** instead of every 6 hours, so a new version is offered soon after it comes out.
+- **Менеджер паролей.** Новая вкладка «Пароли»: все логины в одном месте с поиском, копированием в один клик и генератором надёжных паролей. Хранилище лежит только на вашем компьютере и зашифровано AES-256-GCM; ключ делается из мастер-пароля (PBKDF2, 600 000 итераций), нигде не хранится и никуда не отправляется — без мастер-пароля хранилище не открыть никому, даже нам. Скопированный пароль сам очищается из буфера через 30 секунд, хранилище блокируется по простою, экспорт и импорт — только зашифрованные.
+- **Автораскладка: словарь больше, случайных переключений и фантомного капса нет.** Ещё около 660 повседневных форм слов в обе стороны. Код, URL, email, camelCase, аббревиатуры и слова с цифрами теперь не трогаются. И починен корень «остров сам включает капс»: он терял счёт реальному CapsLock при удержании клавиши и неправильно считал Shift+CapsLock, поэтому сконвертированные слова выходили капсом, которого вы не набирали. Регистр букв теперь сохраняется ровно как набран.
+- **Обновления проверяются каждые 30 минут** вместо раза в 6 часов — новая версия предлагается вскоре после выхода.
+
 ## 2.8.0 — 2026-12-12
 
 - **Translate selected text — Ctrl+Alt+L.** Select text in any program, press the hotkey (changeable in Settings › Behavior › Hotkeys), and the translation appears in the island with a Copy button. Russian↔English direction is detected by itself, your clipboard is restored untouched. Also on Home and in Alt+Space: "перевести" or "перевести hello world".
