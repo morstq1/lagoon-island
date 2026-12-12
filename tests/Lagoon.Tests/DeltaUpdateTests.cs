@@ -42,6 +42,19 @@ public class DeltaUpdateTests : IDisposable
         return ms.ToArray();
     }
 
+    /// <summary>Deterministic incompressible text, so compressed sizes behave like real binaries.</summary>
+    private static string Noisy(int length)
+    {
+        var chars = new char[length];
+        uint state = 0x9E3779B9;
+        for (int i = 0; i < length; i++)
+        {
+            state ^= state << 13; state ^= state >> 17; state ^= state << 5;
+            chars[i] = (char)('!' + state % 90);
+        }
+        return new string(chars);
+    }
+
     private static DeltaUpdate.RangeFetch FetchFrom(byte[] zip, List<(long Offset, long Length)>? log = null) =>
         (offset, length, _) =>
         {
@@ -59,10 +72,10 @@ public class DeltaUpdateTests : IDisposable
     [Fact]
     public async Task CentralDirectoryParsesAndOnlyChangedFilesDownload()
     {
-        var runtime = new string('r', 200_000);          // the unchanged bulk of the zip
+        var runtime = Noisy(200_000);                    // the unchanged bulk of the zip (incompressible, like a real runtime)
         var zip = MakeZip(
             ("Lagoon/Lagoon.exe", "exe v2"),
-            ("Lagoon/Lagoon.dll", "dll v2 " + new string('d', 50_000)),
+            ("Lagoon/Lagoon.dll", "dll v2 " + Noisy(5_000)),
             ("Lagoon/runtime.dll", runtime));
         var target = Dir("target");
         File.WriteAllText(Path.Combine(target, "Lagoon.exe"), "exe v1");
@@ -91,11 +104,13 @@ public class DeltaUpdateTests : IDisposable
     [Fact]
     public async Task ManifestSkipsHashingAndNamesRemovedFiles()
     {
-        var zip = MakeZip(("Lagoon/Lagoon.exe", "exe"), ("Lagoon/new.dll", "new"));
+        var runtime = Noisy(50_000);
+        var zip = MakeZip(("Lagoon/Lagoon.exe", "exe"), ("Lagoon/new.dll", "new"), ("Lagoon/runtime.dll", runtime));
         var target = Dir("target");
         File.WriteAllText(Path.Combine(target, "Lagoon.exe"), "exe");
         File.WriteAllText(Path.Combine(target, "old.dll"), "from the previous version");
         File.WriteAllText(Path.Combine(target, "mine.txt"), "the user's own file");
+        File.WriteAllText(Path.Combine(target, "runtime.dll"), runtime);
         DeltaUpdate.WriteManifest(target, new[]
         {
             new DeltaUpdate.ZipEntryInfo("Lagoon/Lagoon.exe",
@@ -159,7 +174,10 @@ public class DeltaUpdateTests : IDisposable
     [Fact]
     public async Task CancellationStopsTheDownloadAndCleansStaging()
     {
-        var zip = MakeZip(("Lagoon/Lagoon.exe", "exe"), ("Lagoon/Lagoon.dll", new string('d', 50_000)));
+        var runtime = Noisy(50_000);
+        var zip = MakeZip(("Lagoon/Lagoon.exe", "exe"), ("Lagoon/Lagoon.dll", Noisy(5_000)), ("Lagoon/runtime.dll", runtime));
+        var cancelTarget = Dir("target");
+        File.WriteAllText(Path.Combine(cancelTarget, "runtime.dll"), runtime);
         using var cts = new CancellationTokenSource();
         int calls = 0;
         DeltaUpdate.RangeFetch cancelling = (offset, length, token) =>
@@ -169,7 +187,7 @@ public class DeltaUpdateTests : IDisposable
             return Task.FromResult(zip.AsSpan((int)offset, (int)length).ToArray());
         };
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            DeltaUpdate.DownloadAsync(cancelling, zip.Length, Dir("target"), null, cts.Token));
+            DeltaUpdate.DownloadAsync(cancelling, zip.Length, cancelTarget, null, cts.Token));
     }
 
     [Fact]
