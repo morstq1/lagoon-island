@@ -27,6 +27,7 @@ public partial class MainWindow
         new("command", 5, "Командная строка клавишами", "Alt+Space", s => s.CommandHotkey, (s, v) => s.CommandHotkey = v),
         new("translate", 8, "Перевести выделенный текст", "Ctrl+Alt+L", s => s.TranslateHotkey, (s, v) => s.TranslateHotkey = v),
         new("pin", 9, "Закрепить окно поверх других", "Ctrl+Alt+P", s => s.PinHotkey, (s, v) => s.PinHotkey = v),
+        new("livetranslate", 10, "Переводчик в реальном времени", "Ctrl+Alt+Y", s => s.LiveTranslateHotkey, (s, v) => s.LiveTranslateHotkey = v),
     ];
 
     private HotkeyAction ActionOf(string id) => HotkeyActions.First(a => a.Id == id);

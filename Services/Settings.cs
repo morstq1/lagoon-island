@@ -153,6 +153,12 @@ public sealed class Settings
     public bool T9DoubleSpacePeriod { get; set; } = true;
     /// <summary>The T9 card in Settings starts folded, like the Zapret card.</summary>
     public bool T9Expanded { get; set; }
+    /// <summary>Real-time translator: typed words are replaced by their translation as you type. Off by default.</summary>
+    public bool LiveTranslateEnabled { get; set; }
+    /// <summary>"auto" (by the word's script), "ru-en" or "en-ru". See LiveTranslate.</summary>
+    public string LiveTranslateDirection { get; set; } = "auto";
+    /// <summary>The live-translate card in Settings starts folded, like the T9 card.</summary>
+    public bool LiveTranslateExpanded { get; set; }
     /// <summary>The island stays where it is: no dragging, no swipe-away.</summary>
     public bool LockPosition { get; set; }
     /// <summary>Size of the island, 80…130 %.</summary>
@@ -175,6 +181,8 @@ public sealed class Settings
     public string TranslateHotkey { get; set; } = "Ctrl+Alt+L";
     /// <summary>Shortcut that pins the active window above all others / unpins it ("" = off).</summary>
     public string PinHotkey { get; set; } = "Ctrl+Alt+P";
+    /// <summary>Shortcut that toggles the real-time translator ("" = off).</summary>
+    public string LiveTranslateHotkey { get; set; } = "Ctrl+Alt+Y";
     /// <summary>The user's own command-bar commands: a name to type, and the program/site/folder/file it opens.</summary>
     public List<CustomCommand> CustomCommands { get; set; } = [];
     /// <summary>After a screenshot: false = open the editor, true = save it and copy it, only a short notice.</summary>
@@ -270,7 +278,7 @@ public sealed class Settings
     public bool HomeMusic { get; set; } = true;
     public bool HomeWeather { get; set; } = true;
     public List<string> Actions { get; set; } =
-        ["region", "full", "ocr", "qr", "picker", "cleantext", "record", "command", "translate", "pin"];
+        ["region", "full", "ocr", "qr", "picker", "cleantext", "record", "command", "translate", "pin", "livetranslate"];
 
     // actions
     public string Command { get; set; } = "";

@@ -113,6 +113,8 @@ public class LayoutSwitcherTests
     [Theory]
     [InlineData("пк", "gr", false)]
     [InlineData("тг", "nu", false)]
+    [InlineData("тгк", "nur", false)]
+    [InlineData("нфт", "nat", false)]
     [InlineData("вк", "dr", false)]
     [InlineData("гг", "uu", false)]
     [InlineData("лол", "kjk", false)]

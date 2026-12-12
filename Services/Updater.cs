@@ -10,9 +10,11 @@ namespace Lagoon.Services;
 /// <summary>
 /// Updates from the project's GitHub releases. Checks the latest release, compares versions and
 /// downloads the new version (only from GitHub, verified against the SHA-256 digest GitHub
-/// publishes). An installed copy runs the installer silently — it closes the island, updates it
-/// in place and starts it again. A portable copy downloads the zip and swaps its own files the
-/// same way (see PortableUpdate). Nobody has to close the island by hand either way.
+/// publishes). Both the installed and the portable copy update from the zip in place, without
+/// the installer: the island shows the download, swaps its own files by renaming the running
+/// ones aside (see PortableUpdate.SwapInPlace) and hands over to the new version, so the pill
+/// never disappears for more than the restart moment. The silent installer stays as the
+/// fallback for a release without a zip or a swap that could not be done.
 /// </summary>
 public static class Updater
 {
@@ -48,6 +50,30 @@ public static class Updater
 
     /// <summary>A build from the source tree: it never updates itself, portable or not.</summary>
     public static bool IsDevBuild => Uninstaller.IsDevBuild;
+
+    /// <summary>How an update is applied.</summary>
+    public enum Route
+    {
+        /// <summary>Zip swap in place, no installer, island stays on screen (the normal way).</summary>
+        ZipSwap,
+        /// <summary>The silent installer (fallback: no zip in the release, or the swap failed).</summary>
+        Installer,
+        /// <summary>No in-place route: open the release page and let the user download by hand.</summary>
+        ReleasePage,
+    }
+
+    /// <summary>
+    /// Pick the update route. The zip swap wins whenever the release carries a zip — installed
+    /// copies too, the uninstaller files in the folder are not part of the zip and stay put.
+    /// The installer is only for an installed copy whose release has no zip.
+    /// </summary>
+    public static Route ChooseRoute(UpdateInfo info, bool isDevBuild, bool installed)
+    {
+        if (isDevBuild) return Route.ReleasePage;
+        if (info.ZipUrl != null) return Route.ZipSwap;
+        if (installed && info.SetupUrl != null) return Route.Installer;
+        return Route.ReleasePage;
+    }
 
     /// <summary>The newer release, or null when this is the latest.</summary>
     public static async Task<UpdateInfo?> CheckAsync(CancellationToken ct = default)
@@ -139,20 +165,44 @@ public static class Updater
         return path;
     }
 
-    /// <summary>
-    /// Portable update: unpack the verified zip next to temp and start the unpacked copy as the
-    /// helper that swaps the files once this island exits (see PortableUpdate). The caller then
-    /// shuts the island down; the helper starts the new version in its place.
-    /// </summary>
-    public static void ApplyPortableUpdate(string zipPath)
+    /// <summary>Unpack the verified zip into a temp staging folder and return it.</summary>
+    public static string ExtractStaging(string zipPath)
     {
         var stagingRoot = Path.Combine(Path.GetTempPath(), "Lagoon-update-" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Compression.ZipFile.ExtractToDirectory(zipPath, stagingRoot);
         // the release zip holds one Lagoon folder; tolerate files at the root too
         var staging = File.Exists(Path.Combine(stagingRoot, "Lagoon.exe")) ? stagingRoot
             : Path.Combine(stagingRoot, "Lagoon");
+        if (!File.Exists(Path.Combine(staging, "Lagoon.exe")))
+            throw new InvalidOperationException("The update zip has no Lagoon.exe");
+        return staging;
+    }
+
+    /// <summary>
+    /// The seamless update: swap the staged files into the island's own folder while it is
+    /// still running (running files are renamed aside, see PortableUpdate.SwapInPlace), then
+    /// start the new version with --restart. The caller releases the single-instance lock and
+    /// shuts down right after, so the new pill takes the old one's place with no gap and no
+    /// installer window. Throws (with the old files restored) when the swap cannot be done —
+    /// the caller then falls back to the installer.
+    /// </summary>
+    public static void ApplyZipUpdate(string zipPath)
+    {
+        var staging = ExtractStaging(zipPath);
+        var target = AppContext.BaseDirectory.TrimEnd('\\');
+        PortableUpdate.SwapInPlace(staging, target);
+        Process.Start(new ProcessStartInfo(Path.Combine(target, "Lagoon.exe"), "--restart")
+        { UseShellExecute = false, WorkingDirectory = target });
+    }
+
+    /// <summary>
+    /// The old portable route, kept for compatibility: start the unpacked copy as the helper
+    /// that swaps the files once this island exits (see PortableUpdate.Run).
+    /// </summary>
+    public static void ApplyPortableUpdate(string zipPath)
+    {
+        var staging = ExtractStaging(zipPath);
         var helper = Path.Combine(staging, "Lagoon.exe");
-        if (!File.Exists(helper)) throw new InvalidOperationException("The update zip has no Lagoon.exe");
         var target = AppContext.BaseDirectory.TrimEnd('\\');
         Process.Start(new ProcessStartInfo(helper,
             $"--apply-update \"{staging}\" \"{target}\" {Environment.ProcessId}") { UseShellExecute = false });

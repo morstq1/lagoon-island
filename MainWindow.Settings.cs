@@ -188,6 +188,7 @@ public partial class MainWindow
         AutoLayoutSwitch.IsChecked = _settings.AutoLayoutSwitch;
         RefreshLayoutExceptions();
         RefreshT9Card();
+        RefreshLiveTranslateCard();
         FillStartTabBox();
         LevelsSwitch.IsChecked = _settings.ShowLevels;
         ProgressSwitch.IsChecked = _settings.ShowProgress;
@@ -362,7 +363,7 @@ public partial class MainWindow
         if (_settings.AutoLayoutSwitch != (AutoLayoutSwitch.IsChecked == true))
         {
             _settings.AutoLayoutSwitch = AutoLayoutSwitch.IsChecked == true;
-            if (_settings.AutoLayoutSwitch || _settings.T9Enabled) LayoutSwitcher.Start(); else LayoutSwitcher.Stop();
+            if (_settings.AutoLayoutSwitch || _settings.T9Enabled || _settings.LiveTranslateEnabled) LayoutSwitcher.Start(); else LayoutSwitcher.Stop();
         }
         _settings.ShowLevels = LevelsSwitch.IsChecked == true;
         _settings.ShowProgress = ProgressSwitch.IsChecked == true;

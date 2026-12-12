@@ -4,13 +4,84 @@ using System.IO;
 namespace Lagoon.Services;
 
 /// <summary>
-/// The portable copy updating itself. The island downloads the new zip, unpacks it to a temp
-/// folder and starts the unpacked Lagoon.exe with --apply-update; that helper (this code)
-/// waits for the old island to exit, copies the new files over the island's folder and
-/// starts the island again. Nobody has to close anything by hand.
+/// The island updating itself from the release zip, without the installer and without
+/// disappearing. Windows will not let a running program overwrite its own exe/dlls, but it
+/// happily renames them — so <see cref="SwapInPlace"/> renames every running file aside
+/// ("Lagoon.exe.lagoon-old"), copies the new version into the freed names while the old
+/// island is still on screen showing the update, and the caller then starts the new version
+/// and exits. The renamed leftovers are deleted on the next start
+/// (<see cref="CleanupOldFiles"/>), once nothing holds them any more.
+/// The old helper mode (--apply-update, <see cref="Run"/>) is kept for compatibility.
 /// </summary>
 public static class PortableUpdate
 {
+    /// <summary>Suffix of a running file renamed aside during the swap.</summary>
+    public const string OldSuffix = ".lagoon-old";
+
+    /// <summary>
+    /// Copy every staged file into the island's folder, renaming whatever is in the way
+    /// aside first. Files that exist only in the target (the uninstaller of an installed
+    /// copy, user files) are left alone. On any failure everything renamed is put back and
+    /// the exception rethrown — the old version stays whole and runnable.
+    /// Returns the renamed-aside files (for tests; production cleanup is by suffix).
+    /// </summary>
+    public static IReadOnlyList<string> SwapInPlace(string staging, string target)
+    {
+        var renamed = new List<(string Original, string Aside)>();
+        var placed = new List<string>();
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(staging, "*", SearchOption.AllDirectories))
+            {
+                var relative = Path.GetRelativePath(staging, file);
+                var dest = Path.Combine(target, relative);
+                Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+                if (File.Exists(dest))
+                {
+                    var aside = dest + OldSuffix;
+                    if (File.Exists(aside)) File.Delete(aside);   // leftover of an earlier update
+                    File.Move(dest, aside);                       // renaming a running exe/dll is allowed
+                    renamed.Add((dest, aside));
+                }
+                File.Copy(file, dest);
+                placed.Add(dest);
+            }
+        }
+        catch
+        {
+            // put the old version back exactly as it was
+            foreach (var dest in placed)
+                try { File.Delete(dest); } catch { /* best effort */ }
+            foreach (var (original, aside) in renamed)
+                try { if (File.Exists(aside)) File.Move(aside, original, overwrite: true); } catch { /* best effort */ }
+            throw;
+        }
+        return renamed.Select(r => r.Aside).ToList();
+    }
+
+    /// <summary>
+    /// Delete the renamed-aside files of a finished update. Best effort with a few retries:
+    /// the old island may still be exiting and holding its exe. Never throws.
+    /// </summary>
+    public static void CleanupOldFiles(string target, int attempts = 10)
+    {
+        for (int attempt = 0; attempt < attempts; attempt++)
+        {
+            bool left = false;
+            try
+            {
+                foreach (var file in Directory.EnumerateFiles(target, "*" + OldSuffix, SearchOption.AllDirectories))
+                {
+                    try { File.Delete(file); }
+                    catch { left = true; }
+                }
+            }
+            catch { return; }   // folder gone or unreadable: nothing to clean
+            if (!left) return;
+            Thread.Sleep(1000);
+        }
+    }
+
     /// <summary>Helper mode: --apply-update &lt;staging folder&gt; &lt;island folder&gt; &lt;old island pid&gt;.</summary>
     public static void Run(string staging, string target, int pid)
     {

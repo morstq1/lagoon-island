@@ -1527,5 +1527,21 @@
   "через 1 мин": "after 1 min",
   "через 15 мин": "after 15 min",
   "через 30 мин": "after 30 min",
-  "через 5 мин": "after 5 min"
+  "через 5 мин": "after 5 min",
+  "Обновление Lagoon {0}": "Updating Lagoon {0}",
+  "Обновление отменено": "Update cancelled",
+  "Не получилось без установщика": "Could not update without the installer",
+  "Пробую через установщик…": "Trying via the installer…",
+  "Готово, перезапускаю остров…": "Done, restarting the island…",
+  "Не получилось обновить": "Could not update",
+  "Переводчик в реальном времени": "Real-time translator",
+  "Включили — и остров переводит текст, который вы печатаете в других программах: закончили слово пробелом или знаком препинания, и оно заменяется переводом. Выключили — ничего не трогает. Пока переводчик включён, автораскладка и Т9 не спорят с ним за слова. Пароли остров не трогает. По умолчанию выключен, включается также Ctrl+Alt+Y.": "Turn it on and the island translates what you type in other programs: finish a word with a space or punctuation and it is replaced by its translation. Turn it off and nothing is touched. While the translator is on, layout switching and T9 do not fight it for words. Passwords are never touched. Off by default; Ctrl+Alt+Y toggles it too.",
+  "Переводчик включён": "Translator on",
+  "Переводчик выключен": "Translator off",
+  "Переводчик: вкл": "Translator: on",
+  "Направление перевода": "Translation direction",
+  "Авто: по языку слова": "Auto: by the word's language",
+  "Русский → английский": "Russian → English",
+  "Английский → русский": "English → Russian",
+  "Печатайте в любой программе — слова будут переводиться сами": "Type in any program — words will translate themselves"
 }

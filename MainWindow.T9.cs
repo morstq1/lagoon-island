@@ -47,7 +47,7 @@ public partial class MainWindow
         _settings.T9DoubleSpacePeriod = T9DoubleSpaceSwitch.IsChecked == true;
         _settings.Save();
         // the keyboard hook serves both the layout switcher and T9
-        if ((_settings.AutoLayoutSwitch || _settings.T9Enabled) && !IsToolRun) LayoutSwitcher.Start();
+        if ((_settings.AutoLayoutSwitch || _settings.T9Enabled || _settings.LiveTranslateEnabled) && !IsToolRun) LayoutSwitcher.Start();
         else LayoutSwitcher.Stop();
         RefreshT9Card();
     }

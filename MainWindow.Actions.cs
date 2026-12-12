@@ -18,6 +18,7 @@ public partial class MainWindow
         ["qr"] = ("#4AE06F", "#22B348"), ["picker"] = ("#FF5C7F", "#E0264F"), ["cleantext"] = ("#6FDBFF", "#2BA6D6"),
         ["record"] = ("#FF6B61", "#E0352B"), ["command"] = ("#A0A0A8", "#6C6C74"),
         ["translate"] = ("#5AB0FF", "#0A84FF"), ["pin"] = ("#64D2FF", "#32ADE6"),
+        ["livetranslate"] = ("#30D158", "#248A3D"),
     };
 
     private static Brush ChipBrush(string id)
@@ -41,6 +42,7 @@ public partial class MainWindow
         ("command", "", L.T("Команда")),
         ("translate", "\uE774", L.T("Перевести")),
         ("pin", "\uE718", L.T("Закрепить окно")),
+        ("livetranslate", "\uE774", L.T("Переводчик")),
     ];
 
     private readonly ScreenRecording _recording = new();
@@ -78,12 +80,13 @@ public partial class MainWindow
         foreach (var (id, glyph, label) in wide.Concat(round))
         {
             bool rec = id == "record" && _recording.IsRecording;
+            bool liveOn = id == "livetranslate" && _settings.LiveTranslateEnabled;
             var (top, _) = ActionColors.GetValueOrDefault(id, ("#3A9BFF", "#0A6CE0"));
             var b = new Button
             {
                 Style = (Style)FindResource(WideActions.Contains(id) ? "WideAction" : "RoundAction"),
                 Tag = rec ? "\uE71A" : glyph,
-                Content = rec ? L.T("Стоп") : label,
+                Content = rec ? L.T("Стоп") : liveOn ? L.T("Переводчик: вкл") : label,
                 Width = WideActions.Contains(id) ? wideWidth : roundWidth,
             };
             if (WideActions.Contains(id)) b.Background = ChipBrush(id);
@@ -91,8 +94,8 @@ public partial class MainWindow
             {
                 // round: coloured line icon on a quiet circle; recording fills it red
                 b.Foreground = TintText(top);
-                b.Background = rec ? TintBrush("#FF453A", 0xFF) : TintBrush(top, 0x22);
-                if (rec) b.Foreground = Brushes.White;
+                b.Background = rec ? TintBrush("#FF453A", 0xFF) : liveOn ? TintBrush(top, 0xFF) : TintBrush(top, 0x22);
+                if (rec || liveOn) b.Foreground = Brushes.White;
             }
             b.Click += (_, _) => _ = RunAction(id);
             ActionsGrid.Children.Add(b);
@@ -149,6 +152,7 @@ public partial class MainWindow
                 case "command": RunCommand(); break;
                 case "translate": await TranslateSelectionAsync(); break;
                 case "pin": TogglePinWindow(); break;
+                case "livetranslate": ToggleLiveTranslate(); break;
             }
         }
         catch (Exception ex)

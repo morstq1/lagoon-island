@@ -7,17 +7,23 @@ namespace Lagoon;
 
 /// <summary>
 /// Automatic updates: a quiet check shortly after start and every 30 minutes. A newer release shows a
-/// notification on the island; one click downloads the verified installer and updates in place.
+/// notification on the island; one click downloads the verified zip while the island stays on screen
+/// showing the progress, swaps its own files in place (no installer, installed copies too) and hands
+/// over to the new version. The silent installer is only the fallback.
 /// </summary>
 public partial class MainWindow
 {
     private Updater.UpdateInfo? _update;
     private bool _updating;
     private bool _updateCheckFailed;
+    private CancellationTokenSource? _updateCts;
 
-    /// <summary>The island can update itself: installed copy via the setup, portable via the zip swap.</summary>
-    private bool CanUpdateInPlace => _update != null &&
-        (Updater.CanSelfUpdate ? _update.SetupUrl != null : !Updater.IsDevBuild && _update.ZipUrl != null);
+    private Updater.Route UpdateRoute => _update == null
+        ? Updater.Route.ReleasePage
+        : Updater.ChooseRoute(_update, Updater.IsDevBuild, Updater.CanSelfUpdate);
+
+    /// <summary>The island can update itself in place (zip swap, or the installer as fallback).</summary>
+    private bool CanUpdateInPlace => UpdateRoute != Updater.Route.ReleasePage;
     private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromMinutes(30) };
 
     internal static bool IsToolRun => Environment.GetCommandLineArgs()
@@ -116,6 +122,29 @@ public partial class MainWindow
         RefreshHomeUpdateBanner();
     }
 
+    /// <summary>One progress readout for the pill, the Home banner and the settings tile.</summary>
+    private void ShowUpdateProgress(string stage, double? fraction)
+    {
+        UpdateStatus.Text = HomeUpdateSub.Text = stage;
+        foreach (var bar in new[] { HomeUpdateProgress, SettingsUpdateProgress, ToastProgress })
+        {
+            bar.Visibility = Visibility.Visible;
+            bar.IsIndeterminate = fraction == null;
+            if (fraction != null) bar.Value = Math.Clamp(fraction.Value, 0, 1);
+        }
+        if (_mode == Mode.Toast) ToastText.Text = stage;
+    }
+
+    private void HideUpdateProgress()
+    {
+        foreach (var bar in new[] { HomeUpdateProgress, SettingsUpdateProgress, ToastProgress })
+        {
+            bar.Visibility = Visibility.Collapsed;
+            bar.IsIndeterminate = false;
+            bar.Value = 0;
+        }
+    }
+
     private async Task StartUpdate()
     {
         if (_update == null || _updating) return;
@@ -124,43 +153,85 @@ public partial class MainWindow
             SafeShell.OpenUrl(_update.PageUrl);   // no in-place route: get the new version from the release page
             return;
         }
+        var info = _update;
         _updating = true;
-        UpdateButton.IsEnabled = false;
-        HomeUpdateButton.IsEnabled = false;   // the banner must not start a second download either
+        _updateCts = new CancellationTokenSource();
+        var ct = _updateCts.Token;
+        // while downloading, both update buttons are the cancel button
+        UpdateButton.Content = HomeUpdateButton.Content = L.T("Отмена");
+        UpdateButton.IsEnabled = HomeUpdateButton.IsEnabled = true;
         HomeUpdateLater.IsEnabled = false;
         var progress = new Progress<double>(p =>
-            UpdateStatus.Text = HomeUpdateSub.Text = L.F("Скачиваю обновление… {0:0}%", p * 100));
+            ShowUpdateProgress(L.F("Скачиваю обновление… {0:0}%", p * 100), p));
         try
         {
-            ShowToast("", L.F("Скачиваю Lagoon {0}…", _update.Version.ToString(3)), null);
-            if (Updater.CanSelfUpdate)
+            // the island stays on screen the whole time: a pill with the progress,
+            // the banner and the settings tile show the same bar
+            ShowToast("", L.F("Обновление Lagoon {0}", info.Version.ToString(3)),
+                L.F("Скачиваю обновление… {0:0}%", 0), null,
+                (Brush)FindResource("AccentBlue"), ms: 10 * 60_000);
+            ShowUpdateProgress(L.F("Скачиваю обновление… {0:0}%", 0), 0);
+
+            if (UpdateRoute == Updater.Route.ZipSwap)
             {
-                var setup = await Updater.DownloadAsync(_update, progress);
-                UpdateStatus.Text = HomeUpdateSub.Text = L.T("Устанавливаю…");
-                Updater.Install(setup);   // the installer closes the island and starts the new version
+                var zip = await Updater.DownloadZipAsync(info, progress, ct);   // SHA-256 verified inside
+                ShowUpdateProgress(L.T("Устанавливаю…"), null);
+                try
+                {
+                    // swap in place while this island is still showing the animation,
+                    // then hand over: the new version starts, this one exits
+                    await Task.Run(() => Updater.ApplyZipUpdate(zip), ct);
+                    ShowUpdateProgress(L.T("Готово, перезапускаю остров…"), 1);
+                    (Application.Current as App)?.ReleaseSingleInstance();
+                    Application.Current.Shutdown();
+                    return;
+                }
+                catch (Exception swapEx) when (!ct.IsCancellationRequested)
+                {
+                    // the old files were restored by the swap; an installed copy can
+                    // still go the old way through the silent installer
+                    Log.Write("update zip swap: " + swapEx.Message);
+                    if (!Updater.CanSelfUpdate || info.SetupUrl == null) throw;
+                    ShowToast("", L.T("Не получилось без установщика"),
+                        L.T("Пробую через установщик…"), null, ms: 6000);
+                }
             }
-            else
-            {
-                // portable: download the zip, hand over to the unpacked helper, then exit —
-                // it swaps the files and starts the new version, nothing to close by hand
-                var zip = await Updater.DownloadZipAsync(_update, progress);
-                UpdateStatus.Text = HomeUpdateSub.Text = L.T("Устанавливаю…");
-                Updater.ApplyPortableUpdate(zip);
-                Application.Current.Shutdown();
-            }
+            var setup = await Updater.DownloadAsync(info, progress, ct);
+            ShowUpdateProgress(L.T("Устанавливаю…"), null);
+            Updater.Install(setup);   // fallback: the installer closes the island and starts the new version
+        }
+        catch (OperationCanceledException)
+        {
+            UpdateStatus.Text = HomeUpdateSub.Text = L.T("Обновление отменено");
+            ShowToast("", L.T("Обновление отменено"), null);
+            ResetUpdateUi();
         }
         catch (Exception ex)
         {
             Log.Write("update: " + ex.Message);
             UpdateStatus.Text = HomeUpdateSub.Text = L.T("Не получилось: ") + ex.Message;
-            UpdateButton.IsEnabled = true;
-            HomeUpdateButton.IsEnabled = true;
-            HomeUpdateLater.IsEnabled = true;
-            _updating = false;
+            ShowToast("", L.T("Не получилось обновить"), ex.Message, null, ms: 6000);
+            ResetUpdateUi();
         }
     }
 
-    private void UpdateNow_Click(object sender, RoutedEventArgs e) => _ = StartUpdate();
+    private void ResetUpdateUi()
+    {
+        _updating = false;
+        _updateCts?.Dispose();
+        _updateCts = null;
+        HideUpdateProgress();
+        UpdateButton.IsEnabled = true;
+        HomeUpdateButton.IsEnabled = true;
+        HomeUpdateLater.IsEnabled = true;
+        RefreshUpdateUi();
+    }
+
+    private void UpdateNow_Click(object sender, RoutedEventArgs e)
+    {
+        if (_updating) _updateCts?.Cancel();   // the button is "Отмена" while downloading
+        else _ = StartUpdate();
+    }
 
     private async void CheckUpdates_Click(object sender, RoutedEventArgs e) => await CheckForUpdatesAsync(manual: true);
 

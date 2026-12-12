@@ -159,7 +159,7 @@ public partial class MainWindow : Window
         Safely("start tab", () => { var t = StartTabButton(); if (t != TabHome) t.IsChecked = true; });
         Safely("buddy", InitBuddyReactions);
         Safely("updates", InitUpdates);
-        Safely("layout switcher", () => { if ((_settings.AutoLayoutSwitch || _settings.T9Enabled) && !IsToolRun) LayoutSwitcher.Start(); });
+        Safely("layout switcher", () => { if ((_settings.AutoLayoutSwitch || _settings.T9Enabled || _settings.LiveTranslateEnabled) && !IsToolRun) LayoutSwitcher.Start(); });
         Safely("control center", InitControlCenter);
         Safely("zapret", InitZapret);
         Safely("apps", InitApps);
@@ -3356,6 +3356,7 @@ public partial class MainWindow : Window
                 case 7: ToggleOpenFromKeyboard(); break;
                 case 8: _ = TranslateSelectionAsync(); break;
                 case 9: TogglePinWindow(); break;
+                case 10: ToggleLiveTranslate(); break;
             }
             handled = true;
         }
@@ -4484,6 +4485,7 @@ public partial class MainWindow : Window
             return;
         }
         _toastKept = kept;
+        ToastProgress.Visibility = Visibility.Collapsed;   // only the update pill shows its bar
         ToastIcon.Text = glyph;
         ToastTitle.Text = title;
         ToastText.Text = text ?? "";

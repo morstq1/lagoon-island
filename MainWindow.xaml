@@ -151,6 +151,11 @@
           <v:KaraokeView x:Name="Karaoke" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
 
           <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+            <!-- real-time translator is on: RU→EN / EN→RU / RU↔EN -->
+            <Border x:Name="LiveTranslateBadge" Background="{DynamicResource AccentBlue}" CornerRadius="8" Padding="6,1"
+                    Margin="0,0,6,0" Visibility="Collapsed">
+              <TextBlock x:Name="LiveTranslateBadgeText" FontSize="10.5" FontWeight="SemiBold" Foreground="White"/>
+            </Border>
             <!-- who uses the mic / camera right now (like the iOS dots) -->
             <Ellipse x:Name="MicDot" Width="7" Height="7" Fill="#FF9F0A" Margin="0,0,5,0" Visibility="Collapsed"/>
             <Ellipse x:Name="CamDot" Width="7" Height="7" Fill="#30D158" Margin="0,0,5,0" Visibility="Collapsed"/>
@@ -188,6 +193,9 @@
           <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
             <TextBlock x:Name="ToastTitle" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
             <TextBlock x:Name="ToastText" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+            <ProgressBar x:Name="ToastProgress" Height="4" Margin="0,5,0,0" Minimum="0" Maximum="1"
+                         Foreground="{DynamicResource AccentBlue}" Background="{DynamicResource ChipBg}"
+                         BorderThickness="0" Visibility="Collapsed"/>
           </StackPanel>
         </Grid>
 
@@ -320,6 +328,9 @@
                   <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
                     <TextBlock x:Name="HomeUpdateTitle" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                     <TextBlock x:Name="HomeUpdateSub" Style="{StaticResource Muted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                    <ProgressBar x:Name="HomeUpdateProgress" Height="4" Margin="0,6,0,0" Minimum="0" Maximum="1"
+                                 Foreground="{DynamicResource AccentBlue}" Background="{DynamicResource ChipBg}"
+                                 BorderThickness="0" Visibility="Collapsed"/>
                   </StackPanel>
                   <Button x:Name="HomeUpdateButton" Grid.Column="2" Style="{StaticResource AccentPill}" Padding="14,7"
                           VerticalAlignment="Center" Click="UpdateNow_Click"/>
@@ -1418,6 +1429,9 @@
                         <TextBlock x:Name="UpdateStatus" Style="{StaticResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                       </StackPanel>
                     </DockPanel>
+                    <ProgressBar x:Name="SettingsUpdateProgress" Height="4" Margin="0,8,0,0" Minimum="0" Maximum="1"
+                                 Foreground="{DynamicResource AccentBlue}" Background="{DynamicResource ChipBg}"
+                                 BorderThickness="0" Visibility="Collapsed"/>
                     <CheckBox x:Name="AutoUpdateSwitch" Style="{StaticResource Switch}" Margin="0,10,0,0" Click="AutoUpdate_Click"
                               Content="Проверять обновления автоматически"/>
                   </StackPanel>
@@ -1495,6 +1509,31 @@
                           <CheckBox x:Name="T9PeriodSwitch" Style="{StaticResource Switch}" Click="T9_Click" Content="Точка в конце предложения"/>
                           <CheckBox x:Name="T9SpacesSwitch" Style="{StaticResource Switch}" Click="T9_Click" Content="Пробелы после знаков препинания"/>
                           <CheckBox x:Name="T9DoubleSpaceSwitch" Style="{StaticResource Switch}" Click="T9_Click" Content="Двойной пробел — точка"/>
+                        </StackPanel>
+                      </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
+                      <StackPanel>
+                        <DockPanel>
+                          <Button x:Name="LiveTranslateToggle" DockPanel.Dock="Right" Style="{StaticResource ToolChip}"
+                                  Content="Развернуть ▾" Padding="10,3,10,3" Margin="10,0,0,0"
+                                  VerticalAlignment="Center" Click="LiveTranslateToggle_Click"/>
+                          <TextBlock x:Name="LiveTranslateStatus" DockPanel.Dock="Right" Style="{StaticResource Muted}"
+                                     TextTrimming="CharacterEllipsis" MaxWidth="200" VerticalAlignment="Center" Text="выключен"/>
+                          <TextBlock Style="{StaticResource Caption}" Text="Переводчик в реальном времени" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <StackPanel x:Name="LiveTranslateBody" Visibility="Collapsed">
+                          <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,8"
+                                     Text="Включили — и остров переводит текст, который вы печатаете в других программах: закончили слово пробелом или знаком препинания, и оно заменяется переводом. Выключили — ничего не трогает. Пока переводчик включён, автораскладка и Т9 не спорят с ним за слова. Пароли остров не трогает. По умолчанию выключен, включается также Ctrl+Alt+Y."/>
+                          <CheckBox x:Name="LiveTranslateSwitch" Style="{StaticResource Switch}" Click="LiveTranslate_Click" Content="Переводчик включён"/>
+                          <DockPanel Margin="0,4,0,0">
+                            <ComboBox x:Name="LiveTranslateDirectionBox" DockPanel.Dock="Right" Style="{StaticResource SoftCombo}" Width="220" SelectionChanged="LiveTranslateDirection_Changed">
+                              <ComboBoxItem Content="Авто: по языку слова"/>
+                              <ComboBoxItem Content="Русский → английский"/>
+                              <ComboBoxItem Content="Английский → русский"/>
+                            </ComboBox>
+                            <TextBlock Text="Направление перевода" FontSize="13" VerticalAlignment="Center"/>
+                          </DockPanel>
                         </StackPanel>
                       </StackPanel>
                     </Border>

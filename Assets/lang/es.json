@@ -1527,5 +1527,21 @@
   "через 1 мин": "tras 1 min",
   "через 15 мин": "tras 15 min",
   "через 30 мин": "tras 30 min",
-  "через 5 мин": "tras 5 min"
+  "через 5 мин": "tras 5 min",
+  "Обновление Lagoon {0}": "Actualizando Lagoon {0}",
+  "Обновление отменено": "Actualización cancelada",
+  "Не получилось без установщика": "No se pudo sin el instalador",
+  "Пробую через установщик…": "Probando con el instalador…",
+  "Готово, перезапускаю остров…": "Listo, reiniciando la isla…",
+  "Не получилось обновить": "No se pudo actualizar",
+  "Переводчик в реальном времени": "Traductor en tiempo real",
+  "Включили — и остров переводит текст, который вы печатаете в других программах: закончили слово пробелом или знаком препинания, и оно заменяется переводом. Выключили — ничего не трогает. Пока переводчик включён, автораскладка и Т9 не спорят с ним за слова. Пароли остров не трогает. По умолчанию выключен, включается также Ctrl+Alt+Y.": "Actívalo y la isla traduce lo que escribes en otros programas: termina una palabra con un espacio o un signo de puntuación y se reemplaza por su traducción. Desactívalo y no se toca nada. Mientras el traductor está activo, el cambio de distribución y el T9 no pelean con él por las palabras. Nunca toca contraseñas. Desactivado por defecto; Ctrl+Alt+Y también lo alterna.",
+  "Переводчик включён": "Traductor activado",
+  "Переводчик выключен": "Traductor desactivado",
+  "Переводчик: вкл": "Traductor: sí",
+  "Направление перевода": "Dirección de traducción",
+  "Авто: по языку слова": "Auto: por el idioma de la palabra",
+  "Русский → английский": "Ruso → inglés",
+  "Английский → русский": "Inglés → ruso",
+  "Печатайте в любой программе — слова будут переводиться сами": "Escribe en cualquier programa: las palabras se traducirán solas"
 }

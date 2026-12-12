@@ -55,6 +55,12 @@ public partial class App : Application
             return;
         }
 
+        // leftovers of a seamless update (the previous version renamed aside): delete them
+        // in the background once the old island has let go of its files
+        if (!TestRun)
+            new Thread(() => PortableUpdate.CleanupOldFiles(AppContext.BaseDirectory))
+            { IsBackground = true }.Start();
+
         // test and picture runs are killed at will: they neither leave nor read the start markers
         if (!TestRun)
             StartupGuard.Begin();
