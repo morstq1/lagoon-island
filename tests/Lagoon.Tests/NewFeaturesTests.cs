@@ -141,9 +141,9 @@ public class SpeedTestTests
 
     [Theory]
     [InlineData(87.4, "87 Мбит/с")]
-    [InlineData(9.64, "9.6 Мбит/с")]
+    [InlineData(9.64, "9,6 Мбит/с")]
     [InlineData(0.64, "640 Кбит/с")]
-    [InlineData(1240, "1.2 Гбит/с")]
+    [InlineData(1240, "1,2 Гбит/с")]
     public void SpeedsReadNaturally(double mbps, string shown) =>
         Assert.Equal(shown, SpeedTest.Format(mbps));
 }
