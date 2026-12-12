@@ -167,7 +167,11 @@ public partial class MainWindow
 
         var fg = Native.GetForegroundWindow();
         var target = fg != IntPtr.Zero && fg != _hwnd && !OwnsWindow(fg) ? fg : _lastExternalWindow;
-        if (target == IntPtr.Zero || !Native.IsWindow(target) || OwnsWindow(target))
+        target = PinnedWindow.RootWindow(target);
+        // the desktop and the taskbar are not windows anyone means to pin;
+        // pinning them silently did nothing and looked like the feature died
+        if (target == IntPtr.Zero || !Native.IsWindow(target) || OwnsWindow(target)
+            || Native.ClassName(target) is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd")
         {
             ShowToast("\uE718", L.T("Закрепить окно"), L.T("Сначала откройте окно, которое нужно закрепить поверх других."));
             return;
@@ -182,8 +186,17 @@ public partial class MainWindow
             return;
         }
 
-        _pinned.Pin(target, PinAccent());
+        var result = _pinned.Pin(target, PinAccent());
         RenderPinStatus();
+        if (!result.Ok)
+        {
+            // honest diagnostics: the code tells the next live test apart
+            // (5 = the window runs as administrator, 1400 = it just closed)
+            ShowToast("\uE718", L.T("Не получилось закрепить"),
+                L.F("Windows отказала (код ошибки {0}). Чаще всего окно запущено от имени администратора — такое поверх других не закрепить.", result.Error),
+                ms: 5000);
+            return;
+        }
         ShowToast("\uE718", L.T("Закреплено поверх других"),
             _pinned.Title.Length > 0 ? _pinned.Title : L.T("Клик по другим окнам его не спрячет. Ещё раз то же сочетание — открепить."),
             ms: 4000);

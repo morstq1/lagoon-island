@@ -387,7 +387,16 @@ public partial class MainWindow
             AlarmService.Rang(a, now);
             _settings.Save();
             PlayChime();
-            ShowToast("", L.T("Будильник"), a.Label.Length > 0 ? a.Label : a.Time.ToString(@"hh\:mm"), null, new SolidColorBrush(ClockOrange), ms: 15000, keep: true);
+            var alarm = a;
+            ShowToast("", L.T("Будильник"),
+                (a.Label.Length > 0 ? a.Label : a.Time.ToString(@"hh\:mm")) + " · " + L.T("Нажмите, чтобы отложить на 9 минут"),
+                () =>
+                {
+                    AlarmService.Snooze(alarm, DateTime.Now);
+                    _settings.Save();
+                    ShowToast("", L.T("Отложено"), L.F("Будильник снова в {0}", alarm.SnoozeUntil.ToString("HH:mm")));
+                },
+                new SolidColorBrush(ClockOrange), ms: 15000, keep: true);
             Log.Write($"alarm rang: {a.Time:hh\\:mm}");
         }
     }

@@ -143,6 +143,23 @@ public partial class MainWindow
             bar.IsIndeterminate = false;
             bar.Value = 0;
         }
+        ShowUpdateCancel(false);
+    }
+
+    /// <summary>The cancel button right in the update pill: stop the download with one click,
+    /// without opening the island. Shown only while downloading — once the swap starts it
+    /// is quick and cannot be cancelled safely, so the button goes away.</summary>
+    private void ShowUpdateCancel(bool show)
+    {
+        ToastCancelButton.Content = L.T("Отмена");
+        ToastCancelButton.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (_mode == Mode.Toast) MorphTo(TargetSize(Mode.Toast));   // the pill widens for the button
+    }
+
+    private void CancelUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;   // not a click on the toast itself
+        _updateCts?.Cancel();
     }
 
     private async Task StartUpdate()
@@ -171,16 +188,30 @@ public partial class MainWindow
                 L.F("Скачиваю обновление… {0:0}%", 0), null,
                 (Brush)FindResource("AccentBlue"), ms: 10 * 60_000);
             ShowUpdateProgress(L.F("Скачиваю обновление… {0:0}%", 0), 0);
+            ShowUpdateCancel(true);
 
             if (UpdateRoute == Updater.Route.ZipSwap)
             {
-                var zip = await Updater.DownloadZipAsync(info, progress, ct);   // SHA-256 verified inside
+                // fast route first: only the changed files of the zip (about a megabyte
+                // instead of 87); null means it cannot be used here — full zip below
+                var delta = await Updater.TryDownloadDeltaAsync(info, progress, ct);
+                string? zip = null;
+                if (delta == null)
+                {
+                    ShowUpdateProgress(L.F("Скачиваю обновление… {0:0}%", 0), 0);
+                    zip = await Updater.DownloadZipAsync(info, progress, ct);   // SHA-256 verified inside
+                }
+                ShowUpdateCancel(false);   // the swap itself is quick and not cancellable
                 ShowUpdateProgress(L.T("Устанавливаю…"), null);
                 try
                 {
                     // swap in place while this island is still showing the animation,
                     // then hand over: the new version starts, this one exits
-                    await Task.Run(() => Updater.ApplyZipUpdate(zip), ct);
+                    await Task.Run(() =>
+                    {
+                        if (delta != null) Updater.ApplyDeltaUpdate(delta);
+                        else Updater.ApplyZipUpdate(zip!);
+                    }, ct);
                     ShowUpdateProgress(L.T("Готово, перезапускаю остров…"), 1);
                     (Application.Current as App)?.ReleaseSingleInstance();
                     Application.Current.Shutdown();
@@ -196,7 +227,9 @@ public partial class MainWindow
                         L.T("Пробую через установщик…"), null, ms: 6000);
                 }
             }
+            ShowUpdateCancel(true);   // the installer download is cancellable too
             var setup = await Updater.DownloadAsync(info, progress, ct);
+            ShowUpdateCancel(false);
             ShowUpdateProgress(L.T("Устанавливаю…"), null);
             Updater.Install(setup);   // fallback: the installer closes the island and starts the new version
         }

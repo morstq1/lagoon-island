@@ -10,6 +10,8 @@ public sealed class Alarm
     public string Label { get; set; } = "";
     /// <summary>When it last rang (it rings at most once a day).</summary>
     public DateTime LastRang { get; set; }
+    /// <summary>Snoozed until this moment (the "Отложить" button); default = not snoozed.</summary>
+    public DateTime SnoozeUntil { get; set; }
 }
 
 /// <summary>When alarms ring. Pure: the caller gives the time; the island plays the sound and shows the note.</summary>
@@ -22,24 +24,34 @@ public static class AlarmService
 
     public static int DayBit(DayOfWeek d) => 1 << ((int)d + 6) % 7;   // Monday first
 
+    /// <summary>How long "Отложить" puts a ringing alarm off.</summary>
+    public static readonly TimeSpan SnoozeFor = TimeSpan.FromMinutes(9);
+
     /// <summary>Should it ring now? Then the caller calls <see cref="Rang"/>.</summary>
     public static bool IsDue(Alarm a, DateTime now)
     {
+        if (a.SnoozeUntil != default)
+            return now >= a.SnoozeUntil && now - a.SnoozeUntil <= Grace;
         if (!a.Enabled || a.LastRang.Date == now.Date && a.LastRang.TimeOfDay >= a.Time) return false;
         if (a.Days != 0 && (a.Days & DayBit(now.DayOfWeek)) == 0) return false;
         var late = now.TimeOfDay - a.Time;
         return late >= TimeSpan.Zero && late <= Grace;
     }
 
+    /// <summary>"Отложить": ring again in <see cref="SnoozeFor"/> (works for a one-time alarm too).</summary>
+    public static void Snooze(Alarm a, DateTime now) => a.SnoozeUntil = now + SnoozeFor;
+
     public static void Rang(Alarm a, DateTime now)
     {
         a.LastRang = now;
+        a.SnoozeUntil = default;
         if (a.Days == 0) a.Enabled = false;   // a one-time alarm is done
     }
 
     /// <summary>The next time it rings, or null when it is off.</summary>
     public static DateTime? Next(Alarm a, DateTime now)
     {
+        if (a.SnoozeUntil > now) return a.SnoozeUntil;
         if (!a.Enabled) return null;
         for (int d = 0; d <= 7; d++)
         {

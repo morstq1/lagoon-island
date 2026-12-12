@@ -352,7 +352,7 @@ public static class LayoutSwitcher
         "туче", "ок", "ща", "мда", "рук", "vs", "dj",
         // Russian: platforms, tech and gaming abbreviations
         "пк", "тг", "тгк", "вк", "дс", "тт", "ии", "впн", "днс", "пдф", "фпс",
-        "нфт", "смм", "сео", "айти", "пиар", "эйчар", "кпи", "црм", "сдк",
+        "ещё", "еще", "нфт", "смм", "сео", "айти", "пиар", "эйчар", "кпи", "црм", "сдк",
         "апи", "урл", "хтмл", "жсон", "ип", "гпт", "нейро", "промпт",
         "бтс", "этх", "солана", "крипта", "токен", "стейкинг", "майнинг",
         "ютуб", "тикток", "инста", "дискорд", "стим", "твич", "реддит",
@@ -375,7 +375,7 @@ public static class LayoutSwitcher
         "sql", "api", "url", "html", "css", "json", "xml", "sdk", "ios",
         "mac", "win", "exe", "dll", "zip", "jpg", "png", "gif",
         "http", "https", "www", "com", "net", "org",
-        "nft", "smm", "seo", "pr", "hr", "kpi", "crm", "erp", "gpt", "prompt",
+        "tot", "nft", "smm", "seo", "pr", "hr", "kpi", "crm", "erp", "gpt", "prompt",
         "btc", "eth", "sol", "crypto", "token", "staking", "mining",
         "youtube", "tiktok", "insta", "discord", "steam", "twitch", "reddit",
         "github", "docker", "linux", "macos", "android", "iphone",
@@ -941,23 +941,67 @@ public static class LayoutSwitcher
         _lastPunctuation = '\0';
         _lastWasWordChar = false;
         _afterCodeBoundary = false;
+        LivePauseTimer.Change(Timeout.Infinite, Timeout.Infinite);
         lock (LiveLock) LiveSegment.Reset();
     }
 
     // -------------------------------------------------- real-time translator
-    // While it is on, it owns every finished word: the layout switcher and T9
-    // stand down for that word, so they never fight over the same text.
+    // While it is on, it owns the typed text sentence by sentence: the layout
+    // switcher and T9 stand down, so they never fight it for the same text.
+    // A sentence is finished by terminal punctuation + space, by a short pause
+    // in typing, or when a chunk grows long without a full stop.
     private static readonly LiveTranslateSegment LiveSegment = new();
     private static readonly object LiveLock = new();
     private static readonly LiveTranslateCache LiveCache = new();
     private static readonly Queue<LiveTranslateJob> LiveQueue = new();
     private static bool _liveWorkerRunning;
     private static IntPtr _liveWindow, _liveFocus;
+    private const int LivePauseMs = 1500;        // a pause this long finishes the sentence
+    private const int LiveLongChunk = 180;       // a chunk this long is translated at the next space
+    private static readonly System.Threading.Timer LivePauseTimer =
+        new(_ => LivePauseElapsed(), null, Timeout.Infinite, Timeout.Infinite);
 
     /// <summary>The translator was switched off: pending replacements must not land.</summary>
     public static void ResetLiveTranslate()
     {
+        LivePauseTimer.Change(Timeout.Infinite, Timeout.Infinite);
         lock (LiveLock) LiveSegment.Reset();
+    }
+
+    private static void RestartLivePause() =>
+        LivePauseTimer.Change(LivePauseMs, Timeout.Infinite);
+
+    /// <summary>The user paused: whatever sentence is on screen is finished and translates
+    /// as a whole — this is also how a message without a full stop gets translated before
+    /// Enter sends it. A lone short word is left alone until it grows or ends properly.</summary>
+    private static void LivePauseElapsed()
+    {
+        var settings = Settings.Current;
+        if (!settings.LiveTranslateEnabled) return;
+        lock (LiveLock)
+        {
+            if (GetForegroundWindow() != _liveWindow) return;
+            var chunk = LiveSegment.ChunkText.Trim();
+            if (chunk.Length < 12 && !chunk.Contains(' ') && !LiveTranslate.EndsSentence(chunk)) return;
+            TryCompleteLiveChunk(settings, LiveSegment.Length);
+        }
+    }
+
+    /// <summary>Finish the current chunk (up to endExclusive) as one sentence job, or skip
+    /// it when it is code/a URL/already in the target language. Caller holds LiveLock.</summary>
+    private static void TryCompleteLiveChunk(Settings settings, int endExclusive)
+    {
+        string chunk = LiveSegment.ChunkText;
+        int take = Math.Clamp(endExclusive - (LiveSegment.Length - chunk.Length), 0, chunk.Length);
+        string sentence = chunk[..take].Trim();
+        var (from, to) = LiveTranslate.EffectivePair(
+            settings.LiveTranslateDirection, settings.LiveTranslateFrom, settings.LiveTranslateTo);
+        var pair = LiveTranslate.WorthTranslatingSentence(sentence)
+            ? LiveTranslate.ResolvePair(sentence, from, to)
+            : null;
+        if (pair == null) { LiveSegment.SkipChunk(endExclusive); return; }
+        var job = LiveSegment.CompleteChunk(pair.Value.From, pair.Value.To, endExclusive);
+        if (job != null) LiveEnqueue(job, _liveWindow, _liveFocus);
     }
 
     private static void LiveEnqueue(LiveTranslateJob job, IntPtr window, IntPtr focus)
@@ -974,10 +1018,10 @@ public static class LayoutSwitcher
     }
 
     /// <summary>
-    /// Translates queued words one by one, in the order they were finished, and
+    /// Translates queued sentences one by one, in the order they were finished, and
     /// applies each replacement to the segment model. Anything typed meanwhile
     /// is retyped after the translation, so the order on screen never mixes.
-    /// A network failure leaves the word exactly as typed, silently.
+    /// A network failure leaves the sentence exactly as typed, silently.
     /// </summary>
     private static async Task LiveWorkerAsync()
     {
@@ -990,25 +1034,29 @@ public static class LayoutSwitcher
                 job = LiveQueue.Dequeue();
             }
             if (job.Cancelled) continue;
-            string? translation = LiveCache.Get(job.From, job.To, job.Word, out bool knownMiss);
+            string? translation = LiveCache.Get(job.From, job.To, job.Text, out bool knownMiss);
             if (translation == null && !knownMiss)
             {
                 try
                 {
-                    var task = CaptureService.TranslatePairAsync(job.Word, job.From, job.To);
-                    if (await Task.WhenAny(task, Task.Delay(4000)) == task)
+                    var task = CaptureService.TranslatePairAsync(job.Text, job.From, job.To);
+                    if (await Task.WhenAny(task, Task.Delay(6000)) == task)
                     {
                         translation = (await task).Trim();
                         if (translation.Length == 0) translation = null;
                     }
                 }
                 catch { translation = null; }
-                if (translation != null) LiveCache.Put(job.From, job.To, job.Word, translation);
-                else LiveCache.PutMiss(job.From, job.To, job.Word);
+                if (translation != null) LiveCache.Put(job.From, job.To, job.Text, translation);
+                else LiveCache.PutMiss(job.From, job.To, job.Text);
             }
             if (translation == null) continue;   // offline: the text stays as typed
-            translation = LiveTranslate.MatchCase(job.Word, translation);
-            if (string.Equals(translation, job.Word, StringComparison.Ordinal)) continue;
+            translation = LiveTranslate.MatchSentenceCase(job.Text, translation);
+            // keep the sentence's closing punctuation if the endpoint dropped it
+            if (job.Text.Length > 0 && job.Text[^1] is '.' or '!' or '?' or '…'
+                && translation.Length > 0 && translation[^1] is not ('.' or '!' or '?' or '…'))
+                translation += job.Text[^1];
+            if (string.Equals(translation, job.Text, StringComparison.Ordinal)) continue;
             lock (LiveLock)
             {
                 // the user may have clicked away while the network answered:
@@ -1056,6 +1104,7 @@ public static class LayoutSwitcher
         if (vk == VK_BACK)
         {
             if (_word.Count > 0) _word.RemoveAt(_word.Count - 1);
+            LivePauseTimer.Change(Timeout.Infinite, Timeout.Infinite);
             lock (LiveLock) LiveSegment.Backspace();
             _lastWasSpace = false;
             _lastPunctuation = '\0';
@@ -1088,9 +1137,9 @@ public static class LayoutSwitcher
         bool typedEnglish = lang == 0x09;          // English (any variant)
         bool pairLayout = typedEnglish || lang == 0x19;
         var settings = Settings.Current;
-        bool live = settings.LiveTranslateEnabled && pairLayout && !IsPasswordField(focus);
-        // the translator owns the word while it is on: T9 and the layout
-        // switcher stand down instead of fighting it for the same text
+        bool live = settings.LiveTranslateEnabled && !IsPasswordField(focus);
+        // the translator owns the text while it is on: T9 and the layout
+        // switcher stand down instead of fighting it for the same sentences
         bool t9 = !live && settings.T9Enabled && pairLayout && !IsPasswordField(focus);
 
         if (LetterKeys.TryGetValue(vk, out var letters))
@@ -1129,12 +1178,24 @@ public static class LayoutSwitcher
             if (_word.Count > 64) _word.Clear();   // not a word any more
             if (live)
             {
-                char typedChar = typedEnglish ? letters.En : letters.Ru;
+                // the character as it lands on screen: mapped for RU/EN, asked from
+                // Windows for any other layout the chosen languages may be typed in
+                char typedChar = pairLayout
+                    ? (upper ? char.ToUpperInvariant(typedEnglish ? letters.En : letters.Ru)
+                             : typedEnglish ? letters.En : letters.Ru)
+                    : BoundaryChar(vk, scan, thread);
                 lock (LiveLock)
                 {
-                    if (LiveSegment.Text.Length > 500 && !LiveSegment.HasPending) LiveSegment.Reset();
-                    LiveSegment.Append(upper ? char.ToUpperInvariant(typedChar) : typedChar);
+                    _liveWindow = fg;
+                    _liveFocus = focus;
+                    if (typedChar == '\0') LiveSegment.Reset();
+                    else
+                    {
+                        if (LiveSegment.Length > 2000 && !LiveSegment.HasPending) LiveSegment.Reset();
+                        LiveSegment.Append(typedChar);
+                    }
                 }
+                RestartLivePause();
             }
             _lastWasSpace = false;
             _lastPunctuation = '\0';
@@ -1146,8 +1207,8 @@ public static class LayoutSwitcher
         // anything else ends the word
         var word = _word.ToArray();
         _word.Clear();
-        if (!pairLayout) { ResetTypingState(); return false; }
         if (IsPasswordField(focus)) { ResetTypingState(); return false; }
+        if (!pairLayout && !live) { ResetTypingState(); return false; }
 
         // T9: a second space in a row becomes ". " (like on a phone), or is
         // simply swallowed so spaces do not pile up
@@ -1174,36 +1235,43 @@ public static class LayoutSwitcher
         if (live)
         {
             // Enter/Tab usually send the text or leave the field: pending
-            // replacements must not land in whatever comes next
+            // replacements must not land in whatever comes next. A sentence
+            // without a full stop translates on the typing pause before Enter.
             if (vk is VK_RETURN or VK_TAB)
             {
+                LivePauseTimer.Change(Timeout.Infinite, Timeout.Infinite);
                 lock (LiveLock) LiveSegment.Reset();
             }
             else
             {
                 char boundaryChar = vk == VK_SPACE ? ' ' : boundary;
-                if (boundaryChar != '\0')
+                if (boundaryChar == '\0')
                 {
-                    string typedWord = WordText(word, typedEnglish, word.Length);
-                    // trailing layout punctuation ("hello," / "привет.") is not part of the word
-                    int trim = typedWord.Length;
-                    while (trim > 0 && !char.IsLetter(typedWord[trim - 1])) trim--;
-                    string core = typedWord[..trim];
+                    // a key we cannot read as a character: the model no longer
+                    // matches the screen, so nothing may be replaced
+                    LivePauseTimer.Change(Timeout.Infinite, Timeout.Infinite);
+                    lock (LiveLock) LiveSegment.Reset();
+                }
+                else
+                {
                     lock (LiveLock)
                     {
+                        _liveWindow = fg;
+                        _liveFocus = focus;
                         LiveSegment.Append(boundaryChar);
-                        var dir = !codeContext && LiveTranslate.WorthTranslating(core)
-                            ? LiveTranslate.DirectionFor(core, settings.LiveTranslateDirection)
-                            : null;
-                        if (dir != null)
+                        // a finished sentence (". " / "! " / "? "), or a long chunk
+                        // with no full stop, translates as one whole piece
+                        if (boundaryChar == ' ')
                         {
-                            var job = LiveSegment.CompleteWord(core, dir.Value.From, dir.Value.To,
-                                typedWord.Length - trim + 1);
-                            if (job != null) LiveEnqueue(job, fg, focus);
+                            var chunk = LiveSegment.ChunkText;
+                            if (LiveTranslate.EndsSentence(chunk) || chunk.Trim().Length >= LiveLongChunk)
+                                TryCompleteLiveChunk(settings, LiveSegment.Length - 1);
                         }
                     }
+                    RestartLivePause();
                 }
             }
+            if (!pairLayout) return false;   // no layout switching/T9 outside the RU/EN pair
         }
 
         if (!live && word.Length >= 2 && settings.AutoLayoutSwitch && !codeContext)

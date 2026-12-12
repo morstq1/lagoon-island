@@ -2,6 +2,29 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.11.0 — 2026-12-13
+
+- **Updates are now tiny.** Instead of downloading the whole 87 MB package, the island fetches only the files that actually changed — about 1 MB for a typical update. If anything about the delta does not check out, it honestly falls back to the full download.
+- **Cancel button right in the update pill** — stop the download with one click without opening the island.
+- **Real-time translator fixed and grown up:** it now translates whole sentences instead of word-by-word mush, and you can pick from 16 languages for both source (or Auto) and target, with a swap button.
+- **Music:** radio stations with favorites, your own audio files and playlists, built-in web players for YouTube Music, YouTube, Spotify, SoundCloud, Deezer, Apple Music, Yandex Music and VK Music (sign-in happens on the services themselves), sleep timer, alarm snooze for 9 minutes, a real visualizer in the pill driven by the system sound, and a "What's playing?" button.
+- **Weather:** hourly chart for 24 hours and rain warnings ("rain starts in ~N min").
+- **System cards:** Windows notification history, network monitor (overall speed and programs with open connections), disk cleanup finder for large files (deletion only to the Recycle Bin after confirmation).
+- **Download by link:** paste a link on the Files tab and get the video or audio (mp3) into Downloads\Lagoon.
+- **Translate a screen area:** select an area, OCR plus translation, result in the island.
+- **Pinned window fixed:** the glowing frame is now thin strips that actually show, follow the window without lag, and the island no longer opens and closes by itself; if Windows refuses to pin, the toast honestly says why.
+- More never-convert words: ещё, еще and friends.
+- **Обновления стали крошечными.** Вместо всего пакета на 87 МБ остров скачивает только изменившиеся файлы — около 1 МБ на обычное обновление. Если с дельтой что-то не сходится, честно откатывается к полной загрузке.
+- **Кнопка «Отмена» прямо в пилюле обновления** — остановить загрузку одним кликом, не открывая остров.
+- **Переводчик в реальном времени починен и повзрослел:** теперь переводит предложения целиком вместо пословной каши, а языков — 16 на выбор для исходного (или «Авто») и целевого, с кнопкой смены местами.
+- **Музыка:** радиостанции с избранным, свои аудиофайлы и плейлисты, встроенные веб-плееры YouTube Music, YouTube, Spotify, SoundCloud, Deezer, Apple Music, Яндекс Музыки и VK Музыки (вход — на самих сервисах), таймер сна, будильник с «Отложить» на 9 минут, настоящий визуализатор в пилюле от системного звука и кнопка «Что играет?».
+- **Погода:** почасовой график на 24 часа и предупреждение о дожде («дождь начнётся через ~N мин»).
+- **Карточки системы:** история уведомлений Windows, монитор сети (общая скорость и программы с открытыми соединениями), поиск больших файлов для очистки диска (удаление только в Корзину после подтверждения).
+- **Скачивание по ссылке:** вставьте ссылку на вкладке «Файлы» и получите видео или аудио (mp3) в Загрузки\Lagoon.
+- **Перевод области экрана:** выделение области, OCR и перевод, результат в острове.
+- **Закрепление окна починено:** светящаяся рамка теперь тонкими полосами, реально видна, ходит за окном без лагов, а остров больше не открывается и не закрывается сам; если Windows откажет закрепить, тост честно скажет почему.
+- Ещё слова-исключения: ещё, еще и друзья.
+
 ## 2.10.0 — 2026-12-12
 
 - **Updates without the installer, and the island does not disappear.** Clicking Update now downloads the new version while the island stays on screen showing an "Updating Lagoon" pill with a progress bar and percent, then swaps its own files in place and the new version takes the old one's place. Works for installed and portable copies alike; the silent installer remains only as a fallback if the in-place swap cannot be done. Downloads are still verified against the SHA-256 digest GitHub publishes.

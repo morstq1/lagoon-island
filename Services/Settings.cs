@@ -153,10 +153,14 @@ public sealed class Settings
     public bool T9DoubleSpacePeriod { get; set; } = true;
     /// <summary>The T9 card in Settings starts folded, like the Zapret card.</summary>
     public bool T9Expanded { get; set; }
-    /// <summary>Real-time translator: typed words are replaced by their translation as you type. Off by default.</summary>
+    /// <summary>Real-time translator: typed sentences are replaced by their translation as you type. Off by default.</summary>
     public bool LiveTranslateEnabled { get; set; }
-    /// <summary>"auto" (by the word's script), "ru-en" or "en-ru". See LiveTranslate.</summary>
+    /// <summary>Legacy three-way direction ("auto"/"ru-en"/"en-ru"); migrated to the pair below. See LiveTranslate.</summary>
     public string LiveTranslateDirection { get; set; } = "auto";
+    /// <summary>Translator source language code, or "auto" to detect ("" = not chosen yet, use the legacy direction).</summary>
+    public string LiveTranslateFrom { get; set; } = "";
+    /// <summary>Translator target language code ("" = not chosen yet).</summary>
+    public string LiveTranslateTo { get; set; } = "";
     /// <summary>The live-translate card in Settings starts folded, like the T9 card.</summary>
     public bool LiveTranslateExpanded { get; set; }
     /// <summary>The island stays where it is: no dragging, no swipe-away.</summary>
@@ -278,7 +282,7 @@ public sealed class Settings
     public bool HomeMusic { get; set; } = true;
     public bool HomeWeather { get; set; } = true;
     public List<string> Actions { get; set; } =
-        ["region", "full", "ocr", "qr", "picker", "cleantext", "record", "command", "translate", "pin", "livetranslate"];
+        ["region", "full", "ocr", "qr", "picker", "cleantext", "record", "command", "translate", "pin", "livetranslate", "screentranslate"];
 
     // actions
     public string Command { get; set; } = "";

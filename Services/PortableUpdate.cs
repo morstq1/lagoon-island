@@ -21,11 +21,15 @@ public static class PortableUpdate
     /// <summary>
     /// Copy every staged file into the island's folder, renaming whatever is in the way
     /// aside first. Files that exist only in the target (the uninstaller of an installed
-    /// copy, user files) are left alone. On any failure everything renamed is put back and
-    /// the exception rethrown — the old version stays whole and runnable.
+    /// copy, user files) are left alone, except the ones named in
+    /// <paramref name="removeRelative"/> — files the previous version's manifest lists and
+    /// the new version no longer carries; those are renamed aside too (the next start
+    /// deletes them with the other leftovers). On any failure everything renamed is put
+    /// back and the exception rethrown — the old version stays whole and runnable.
     /// Returns the renamed-aside files (for tests; production cleanup is by suffix).
     /// </summary>
-    public static IReadOnlyList<string> SwapInPlace(string staging, string target)
+    public static IReadOnlyList<string> SwapInPlace(string staging, string target,
+                                                    IReadOnlyCollection<string>? removeRelative = null)
     {
         var renamed = new List<(string Original, string Aside)>();
         var placed = new List<string>();
@@ -46,6 +50,16 @@ public static class PortableUpdate
                 File.Copy(file, dest);
                 placed.Add(dest);
             }
+            if (removeRelative != null)
+                foreach (var relative in removeRelative)
+                {
+                    var dest = Path.Combine(target, relative.Replace('/', Path.DirectorySeparatorChar));
+                    if (!File.Exists(dest) || placed.Contains(dest)) continue;
+                    var aside = dest + OldSuffix;
+                    if (File.Exists(aside)) File.Delete(aside);
+                    File.Move(dest, aside);
+                    renamed.Add((dest, aside));
+                }
         }
         catch
         {

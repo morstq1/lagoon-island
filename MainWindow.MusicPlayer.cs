@@ -153,6 +153,31 @@ public partial class MainWindow
         RemeasureMusic();
     }
 
+    /// <summary>
+    /// "What is playing?" There is no reliable free song-recognition API without a key (AudD/ACRCloud need
+    /// one), so this does the honest maximum: the track Windows media controls already know, with a click
+    /// to find it in its service. Unknown sound is said to be unknown, never guessed.
+    /// </summary>
+    private void MusicWhat_Click(object sender, RoutedEventArgs e)
+    {
+        var m = _lastMedia;
+        if (m == null || m.Title.Length == 0)
+        {
+            ShowToast("\uE8D6", L.T("Не знаю, что играет"),
+                L.T("Плеер не сообщает Windows название трека, а бесплатного распознавания по звуку без ключа не существует — остров не гадает."));
+            return;
+        }
+        var text = m.Artist.Length > 0 ? $"{m.Artist} — {m.Title}" : m.Title;
+        var source = MusicSources.Find(m.AppId) ?? MusicSources.Named(m.SourceApp);
+        ShowToast("\uE8D6", text,
+            source != null ? L.F("Нажмите, чтобы найти в {0}", source.Name) : L.T("Нажмите, чтобы найти в интернете"),
+            () =>
+            {
+                if (source != null) MusicSources.Open(source, text);
+                else SafeShell.OpenUrl("https://www.google.com/search?q=" + Uri.EscapeDataString(text));
+            });
+    }
+
     /// <summary>A site's own playlists page, the liked stations, or the folders of the user's music.</summary>
     private void MusicPlaylists_Click(object sender, RoutedEventArgs e) => _ = ShowPlaylistsAsync();
 
@@ -258,6 +283,46 @@ public partial class MainWindow
     {
         _player.Close();
         CloseMusicSite();
+    }
+
+    // ------------------------------------------------------------------ sleep timer
+
+    private int _sleepMinutes;
+    private DateTime _sleepUntil;
+    private readonly System.Windows.Threading.DispatcherTimer _sleepTimer = new() { Interval = TimeSpan.FromSeconds(5) };
+
+    /// <summary>One button cycles 15/30/45/60/90 minutes and off; the tooltip says what is left.</summary>
+    private void MusicSleep_Click(object sender, RoutedEventArgs e)
+    {
+        _sleepMinutes = SleepTimer.Next(_sleepMinutes);
+        _sleepTimer.Stop();
+        if (_sleepMinutes == 0)
+        {
+            MusicSleepButton.Opacity = 0.55;
+            MusicSleepButton.ToolTip = L.T("Таймер сна");
+            ShowToast("\uE708", L.T("Таймер сна выключен"), null);
+            return;
+        }
+        _sleepUntil = DateTime.Now.AddMinutes(_sleepMinutes);
+        _sleepTimer.Tick -= SleepTick;
+        _sleepTimer.Tick += SleepTick;
+        _sleepTimer.Start();
+        MusicSleepButton.Opacity = 1;
+        MusicSleepButton.ToolTip = L.F("Таймер сна: музыка остановится в {0}", _sleepUntil.ToString("HH:mm"));
+        ShowToast("\uE708", L.F("Таймер сна: {0} мин", _sleepMinutes), L.F("Музыка остановится в {0}", _sleepUntil.ToString("HH:mm")));
+    }
+
+    private void SleepTick(object? sender, EventArgs e)
+    {
+        if (DateTime.Now < _sleepUntil) return;
+        _sleepTimer.Stop();
+        _sleepMinutes = 0;
+        MusicSleepButton.Opacity = 0.55;
+        MusicSleepButton.ToolTip = L.T("Таймер сна");
+        _player.Pause();
+        _ = _media.PauseCurrent();
+        _pinnedOpen = false;
+        SetMode(Mode.Compact);
     }
 
     // ------------------------------------------------------------------ the services' own sites

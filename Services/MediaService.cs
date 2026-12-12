@@ -368,6 +368,17 @@ public sealed class MediaService
     /// <summary>The service open in Lagoon's own player window: Windows only sees "msedgewebview2.exe".</summary>
     public static string WebPlayerName { get; set; } = "";
 
+    /// <summary>Pause whatever is playing (the sleep timer); nothing starts again by itself.</summary>
+    public async Task PauseCurrent()
+    {
+        try
+        {
+            if (_session != null) await _session.TryPauseAsync();
+            else if (_legacy != null) LegacyPlayers.PlayPause(_legacy);
+        }
+        catch (Exception ex) { Log.Write("media: pause current: " + ex.GetType().Name + ": " + ex.Message); }
+    }
+
     /// <summary>Pause this app's session, whichever one the island shows.</summary>
     public async Task Pause(string appId)
     {

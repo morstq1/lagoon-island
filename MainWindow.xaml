@@ -185,6 +185,7 @@
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
           <Border x:Name="ToastBadge" Width="36" Height="36" CornerRadius="18" Background="{DynamicResource ChipBg}">
             <TextBlock x:Name="ToastIcon" FontFamily="{StaticResource IconFont}" FontSize="15"
@@ -197,6 +198,11 @@
                          Foreground="{DynamicResource AccentBlue}" Background="{DynamicResource ChipBg}"
                          BorderThickness="0" Visibility="Collapsed"/>
           </StackPanel>
+          <!-- stop the update download right from the pill, without opening the island;
+               shown only while an update is downloading (MainWindow.Updates) -->
+          <Button x:Name="ToastCancelButton" Grid.Column="2" Style="{StaticResource GhostPill}"
+                  Content="Отмена" Padding="12,6" Margin="12,0,0,0" VerticalAlignment="Center"
+                  Visibility="Collapsed" Click="CancelUpdate_Click"/>
         </Grid>
 
         <!-- ================= CLAUDE CODE ================= -->
@@ -543,11 +549,14 @@
                 <Button x:Name="MusicBackButton" Style="{StaticResource IconButton}" Content="&#xE72B;" FontSize="13" Width="32" Height="32"
                         Margin="0,0,6,0" ToolTip="Назад" Click="MusicBack_Click" Visibility="Collapsed"/>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+                  <Button x:Name="MusicWhatButton" Style="{StaticResource ToolChip}" Content="Что играет?" Margin="0,0,6,0" Click="MusicWhat_Click"/>
                   <Button x:Name="MusicPlaylistsButton" Style="{StaticResource ToolChip}" Content="Плейлисты" Click="MusicPlaylists_Click"/>
                   <Button x:Name="MusicFolderButton" Style="{StaticResource IconButton}" Content="&#xE8B7;" FontSize="13" Width="32" Height="32"
                           Margin="6,0,0,0" ToolTip="Выберите папку с музыкой" Click="MusicFolder_Click" Visibility="Collapsed"/>
                   <Button x:Name="MusicViewButton" Style="{StaticResource IconButton}" Content="&#xE70E;" FontSize="13" Width="32" Height="32"
                           Margin="6,0,0,0" ToolTip="Плеер со словами или сайт" Click="MusicView_Click" Visibility="Collapsed"/>
+                  <Button x:Name="MusicSleepButton" Style="{StaticResource IconButton}" Content="&#xE708;" FontSize="13" Width="32" Height="32"
+                          Margin="6,0,0,0" ToolTip="Таймер сна" Click="MusicSleep_Click" Opacity="0.55"/>
                   <Button x:Name="MusicStopButton" Style="{StaticResource IconButton}" Content="&#xE711;" FontSize="13" Width="32" Height="32"
                           Margin="6,0,0,0" ToolTip="Остановить и закрыть плеер" Click="MusicStop_Click" Visibility="Collapsed"/>
                 </StackPanel>
@@ -570,6 +579,7 @@
             <!-- ======== WEATHER ======== -->
             <Grid x:Name="WeatherPage" Width="680" Visibility="Collapsed">
               <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
               </Grid.RowDefinitions>
@@ -719,6 +729,18 @@
                   </StackPanel>
                 </Border>
               </UniformGrid>
+
+              <!-- the next 24 hours as a chart, and the rain warning over it -->
+              <Border Grid.Row="2" Style="{StaticResource Tile}" Margin="0,10,0,0">
+                <StackPanel>
+                  <DockPanel>
+                    <TextBlock x:Name="RainWarningText" DockPanel.Dock="Right" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{DynamicResource Accent}" TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
+                    <TextBlock Style="{StaticResource Caption}" Text="БЛИЖАЙШИЕ 24 ЧАСА"/>
+                  </DockPanel>
+                  <v:WeatherChart x:Name="WeatherDayChart" Span="24" Height="104" Margin="0,6,0,0"/>
+                </StackPanel>
+              </Border>
             </Grid>
 
             <!-- ======== CHAT ======== -->
@@ -1002,6 +1024,59 @@
                   </StackPanel>
                 </StackPanel>
               </Border>
+              <!-- Windows notification history (with the user's permission) -->
+              <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
+                <StackPanel>
+                  <DockPanel>
+                    <Button x:Name="NotifyHistoryToggle" DockPanel.Dock="Right" Style="{StaticResource ToolChip}"
+                            Content="Развернуть ▾" Padding="10,3,10,3" Margin="10,0,0,0"
+                            VerticalAlignment="Center" Click="NotifyHistoryToggle_Click"/>
+                    <TextBlock Style="{StaticResource Caption}" Text="УВЕДОМЛЕНИЯ WINDOWS" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <StackPanel x:Name="NotifyHistoryBody" Visibility="Collapsed">
+                    <StackPanel x:Name="NotifyHistoryList" Margin="0,8,0,0"/>
+                    <TextBlock x:Name="NotifyHistoryNote" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,6,0,0"
+                               TextWrapping="Wrap" Visibility="Collapsed"/>
+                    <Button x:Name="NotifyHistorySettings" Style="{StaticResource ToolChip}" Content="Открыть настройки уведомлений Windows"
+                            Padding="11,5" Margin="0,8,0,0" HorizontalAlignment="Left" Visibility="Collapsed"
+                            Click="NotifyHistorySettings_Click"/>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+              <!-- network: whole-PC speed + programs holding connections (per-program bytes need admin) -->
+              <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
+                <StackPanel>
+                  <DockPanel>
+                    <Button x:Name="NetworkToggle" DockPanel.Dock="Right" Style="{StaticResource ToolChip}"
+                            Content="Развернуть ▾" Padding="10,3,10,3" Margin="10,0,0,0"
+                            VerticalAlignment="Center" Click="NetworkToggle_Click"/>
+                    <TextBlock x:Name="NetworkSummary" DockPanel.Dock="Right" Style="{StaticResource Muted}"
+                               TextTrimming="CharacterEllipsis" MaxWidth="300" VerticalAlignment="Center"/>
+                    <TextBlock Style="{StaticResource Caption}" Text="СЕТЬ" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <StackPanel x:Name="NetworkBody" Visibility="Collapsed">
+                    <StackPanel x:Name="NetworkList" Margin="0,8,0,0"/>
+                    <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                               Text="Windows без прав администратора не отдаёт трафик по программам, поэтому здесь общая скорость компьютера и программы с открытыми соединениями."/>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+              <!-- disk: big files in the user's folders, deleted only on confirmation, to the Recycle Bin -->
+              <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
+                <StackPanel>
+                  <DockPanel>
+                    <Button x:Name="DiskToggle" DockPanel.Dock="Right" Style="{StaticResource ToolChip}"
+                            Content="Развернуть ▾" Padding="10,3,10,3" Margin="10,0,0,0"
+                            VerticalAlignment="Center" Click="DiskToggle_Click"/>
+                    <TextBlock Style="{StaticResource Caption}" Text="ОЧИСТКА ДИСКА" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <StackPanel x:Name="DiskBody" Visibility="Collapsed">
+                    <StackPanel x:Name="DiskList" Margin="0,8,0,0"/>
+                    <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                               Text="Самые большие файлы в ваших папках (Загрузки, Рабочий стол, Документы, Изображения, Видео). Ничего не удаляется само: удаление — только по вашему подтверждению и в Корзину."/>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
               <!-- Zapret (Flowseal): strategy choice + the service.bat settings, in the island -->
               <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
                 <StackPanel>
@@ -1159,6 +1234,30 @@
                   </ScrollViewer>
                   <TextBlock x:Name="FilesSharedEmpty" Style="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"
                              Text="Пока пусто. Добавьте файлы — телефон сможет их скачать по QR-коду, а кнопкой «В Telegram» они уйдут в ваш чат с ботом."/>
+                </StackPanel>
+              </Border>
+              <!-- download a video or its audio by link (yt-dlp, fetched once on first use) -->
+              <Border Style="{StaticResource Tile}" Margin="0,10,0,0">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Caption}" Text="СКАЧАТЬ ПО ССЫЛКЕ"/>
+                  <DockPanel Margin="0,8,0,0">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+                      <Button x:Name="DownloadVideoButton" Style="{StaticResource AccentPill}" Content="Видео"
+                              Click="DownloadVideo_Click"/>
+                      <Button x:Name="DownloadAudioButton" Style="{StaticResource GhostPill}" Padding="12,6"
+                              Content="Аудио" Margin="6,0,0,0" Click="DownloadAudio_Click"/>
+                    </StackPanel>
+                    <Grid>
+                      <TextBox x:Name="DownloadLinkBox" Style="{StaticResource SoftBox}" Height="34"
+                               TextChanged="DownloadLink_TextChanged"/>
+                      <TextBlock x:Name="DownloadLinkHint" Text="Ссылка на видео" Style="{StaticResource Muted}"
+                                 Margin="14,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                    </Grid>
+                  </DockPanel>
+                  <TextBlock x:Name="DownloadStatus" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,6,0,0"
+                             TextWrapping="Wrap" Visibility="Collapsed"/>
+                  <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                             Text="Файл ляжет в Загрузки\Lagoon. Для личного использования; защищённый DRM контент не скачивается."/>
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource Tile}" Margin="0,10,0,0">
@@ -1524,16 +1623,18 @@
                         </DockPanel>
                         <StackPanel x:Name="LiveTranslateBody" Visibility="Collapsed">
                           <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,8"
-                                     Text="Включили — и остров переводит текст, который вы печатаете в других программах: закончили слово пробелом или знаком препинания, и оно заменяется переводом. Выключили — ничего не трогает. Пока переводчик включён, автораскладка и Т9 не спорят с ним за слова. Пароли остров не трогает. По умолчанию выключен, включается также Ctrl+Alt+Y."/>
+                                     Text="Включили — и остров переводит предложения, которые вы печатаете в других программах: закончили предложение точкой и пробелом — оно заменяется переводом целиком, с нормальной грамматикой. Без точки перевод сработает после короткой паузы в наборе, поэтому перед Enter дайте ему секунду. Выключили — ничего не трогает. Пока переводчик включён, автораскладка и Т9 не спорят с ним за текст. Пароли остров не трогает. По умолчанию выключен, включается также Ctrl+Alt+Y."/>
                           <CheckBox x:Name="LiveTranslateSwitch" Style="{StaticResource Switch}" Click="LiveTranslate_Click" Content="Переводчик включён"/>
                           <DockPanel Margin="0,4,0,0">
-                            <ComboBox x:Name="LiveTranslateDirectionBox" DockPanel.Dock="Right" Style="{StaticResource SoftCombo}" Width="220" SelectionChanged="LiveTranslateDirection_Changed">
-                              <ComboBoxItem Content="Авто: по языку слова"/>
-                              <ComboBoxItem Content="Русский → английский"/>
-                              <ComboBoxItem Content="Английский → русский"/>
-                            </ComboBox>
-                            <TextBlock Text="Направление перевода" FontSize="13" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="LiveTranslateFromBox" DockPanel.Dock="Right" Style="{StaticResource SoftCombo}" Width="220" SelectionChanged="LiveTranslatePair_Changed"/>
+                            <TextBlock Text="Исходный язык" FontSize="13" VerticalAlignment="Center"/>
                           </DockPanel>
+                          <DockPanel Margin="0,6,0,0">
+                            <ComboBox x:Name="LiveTranslateToBox" DockPanel.Dock="Right" Style="{StaticResource SoftCombo}" Width="220" SelectionChanged="LiveTranslatePair_Changed"/>
+                            <TextBlock Text="Язык перевода" FontSize="13" VerticalAlignment="Center"/>
+                          </DockPanel>
+                          <Button Style="{StaticResource GhostPill}" HorizontalAlignment="Left" Padding="12,6" Margin="0,8,0,0"
+                                  Content="Поменять языки местами" Click="LiveTranslateSwap_Click"/>
                         </StackPanel>
                       </StackPanel>
                     </Border>

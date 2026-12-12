@@ -121,6 +121,11 @@ public partial class MainWindow
             ? L.F("Сейчас идёт: {0:0.#} мм · вероятность {1}%", w.PrecipNow, Math.Round(w.PrecipChance))
             : L.F("За сегодня · вероятность {0}%", Math.Round(w.PrecipChance));
 
+        WeatherDayChart.Show(w.Hourly, w.PlaceNow);
+        var rain = RainWarning.Text(RainWarning.For(w, w.PlaceNow));
+        RainWarningText.Text = rain ?? "";
+        RainWarningText.Visibility = rain == null ? Visibility.Collapsed : Visibility.Visible;
+
         HoursPanel.Children.Clear();
         foreach (var h in w.Hours.Take(4))
         {

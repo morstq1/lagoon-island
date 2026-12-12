@@ -42,12 +42,24 @@ public partial class MainWindow
         if (_vizDemo != null) bands = _vizDemo();
         else { _viz.Frame(); bands = _viz.Bands; }
         foreach (var v in LiveVizViews()) { v.Color = _vizColor; v.Push(bands); }
+        // the pill's four bars: bass, low-mid, high-mid, treble of the same real sound
+        if (EqBars.IsVisible)
+        {
+            var bars = EqBars.Children.OfType<System.Windows.Shapes.Rectangle>().ToList();
+            for (int i = 0; i < bars.Count; i++)
+            {
+                int from = bands.Length * i / bars.Count, to = Math.Max(from + 1, bands.Length * (i + 1) / bars.Count);
+                double level = bands.Skip(from).Take(to - from).DefaultIfEmpty(0).Max();
+                ((ScaleTransform)bars[i].RenderTransform).ScaleY = Math.Clamp(0.15 + level, 0.15, 1);
+            }
+        }
     }
 
     /// <summary>Once a second: start or stop the capture and the 30 fps drawing.</summary>
     private void VizControl()
     {
-        bool views = LiveVizViews().Any();
+        // a music widget on screen, or the pill's equaliser while music plays
+        bool views = LiveVizViews().Any() || EqBars.IsVisible;
         if (_vizDemo != null) { if (views && !_vizTimer.IsEnabled) _vizTimer.Start(); return; }
         bool want = views && MusicVizStyle != null && _lastMedia?.IsPlaying == true && !_fullscreenHidden && !_gameMode
                     && (DateTime.Now - _viz.FailedAt).TotalSeconds > 30;

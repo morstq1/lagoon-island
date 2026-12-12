@@ -161,28 +161,20 @@ public partial class MainWindow
     private static string FormatTime(TimeSpan t) =>
         t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : $"{(int)t.TotalMinutes}:{t.Seconds:00}";
 
+    /// <summary>
+    /// The pill's equaliser is driven by the real system sound (see WidgetViz: the same loopback capture as the
+    /// music widget), not by a made-up animation. Here it only settles back down when the music stops.
+    /// </summary>
     private void SetEqualizer(bool on)
     {
         if (on == _eqRunning) return;
         _eqRunning = on;
+        if (on) return;
         foreach (var bar in EqBars.Children.OfType<Rectangle>())
         {
             var scale = (ScaleTransform)bar.RenderTransform;
-            if (on)
-            {
-                scale.BeginAnimation(ScaleTransform.ScaleYProperty,
-                    Slow(new DoubleAnimation(0.25, 1.0, TimeSpan.FromMilliseconds(_rng.Next(280, 560)))
-                    {
-                        AutoReverse = true,
-                        RepeatBehavior = RepeatBehavior.Forever,
-                        EasingFunction = new SineEase(),
-                    }, 30));
-            }
-            else
-            {
-                scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-                scale.ScaleY = 0.4;
-            }
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            scale.ScaleY = 0.25;
         }
     }
 

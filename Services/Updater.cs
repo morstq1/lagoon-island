@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.IO;
+using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -135,21 +137,30 @@ public static class Updater
             throw new InvalidOperationException("This release has no checksum to verify the update with");
 
         var path = Path.Combine(Path.GetTempPath(), fileName);
-        using (var resp = await Http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, ct))
+        try
         {
-            resp.EnsureSuccessStatusCode();
-            long total = resp.Content.Headers.ContentLength ?? size;
-            await using var src = await resp.Content.ReadAsStreamAsync(ct);
-            await using var dst = File.Create(path);
-            var buf = new byte[81920];
-            long done = 0;
-            int n;
-            while ((n = await src.ReadAsync(buf, ct)) > 0)
+            using (var resp = await Http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, ct))
             {
-                await dst.WriteAsync(buf.AsMemory(0, n), ct);
-                done += n;
-                if (total > 0) progress?.Report((double)done / total);
+                resp.EnsureSuccessStatusCode();
+                long total = resp.Content.Headers.ContentLength ?? size;
+                await using var src = await resp.Content.ReadAsStreamAsync(ct);
+                await using var dst = File.Create(path);
+                var buf = new byte[81920];
+                long done = 0;
+                int n;
+                while ((n = await src.ReadAsync(buf, ct)) > 0)
+                {
+                    await dst.WriteAsync(buf.AsMemory(0, n), ct);
+                    done += n;
+                    if (total > 0) progress?.Report((double)done / total);
+                }
             }
+        }
+        catch
+        {
+            // cancelled or failed halfway: no partial update file is left behind
+            try { File.Delete(path); } catch { /* temp leftovers are fine */ }
+            throw;
         }
 
         // the file must be exactly what GitHub says it published
@@ -163,6 +174,86 @@ public static class Updater
             }
         }
         return path;
+    }
+
+    /// <summary>
+    /// The fast route: download only the changed files of the release zip (see
+    /// <see cref="DeltaUpdate"/>) into a staging folder. Returns null when the delta route
+    /// cannot be used for this release or download — the caller then takes the full zip.
+    /// Cancellation is not a fallback: it propagates.
+    /// </summary>
+    public static async Task<DeltaUpdate.DeltaResult?> TryDownloadDeltaAsync(
+        UpdateInfo info, IProgress<double>? progress, CancellationToken ct = default)
+    {
+        if (info.ZipUrl == null || !Uri.TryCreate(info.ZipUrl, UriKind.Absolute, out var uri) ||
+            uri.Scheme != Uri.UriSchemeHttps || !uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase))
+            return null;
+        // same policy as the full download: a release with no published digest is not trusted
+        if (string.IsNullOrWhiteSpace(info.ZipSha256) || info.ZipSha256.Length != 64 || info.ZipSize <= 0)
+            return null;
+        try
+        {
+            var target = AppContext.BaseDirectory.TrimEnd('\\');
+            return await DeltaUpdate.DownloadAsync(
+                (offset, length, token) => FetchRangeAsync(uri, offset, length, token),
+                info.ZipSize, target, progress, ct);
+        }
+        catch (OperationCanceledException) { throw; }   // the user stopped it: not a fallback
+        catch (Exception ex)
+        {
+            // range refused, a broken entry, a network hiccup mid-delta: the full zip
+            // download below is the honest way out of all of them
+            Log.Write("delta update not used: " + ex.Message);
+            return null;
+        }
+    }
+
+    /// <summary>One HTTP Range request against the release zip. GitHub redirects the download
+    /// to a signed githubusercontent.com address; the Range header rides along and the
+    /// storage behind it answers 206. Anything else — a 200 (Range ignored), a redirect to
+    /// an unexpected host, a short body — is a delta fallback, decided from the headers
+    /// before the body is read, so a refused range never downloads the whole zip by accident.</summary>
+    private static async Task<byte[]> FetchRangeAsync(Uri uri, long offset, long length, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+        request.Headers.Range = new RangeHeaderValue(offset, offset + length - 1);
+        using var resp = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        var finalHost = resp.RequestMessage?.RequestUri?.Host ?? "";
+        if (!IsUsableRangeResponse(resp.StatusCode, resp.Content.Headers.ContentRange?.From, offset)
+            || !(finalHost.Equals("github.com", StringComparison.OrdinalIgnoreCase)
+                 || finalHost.EndsWith(".githubusercontent.com", StringComparison.OrdinalIgnoreCase)))
+            throw new DeltaUpdate.DeltaFallbackException(
+                $"range request answered {(int)resp.StatusCode} from {finalHost}");
+        await using var src = await resp.Content.ReadAsStreamAsync(ct);
+        using var dst = new MemoryStream((int)Math.Min(length, 8 * 1024 * 1024));
+        var buf = new byte[81920];
+        long done = 0;
+        int n;
+        while (done < length && (n = await src.ReadAsync(buf.AsMemory(0, (int)Math.Min(buf.Length, length - done)), ct)) > 0)
+        {
+            dst.Write(buf, 0, n);
+            done += n;
+        }
+        if (done != length)
+            throw new DeltaUpdate.DeltaFallbackException("a range answer came up short");
+        return dst.ToArray();
+    }
+
+    /// <summary>A range answer is usable only as 206 Partial Content starting exactly where
+    /// asked. A 200 means the server ignored Range and is sending the whole file.</summary>
+    internal static bool IsUsableRangeResponse(HttpStatusCode status, long? contentRangeFrom, long offset) =>
+        status == HttpStatusCode.PartialContent && contentRangeFrom == offset;
+
+    /// <summary>Apply a downloaded delta: swap the changed files in, rename away the files
+    /// the new version dropped, remember the new version's manifest, start it.</summary>
+    public static void ApplyDeltaUpdate(DeltaUpdate.DeltaResult delta)
+    {
+        var target = AppContext.BaseDirectory.TrimEnd('\\');
+        PortableUpdate.SwapInPlace(delta.Staging, target, delta.Removed);
+        DeltaUpdate.WriteManifest(target, delta.Entries);
+        try { Directory.Delete(delta.Staging, recursive: true); } catch { /* temp leftovers are fine */ }
+        Process.Start(new ProcessStartInfo(Path.Combine(target, "Lagoon.exe"), "--restart")
+        { UseShellExecute = false, WorkingDirectory = target });
     }
 
     /// <summary>Unpack the verified zip into a temp staging folder and return it.</summary>
@@ -190,9 +281,46 @@ public static class Updater
     {
         var staging = ExtractStaging(zipPath);
         var target = AppContext.BaseDirectory.TrimEnd('\\');
-        PortableUpdate.SwapInPlace(staging, target);
+        // remember what this version consists of (from the zip's own directory) so the next
+        // update can go the fast delta route and drop files this version no longer carries
+        IReadOnlyList<DeltaUpdate.ZipEntryInfo>? entries = null;
+        IReadOnlyCollection<string>? removed = null;
+        try
+        {
+            entries = ReadZipEntries(zipPath);
+            var old = DeltaUpdate.ReadManifest(target);
+            if (old != null)
+            {
+                var present = entries.Select(e => e.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                removed = old.Select(m => m.Name)
+                    .Where(name => DeltaUpdate.IsSafeRelativePath(name) && !present.Contains(name)
+                                   && File.Exists(Path.Combine(target, name.Replace('/', Path.DirectorySeparatorChar))))
+                    .ToList();
+            }
+        }
+        catch (Exception ex) { Log.Write("update manifest read: " + ex.Message); }
+        PortableUpdate.SwapInPlace(staging, target, removed);
+        if (entries != null) DeltaUpdate.WriteManifest(target, entries);
+        try { Directory.Delete(staging, recursive: true); } catch { /* temp leftovers are fine */ }
         Process.Start(new ProcessStartInfo(Path.Combine(target, "Lagoon.exe"), "--restart")
         { UseShellExecute = false, WorkingDirectory = target });
+    }
+
+    /// <summary>The entries of a zip already on disk, via the same central-directory parsing
+    /// the delta route uses over the network.</summary>
+    private static IReadOnlyList<DeltaUpdate.ZipEntryInfo> ReadZipEntries(string zipPath)
+    {
+        using var file = File.OpenRead(zipPath);
+        long size = file.Length;
+        long tailLength = Math.Min(size, 22 + 65535 + 1024);
+        var tail = new byte[tailLength];
+        file.Seek(size - tailLength, SeekOrigin.Begin);
+        file.ReadExactly(tail);
+        var (cdOffset, cdSize, count) = DeltaUpdate.ParseEndOfCentralDirectory(tail, size);
+        var cd = new byte[cdSize];
+        file.Seek(cdOffset, SeekOrigin.Begin);
+        file.ReadExactly(cd);
+        return DeltaUpdate.Normalize(DeltaUpdate.ParseCentralDirectory(cd, count));
     }
 
     /// <summary>

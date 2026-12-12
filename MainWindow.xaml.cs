@@ -4486,6 +4486,7 @@ public partial class MainWindow : Window
         }
         _toastKept = kept;
         ToastProgress.Visibility = Visibility.Collapsed;   // only the update pill shows its bar
+        ToastCancelButton.Visibility = Visibility.Collapsed;   // …and its cancel button
         ToastIcon.Text = glyph;
         ToastTitle.Text = title;
         ToastText.Text = text ?? "";

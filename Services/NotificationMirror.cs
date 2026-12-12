@@ -82,6 +82,33 @@ public sealed class NotificationMirror
         catch (Exception e) { Log.Write("notiftest: list failed: " + e.Message); }
     }
 
+    public sealed record Entry(string App, string Title, string Body, DateTime At);
+
+    /// <summary>
+    /// Everything Windows still holds in its notification center, newest first. Empty when access is not
+    /// allowed — the caller shows the honest "no access" screen then, not a fake list.
+    /// </summary>
+    public async Task<List<Entry>> HistoryAsync(int max = 30)
+    {
+        var result = new List<Entry>();
+        if (!Available || _listener == null) return result;
+        IReadOnlyList<UserNotification> list;
+        try { list = await _listener.GetNotificationsAsync(NotificationKinds.Toast); }
+        catch (Exception e) { Problem("history: " + e.Message); return result; }
+        foreach (var n in list)
+        {
+            try
+            {
+                var app = n.AppInfo?.DisplayInfo?.DisplayName ?? "";
+                var binding = n.Notification?.Visual?.GetBinding(KnownNotificationBindings.ToastGeneric);
+                var texts = binding?.GetTextElements().Select(t => t.Text).Where(t => !string.IsNullOrWhiteSpace(t)).ToList() ?? [];
+                result.Add(new Entry(app, texts.FirstOrDefault() ?? app, string.Join(" · ", texts.Skip(1)), n.CreationTime.LocalDateTime));
+            }
+            catch (Exception e) { Problem("a history entry: " + e.GetType().Name); }
+        }
+        return result.OrderByDescending(e => e.At).Take(max).ToList();
+    }
+
     /// <summary>
     /// New notifications since the last call (the first call only remembers what is already there). Any thread;
     /// a call while another one is still reading returns nothing.

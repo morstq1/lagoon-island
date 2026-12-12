@@ -19,6 +19,7 @@ public partial class MainWindow
         ["record"] = ("#FF6B61", "#E0352B"), ["command"] = ("#A0A0A8", "#6C6C74"),
         ["translate"] = ("#5AB0FF", "#0A84FF"), ["pin"] = ("#64D2FF", "#32ADE6"),
         ["livetranslate"] = ("#30D158", "#248A3D"),
+        ["screentranslate"] = ("#BF5AF2", "#8944AB"),
     };
 
     private static Brush ChipBrush(string id)
@@ -43,6 +44,7 @@ public partial class MainWindow
         ("translate", "\uE774", L.T("Перевести")),
         ("pin", "\uE718", L.T("Закрепить окно")),
         ("livetranslate", "\uE774", L.T("Переводчик")),
+        ("screentranslate", "\uE774", L.T("Перевести область")),
     ];
 
     private readonly ScreenRecording _recording = new();
@@ -153,6 +155,7 @@ public partial class MainWindow
                 case "translate": await TranslateSelectionAsync(); break;
                 case "pin": TogglePinWindow(); break;
                 case "livetranslate": ToggleLiveTranslate(); break;
+                case "screentranslate": await TranslateScreenRegionAsync(); break;
             }
         }
         catch (Exception ex)
@@ -242,6 +245,39 @@ public partial class MainWindow
             editor.Show();
             _ = editor.RunOcrAsync();
         });
+    }
+
+    /// <summary>Pick a region, read its text (OCR) and translate it; the result shows in the island.</summary>
+    private async Task TranslateScreenRegionAsync()
+    {
+        var img = await PickRegionAsync();
+        if (img == null) return;
+        var text = await CaptureService.RecognizeTextAsync(img);
+        if (text.Length == 0)
+        {
+            ShowToast("\uE774", L.T("Текст не найден"), L.T("Попробуйте выделить крупнее"));
+            return;
+        }
+        // any language the OCR read, into the user's translation language (auto-detected source)
+        text = text.Trim();
+        if (text.Length > 4000) text = text[..4000];
+        ShowToast("\uE774", L.T("Перевожу…"), text.Replace(Environment.NewLine, " "), ms: 4000);
+        try
+        {
+            var (result, from, to) = await CaptureService.TranslateDetailedAsync(text, _settings.TranslateTarget);
+            OpenTab(TabClip);
+            ClipSegText.IsChecked = true;
+            BuildTextTools();
+            TextToolsBox.Text = result;
+            TextToolsStatus.Text = $"{from.ToUpperInvariant()} → {to.ToUpperInvariant()} · " +
+                                   L.T("исходный текст: ") + text.Replace(Environment.NewLine, " ");
+            Remeasure();
+        }
+        catch (Exception ex)
+        {
+            Log.Write("translate screen region: " + ex.Message);
+            ShowToast("", L.T("Не получилось"), L.T("Нет связи с сервисом перевода"));
+        }
     }
 
     private async Task QrFromScreenAsync()

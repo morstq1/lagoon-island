@@ -115,6 +115,7 @@ public class LayoutSwitcherTests
     [InlineData("тг", "nu", false)]
     [InlineData("тгк", "nur", false)]
     [InlineData("нфт", "nat", false)]
+    [InlineData("ещё", "tot", false)]
     [InlineData("вк", "dr", false)]
     [InlineData("гг", "uu", false)]
     [InlineData("лол", "kjk", false)]
