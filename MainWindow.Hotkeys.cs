@@ -25,6 +25,8 @@ public partial class MainWindow
         new("record", 4, "Запись экрана", "Ctrl+Alt+R", s => s.RecordHotkey, (s, v) => s.RecordHotkey = v),
         new("theme", 2, "Сменить тему", "Ctrl+Alt+T", s => s.ThemeHotkey, (s, v) => s.ThemeHotkey = v),
         new("command", 5, "Командная строка клавишами", "Alt+Space", s => s.CommandHotkey, (s, v) => s.CommandHotkey = v),
+        new("translate", 8, "Перевести выделенный текст", "Ctrl+Alt+L", s => s.TranslateHotkey, (s, v) => s.TranslateHotkey = v),
+        new("pin", 9, "Закрепить окно поверх других", "Ctrl+Alt+P", s => s.PinHotkey, (s, v) => s.PinHotkey = v),
     ];
 
     private HotkeyAction ActionOf(string id) => HotkeyActions.First(a => a.Id == id);
@@ -142,7 +144,7 @@ public partial class MainWindow
         // while capturing, no shortcut is registered: pressing the current combination (or another
         // action's) must reach this button, not fire the action over the settings
         if (_hwnd != IntPtr.Zero)
-            for (int id = 1; id <= 7; id++) Native.UnregisterHotKey(_hwnd, id);
+            for (int id = 1; id <= 9; id++) Native.UnregisterHotKey(_hwnd, id);
         _capturingHotkey = action.Id;
         button.Content = L.T("Нажмите сочетание…");
         HotkeyStatus.Text = "";

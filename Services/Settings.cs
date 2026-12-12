@@ -171,6 +171,10 @@ public sealed class Settings
     public string ThemeHotkey { get; set; } = "Ctrl+Alt+T";
     /// <summary>Shortcut of the command bar ("" = off). "Alt+Space" also takes Ctrl+Alt+Space as a spare.</summary>
     public string CommandHotkey { get; set; } = "Alt+Space";
+    /// <summary>Shortcut that translates the selected text in the active app, RU ↔ EN ("" = off).</summary>
+    public string TranslateHotkey { get; set; } = "Ctrl+Alt+L";
+    /// <summary>Shortcut that pins the active window above all others / unpins it ("" = off).</summary>
+    public string PinHotkey { get; set; } = "Ctrl+Alt+P";
     /// <summary>The user's own command-bar commands: a name to type, and the program/site/folder/file it opens.</summary>
     public List<CustomCommand> CustomCommands { get; set; } = [];
     /// <summary>After a screenshot: false = open the editor, true = save it and copy it, only a short notice.</summary>
@@ -266,7 +270,7 @@ public sealed class Settings
     public bool HomeMusic { get; set; } = true;
     public bool HomeWeather { get; set; } = true;
     public List<string> Actions { get; set; } =
-        ["region", "full", "ocr", "qr", "picker", "cleantext", "record", "command"];
+        ["region", "full", "ocr", "qr", "picker", "cleantext", "record", "command", "translate", "pin"];
 
     // actions
     public string Command { get; set; } = "";

@@ -238,6 +238,7 @@ public partial class MainWindow
     private async Task SlowTick()
     {
         CheckAlarms();
+        SampleScreenTime();   // every 5 s inside; cheap, and only while the island runs
         UpdateWidgetPause();
         Measure("frost", CaptureFrost);   // the glass's grab loop picks up whatever changed (hidden, light graphics, a setting)
         _slowCount++;

@@ -227,10 +227,14 @@ BitmapSource bmp, out int w, out int h)
         return (result, from, to);
     }
 
-    private static async Task<(string Text, string From)> TranslateOnceAsync(string text, string to)
+    /// <summary>Translate a known pair (the selection translator: RU ↔ EN, direction by the text itself).</summary>
+    public static async Task<string> TranslatePairAsync(string text, string from, string to) =>
+        (await TranslateOnceAsync(text, to, from)).Text;
+
+    private static async Task<(string Text, string From)> TranslateOnceAsync(string text, string to, string from = "auto")
     {
         using var content = new FormUrlEncodedContent(new Dictionary<string, string> { ["q"] = text });
-        var url = $"https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl={Uri.EscapeDataString(to)}&dt=t";
+        var url = $"https://translate.googleapis.com/translate_a/single?client=gtx&sl={Uri.EscapeDataString(from)}&tl={Uri.EscapeDataString(to)}&dt=t";
         using var resp = await Http.PostAsync(url, content);
         resp.EnsureSuccessStatusCode();
         using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
@@ -238,9 +242,9 @@ BitmapSource bmp, out int w, out int h)
         foreach (var part in doc.RootElement[0].EnumerateArray())
             if (part.ValueKind == JsonValueKind.Array && part[0].ValueKind == JsonValueKind.String)
                 sb.Append(part[0].GetString());
-        var from = doc.RootElement.GetArrayLength() > 2 && doc.RootElement[2].ValueKind == JsonValueKind.String
+        var detected = doc.RootElement.GetArrayLength() > 2 && doc.RootElement[2].ValueKind == JsonValueKind.String
             ? doc.RootElement[2].GetString() ?? "" : "";
-        return (sb.ToString(), from);
+        return (sb.ToString(), detected);
     }
 
     // ----------------------------------------------------------- clean text

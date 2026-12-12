@@ -55,6 +55,8 @@ public partial class MainWindow
             SetCleanDesktop(!_settings.CleanDesktop);
             return Task.CompletedTask;
         });
+        AddToggle("speed", "\uE701", L.T("Скорость"), Color.FromRgb(0x64, 0xD2, 0xFF),
+            async () => await RunSpeedTestAsync());
 
         AddPower("", L.T("Блокировка"), () => Native.LockWorkStation());
         AddPower("", L.T("Сон"), ControlCenter.Sleep);
@@ -99,8 +101,9 @@ public partial class MainWindow
         stack.Children.Add(sub);
         circle.MouseLeftButtonUp += async (_, _) =>
         {
-            if (_controlBusy) return;
-            _controlBusy = true;
+            // the speed check takes seconds and must not lock the other tiles
+            if (_controlBusy && id != "speed") return;
+            if (id != "speed") _controlBusy = true;
             Squeeze(circle);
             if (Settings.ReadOnly)
             {
@@ -111,7 +114,7 @@ public partial class MainWindow
             }
             try { await click(); }
             catch (Exception e) { Log.Write($"control {id}: {e.Message}"); }
-            finally { _controlBusy = false; }
+            finally { if (id != "speed") _controlBusy = false; }
             await RefreshControlsAsync();
         };
         ControlTiles.Children.Add(stack);
@@ -165,6 +168,7 @@ public partial class MainWindow
             Paint("air", _demoToggles["air"], OnOff("air"));
             Paint("vpn", _demoToggles["vpn"], _demoToggles["vpn"] ? D("Рабочий", "Work") : L.T("выкл."));
             Paint("clean", _demoToggles["clean"], OnOff("clean"));
+            Paint("speed", true, "↓ " + SpeedTest.Format(87));
             BatteryLine.Visibility = Visibility.Collapsed;
             return;
         }
@@ -199,6 +203,7 @@ public partial class MainWindow
             _ => L.T("VPN-приложений не найдено — откроет настройки VPN Windows."),
         };
         Paint("clean", _settings.CleanDesktop, _settings.CleanDesktop ? L.T("вкл.") : L.T("выкл."));
+        Paint("speed", _speedBusy || _speedSub.Length > 0, _speedSub.Length > 0 ? _speedSub : L.T("проверить"));
 
         var battery = ControlCenter.Battery();
         BatteryLine.Visibility = battery == null ? Visibility.Collapsed : Visibility.Visible;

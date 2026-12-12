@@ -177,6 +177,12 @@ public partial class MainWindow
             () => { if (FocusMode.IsOn) FocusMode.End(); else FocusMode.Start(TimeSpan.FromHours(1)); }),
         (["микрофон", "mute", "mic"], _audio.MicMuted == true ? L.T("Включить микрофон") : L.T("Выключить микрофон"), "",
             () => _audio.MicMuted = !(_audio.MicMuted ?? false)),
+        (["перевести", "перевод", "translate"], L.T("Перевести выделенный текст"), "\uE774", () => _ = TranslateSelectionAsync()),
+        (["закрепить", "поверх", "pin", "always on top"], _pinned.IsPinned ? L.T("Открепить окно") : L.T("Закрепить окно поверх других"), "\uE718", TogglePinWindow),
+        (["скорость", "интернет", "speed", "speedtest"], L.T("Проверить скорость интернета"), "\uE701",
+            () => { OpenTab(TabSystem); _ = RunSpeedTestAsync(); }),
+        (["экранное время", "статистика", "screen time"], L.T("Экранное время по приложениям"), "\uE9D9",
+            () => { OpenTab(TabSystem); if (ScreenTimeBody.Visibility != Visibility.Visible) ScreenTimeToggle_Click(this, new RoutedEventArgs()); }),
     ];
 
     private List<CommandItem> BuildCommands(string query)
@@ -226,23 +232,25 @@ public partial class MainWindow
                 list.Add(new CommandItem(L.F("Таймер на {0}", FormatSpan(span)), L.T("запустить"), "", () => StartQuickTimer(span)));
         }
 
-        // "напомни позвонить маме в 19:00", "remind … через 20 мин"
-        var rm = Regex.Match(q, @"^(?:напомни(?:ть)?|нагадай|remind(?: me)?|recuérdame|erinnere(?: mich)?|lembre(?:-me)?|提醒)\s+(.+)$", RegexOptions.IgnoreCase);
-        if (rm.Success)
+        // "напомни позвонить маме в 19:00", "через 20 минут позвонить", "в 18:30 созвон"
+        bool reminderish = Regex.IsMatch(q, @"^(?:напомни|remind|через\s|завтра\s|послезавтра\s|в\s+\d{1,2}[:.]\d{2}\b)", RegexOptions.IgnoreCase);
+        if (reminderish && QuickReminder.Parse(q, DateTime.Now) is { } parsed)
         {
-            var rest = rm.Groups[1].Value;
-            var when = CalendarService.ParseWhen(rest);
-            if (when != null)
-            {
-                var title = Regex.Replace(rest, @"(послезавтра|завтра|сегодня|через\s+\d+\s*\S+|\bв\s+\d{1,2}([:.]\d{2})?|\d{1,2}[:.]\d{2}|\d{1,2}\.\d{1,2}(\.\d{2,4})?)", "", RegexOptions.IgnoreCase).Trim(' ', ',', '.');
-                if (title.Length == 0) title = L.T("Напоминание");
-                list.Add(new CommandItem(L.F("Напомнить: {0}", title), when.Value.ToString(L.T("dd.MM в HH:mm")), "", () =>
+            list.Add(new CommandItem(L.F("Напомнить: {0}", parsed.Title),
+                parsed.When.ToString(L.T("dd.MM в HH:mm")), "", () =>
                 {
-                    _settings.Reminders.Add(new Reminder { Title = title, When = when.Value });
-                    _settings.Save();
-                    ShowToast("", L.T("Напомню ") + when.Value.ToString(L.T("dd.MM в HH:mm")), title);
+                    AddQuickReminder(parsed);
+                    ShowToast("", L.T("Напомню ") + parsed.When.ToString(L.T("dd.MM в HH:mm")), parsed.Title);
                 }));
-            }
+        }
+
+        // "перевести hello world" / "перевод привет" — translate the typed text itself
+        var tr = Regex.Match(q, @"^(?:перевести|перевод|translate)\s+(.+)$", RegexOptions.IgnoreCase);
+        if (tr.Success)
+        {
+            var text = tr.Groups[1].Value.Trim();
+            list.Add(new CommandItem(L.F("Перевести: {0}", Shorten(text, 40)), "RU ↔ EN", "\uE774",
+                () => _ = TranslateAndShowAsync(text)));
         }
 
         // the user's own commands, by name, next to the built-in ones

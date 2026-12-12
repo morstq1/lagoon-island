@@ -819,6 +819,26 @@
                   </StackPanel>
                 </Grid>
               </Border>
+              <!-- quick reminders, one line: «через 20 минут позвонить», «в 18:30 созвон» -->
+              <Border Style="{StaticResource Tile}" Margin="0,10,0,0">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Caption}" Text="БЫСТРОЕ НАПОМИНАНИЕ"/>
+                  <Grid Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="QuickReminderBox" Style="{StaticResource SoftBox}" Height="30"
+                             KeyDown="QuickReminder_KeyDown"/>
+                    <Button Grid.Column="1" Style="{StaticResource AccentPill}" Content="Напомнить" Margin="8,0,0,0"
+                            Click="QuickReminderAdd_Click"/>
+                  </Grid>
+                  <TextBlock x:Name="QuickReminderHint" Style="{StaticResource Muted}" FontSize="11" Margin="0,4,0,0"
+                             TextWrapping="Wrap"
+                             Text="Одной строкой: «через 20 минут позвонить», «через 1 час обед», «в 18:30 созвон», «завтра в 9:00 к врачу»."/>
+                  <StackPanel x:Name="QuickRemindersList" Margin="0,6,0,0"/>
+                </StackPanel>
+              </Border>
             </StackPanel>
 
             <!-- ======== CLIPBOARD: history / shelf / text tools ======== -->
@@ -923,6 +943,45 @@
                   </DockPanel>
                   <UniformGrid x:Name="ControlTiles" Columns="6" Margin="0,12,0,0"/>
                   <WrapPanel x:Name="PowerButtons" Margin="0,10,0,0"/>
+                  <TextBlock x:Name="SpeedStatus" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,8,0,0"
+                             TextWrapping="Wrap" Visibility="Collapsed"/>
+                </StackPanel>
+              </Border>
+              <!-- one window pinned above all others, framed in the theme accent -->
+              <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
+                <StackPanel>
+                  <DockPanel>
+                    <Button x:Name="PinToggleButton" DockPanel.Dock="Right" Style="{StaticResource ToolChip}"
+                            Content="Закрепить активное окно" Padding="11,5" Margin="10,0,0,0"
+                            VerticalAlignment="Center" Click="PinToggle_Click"/>
+                    <TextBlock Style="{StaticResource Caption}" Text="ОКНО ПОВЕРХ ДРУГИХ" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <TextBlock x:Name="PinStatus" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,6,0,0"
+                             TextWrapping="Wrap"/>
+                </StackPanel>
+              </Border>
+              <!-- screen time by app, counted only while the island runs -->
+              <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
+                <StackPanel>
+                  <DockPanel>
+                    <Button x:Name="ScreenTimeToggle" DockPanel.Dock="Right" Style="{StaticResource ToolChip}"
+                            Content="Развернуть ▾" Padding="10,3,10,3" Margin="10,0,0,0"
+                            VerticalAlignment="Center" Click="ScreenTimeToggle_Click"/>
+                    <TextBlock x:Name="ScreenTimeSummary" DockPanel.Dock="Right" Style="{StaticResource Muted}"
+                               TextTrimming="CharacterEllipsis" MaxWidth="300" VerticalAlignment="Center"/>
+                    <TextBlock Style="{StaticResource Caption}" Text="ЭКРАННОЕ ВРЕМЯ" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <StackPanel x:Name="ScreenTimeBody" Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                      <Button x:Name="ScreenTimeToday" Style="{StaticResource ToolChip}" Content="Сегодня"
+                              Padding="11,5" Margin="0,0,6,0" Click="ScreenTimeRange_Click" Tag="today"/>
+                      <Button x:Name="ScreenTimeWeek" Style="{StaticResource ToolChip}" Content="Неделя"
+                              Padding="11,5" Click="ScreenTimeRange_Click" Tag="week"/>
+                    </StackPanel>
+                    <StackPanel x:Name="ScreenTimeList" Margin="0,8,0,0"/>
+                    <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                               Text="Считается только пока остров запущен и вы за компьютером. Данные хранятся только на этом компьютере."/>
+                  </StackPanel>
                 </StackPanel>
               </Border>
               <!-- Zapret (Flowseal): strategy choice + the service.bat settings, in the island -->
@@ -1120,6 +1179,22 @@
                       </StackPanel>
                     </Grid>
                   </StackPanel>
+                </StackPanel>
+              </Border>
+              <!-- notes and clipboard text to and from the phone, as small .txt through the same bot -->
+              <Border Style="{StaticResource Tile}" Margin="0,10,0,0">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Caption}" Text="ЗАМЕТКИ И БУФЕР НА ТЕЛЕФОН"/>
+                  <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" FontSize="11.5" Margin="0,8,0,0"
+                             Text="Текст уйдёт в ваш чат с @LagoonFiles_bot маленьким файлом. Обратно: пришлите боту файл lagoon-note.txt — он станет заметкой на острове, а lagoon-clip.txt попадёт в буфер обмена."/>
+                  <WrapPanel Margin="0,8,0,0">
+                    <Button Style="{StaticResource ToolChip}" Content="Буфер на телефон" Padding="11,5"
+                            Margin="0,0,8,6" Click="ClipToPhone_Click"/>
+                    <Button Style="{StaticResource ToolChip}" Content="Последнюю заметку на телефон" Padding="11,5"
+                            Margin="0,0,8,6" Click="NoteToPhone_Click"/>
+                  </WrapPanel>
+                  <TextBlock x:Name="PhoneSyncStatus" Style="{StaticResource Muted}" FontSize="11.5"
+                             TextWrapping="Wrap" Visibility="Collapsed"/>
                 </StackPanel>
               </Border>
             </StackPanel>

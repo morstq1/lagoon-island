@@ -215,6 +215,7 @@ public partial class MainWindow
     private async Task OnClipboardChanged()
     {
         UiStep("clipboard");
+        if (_capturingSelection) return;   // the translator's own copy/restore is not history
         if (IsPrivateClip()) return;
         _copiedAt = DateTime.Now;   // the smart island opens on the clipboard right after you copy
         ClipItem? item = null;
@@ -382,7 +383,10 @@ public partial class MainWindow
             var copy = new Views.CopyButton(null) { Style = (Style)FindResource("IconButton"), Width = 28, Height = 28, FontSize = 12, ToolTip = L.T("Скопировать"), Text = () => note.Text };
             var del = new Button { Style = (Style)FindResource("IconButton"), Content = "", Width = 28, Height = 28, FontSize = 12, ToolTip = L.T("Удалить") };
             del.Click += (_, _) => { NotesStore.Notes.Remove(note); _openNotes.Remove(note); NotesStore.Save(); RenderNotes(); };
+            var phone = new Button { Style = (Style)FindResource("IconButton"), Content = "\uE8BD", Width = 28, Height = 28, FontSize = 12, ToolTip = L.T("На телефон через @LagoonFiles_bot") };
+            phone.Click += async (_, _) => await SendTextToPhoneAsync(note.Text, PhoneSync.Kind.Note);
             buttons.Children.Add(copy);
+            buttons.Children.Add(phone);
             buttons.Children.Add(del);
             Grid.SetColumn(buttons, 1);
             row.Children.Add(buttons);

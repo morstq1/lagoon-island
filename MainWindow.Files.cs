@@ -484,6 +484,14 @@ public partial class MainWindow
         poller.FileReceived += path => Dispatcher.BeginInvoke(() =>
         {
             _lfError = "";
+            // a lagoon-note / lagoon-clip .txt from the phone is taken in as text,
+            // not left as a file in the receive folder
+            if (PhoneSync.Classify(path) is var kind && kind != PhoneSync.Kind.None &&
+                TryTakePhoneText(path, kind))
+            {
+                RenderFilesPage();
+                return;
+            }
             ShowToast("\uE8BD", L.T("Файл из Telegram"), Path.GetFileName(path),
                 () => OpenInExplorer(path), ms: 5000);
             RenderFilesPage();
@@ -551,6 +559,104 @@ public partial class MainWindow
         {
             button.Content = caption;
             button.IsEnabled = true;
+        }
+    }
+
+    // ------------------------------------------------------------------ notes & clipboard sync
+
+    private void ClipToPhone_Click(object sender, RoutedEventArgs e)
+    {
+        string text = "";
+        try { if (Clipboard.ContainsText()) text = Clipboard.GetText(); } catch { /* busy */ }
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            ShowToast("", L.T("В буфере нет текста"), L.T("Скопируйте текст — и отправьте его на телефон."));
+            return;
+        }
+        _ = SendTextToPhoneAsync(text, PhoneSync.Kind.Clip);
+    }
+
+    private void NoteToPhone_Click(object sender, RoutedEventArgs e)
+    {
+        var note = NotesStore.Notes.FirstOrDefault();
+        if (note == null)
+        {
+            ShowToast("", L.T("Заметок пока нет"), L.T("Напишите заметку во вкладке «Заметки» — и отправьте её на телефон."));
+            return;
+        }
+        _ = SendTextToPhoneAsync(note.Text, PhoneSync.Kind.Note);
+    }
+
+    /// <summary>
+    /// Send text to the paired chat as a small .txt through the same relay as files
+    /// (the relay moves files; the telling name is how the other side knows).
+    /// </summary>
+    private async Task SendTextToPhoneAsync(string text, PhoneSync.Kind kind)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        if (!_settings.LagoonFilesPaired)
+        {
+            ShowToast("", L.T("Telegram ещё не привязан"),
+                L.T("Подключите Lagoon Files во вкладке «Файлы» — тогда текст уйдёт в ваш чат с ботом."));
+            OpenTab(TabFiles);
+            return;
+        }
+        var name = kind == PhoneSync.Kind.Note
+            ? PhoneSync.NoteFileName(DateTime.Now) : PhoneSync.ClipFileName(DateTime.Now);
+        var path = Path.Combine(Path.GetTempPath(), name);
+        try
+        {
+            await File.WriteAllTextAsync(path, text);
+            await LagoonFilesClient().SendFileAsync(path, null, CancellationToken.None);
+            _lfError = "";
+            PhoneSyncStatus.Visibility = Visibility.Visible;
+            PhoneSyncStatus.Text = kind == PhoneSync.Kind.Note
+                ? L.T("Заметка отправлена на телефон — она в вашем чате с @LagoonFiles_bot.")
+                : L.T("Текст из буфера отправлен на телефон — он в вашем чате с @LagoonFiles_bot.");
+            ShowToast("\uE73E", L.T("Отправлено на телефон"), Shorten(text.Replace("\n", " "), 70));
+            RenderFilesPage();
+        }
+        catch (Exception ex)
+        {
+            _lfError = L.T(ex.Message);
+            PhoneSyncStatus.Visibility = Visibility.Visible;
+            PhoneSyncStatus.Text = _lfError;
+            ShowToast("", L.T("Не получилось"), _lfError);
+        }
+        finally
+        {
+            try { File.Delete(path); } catch { /* temp will be cleaned by Windows */ }
+        }
+    }
+
+    /// <summary>A lagoon-note / lagoon-clip file from the phone becomes a note / the clipboard.</summary>
+    private bool TryTakePhoneText(string path, PhoneSync.Kind kind)
+    {
+        try
+        {
+            var text = File.ReadAllText(path).Trim();
+            if (text.Length == 0) return false;
+            if (kind == PhoneSync.Kind.Note)
+            {
+                NotesStore.Notes.Insert(0, new Note { Text = text });
+                NotesStore.Save();
+                if (TabNotes.IsChecked == true) RenderNotes();
+                ShowToast("\uE70B", L.T("Заметка с телефона"), Shorten(text.Replace("\n", " "), 80),
+                    () => OpenTab(TabNotes), ms: 6000, keep: true);
+            }
+            else
+            {
+                Clipboard.SetText(text);
+                ShowToast("\uE77F", L.T("Текст с телефона в буфере"), Shorten(text.Replace("\n", " "), 80),
+                    ms: 6000, keep: true);
+            }
+            File.Delete(path);   // taken in: no stray .txt in the receive folder
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Write("phone sync: take text: " + ex.Message);
+            return false;   // left as an ordinary file, nothing is lost
         }
     }
 

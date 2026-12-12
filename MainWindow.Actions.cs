@@ -17,6 +17,7 @@ public partial class MainWindow
         ["region"] = ("#3A9BFF", "#0A6CE0"), ["full"] = ("#7B79F7", "#4B49C9"), ["ocr"] = ("#FFB340", "#F08A00"),
         ["qr"] = ("#4AE06F", "#22B348"), ["picker"] = ("#FF5C7F", "#E0264F"), ["cleantext"] = ("#6FDBFF", "#2BA6D6"),
         ["record"] = ("#FF6B61", "#E0352B"), ["command"] = ("#A0A0A8", "#6C6C74"),
+        ["translate"] = ("#5AB0FF", "#0A84FF"), ["pin"] = ("#64D2FF", "#32ADE6"),
     };
 
     private static Brush ChipBrush(string id)
@@ -38,6 +39,8 @@ public partial class MainWindow
         ("cleantext", "", L.T("Чистый текст")),
         ("record", "", L.T("Запись экрана")),
         ("command", "", L.T("Команда")),
+        ("translate", "\uE774", L.T("Перевести")),
+        ("pin", "\uE718", L.T("Закрепить окно")),
     ];
 
     private readonly ScreenRecording _recording = new();
@@ -144,6 +147,8 @@ public partial class MainWindow
                 case "cleantext": CleanClipboard(); break;
                 case "record": ToggleRecording(); break;
                 case "command": RunCommand(); break;
+                case "translate": await TranslateSelectionAsync(); break;
+                case "pin": TogglePinWindow(); break;
             }
         }
         catch (Exception ex)

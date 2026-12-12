@@ -2,6 +2,21 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.8.0 — 2026-12-12
+
+- **Translate selected text — Ctrl+Alt+L.** Select text in any program, press the hotkey (changeable in Settings › Behavior › Hotkeys), and the translation appears in the island with a Copy button. Russian↔English direction is detected by itself, your clipboard is restored untouched. Also on Home and in Alt+Space: "перевести" or "перевести hello world".
+- **Quick reminders in one line.** "через 20 минут позвонить", "в 18:30 созвон", "завтра в 9:00 к врачу" — type it on the Timer tab or in Alt+Space. Active reminders are listed with how long is left, can be cancelled, survive restarts, and ring with the island pill and a chime.
+- **Pin a window on top — Ctrl+Alt+P.** One window stays above all others: clicking other windows no longer covers it. The pinned window is outlined with a glowing frame in the island theme colour (light blue by default) that follows it as it moves and never blocks clicks. Press again on the same window to unpin, on another to move the pin. Status lives on the System page.
+- **Screen time.** A folded "Screen time" card on the System page: today and the week by application, with bars. Counted only while the island runs, idle time and the desktop shell are not counted.
+- **Internet speed test.** A "Speed" tile in the Control Center: ping, download and upload measured against Cloudflare, no account needed, honest error when unreachable.
+- **Notes and clipboard to your phone.** On the Files tab: send the clipboard or your latest note to your phone through @LagoonFiles_bot, and a paper-plane button on every note. Back the other way: send the bot a lagoon-note*.txt file and it becomes a note in the island; lagoon-clip*.txt lands in your clipboard.
+- **Перевод выделенного текста — Ctrl+Alt+L.** Выделите текст в любой программе, нажмите горячую клавишу (меняется в Настройки › Поведение › Горячие клавиши) — перевод появится в острове с кнопкой «Копировать». Направление русский↔английский определяется само, буфер обмена восстанавливается как был. Также на Главной и в Alt+Space: «перевести» или «перевести hello world».
+- **Быстрые напоминания одной строкой.** «через 20 минут позвонить», «в 18:30 созвон», «завтра в 9:00 к врачу» — на вкладке Таймер или в Alt+Space. Активные напоминания видны списком с оставшимся временем, отменяются крестиком, переживают перезапуск и звонят пилюлей и звуком.
+- **Закрепить окно поверх других — Ctrl+Alt+P.** Одно окно остаётся поверх всех: клики по другим окнам его больше не перекрывают. Закреплённое окно подсвечивается светящейся рамкой в цвете темы острова (по умолчанию светло-синяя), рамка ходит за окном и не мешает кликам. Повторное нажатие на том же окне открепляет, на другом — переносит закрепление. Статус — на странице Система.
+- **Экранное время.** Свёрнутая карточка «Экранное время» на странице Система: сегодня и неделя по приложениям, с полосками. Считается только пока остров запущен, простой и рабочий стол не считаются.
+- **Проверка скорости интернета.** Плитка «Скорость» в Пункте управления: пинг, загрузка и отдача замеряются по Cloudflare, без аккаунтов, с честной ошибкой при недоступности.
+- **Заметки и буфер на телефон.** На вкладке Файлы: отправить буфер обмена или последнюю заметку на телефон через @LagoonFiles_bot, плюс кнопка-самолётик у каждой заметки. Обратно: пришлите боту файл lagoon-note*.txt — он станет заметкой в острове; lagoon-clip*.txt попадёт в буфер обмена.
+
 ## 2.7.0 — 2026-12-11
 
 - **T9, like on a phone — off by default.** Settings › Behavior now has a folded T9 card: turn it on and the island fixes your text by itself in other programs — typos (cautiously: only when one obvious correction exists, slang is never "fixed" into polite words), a capital letter at the start of a sentence, a full stop at the end, spaces after punctuation, and a double space becomes a full stop. Each of those has its own switch inside the card. Passwords are never touched.

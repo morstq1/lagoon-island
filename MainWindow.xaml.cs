@@ -3354,6 +3354,8 @@ public partial class MainWindow : Window
                 case 4: _ = RunAction("record"); break;
                 case 5 or 6: ToggleCommandBar(); break;
                 case 7: ToggleOpenFromKeyboard(); break;
+                case 8: _ = TranslateSelectionAsync(); break;
+                case 9: TogglePinWindow(); break;
             }
             handled = true;
         }
@@ -3366,8 +3368,10 @@ public partial class MainWindow : Window
     {
         if (_shutDown) return;
         _shutDown = true;
-        for (int id = 1; id <= 7; id++) Native.UnregisterHotKey(_hwnd, id);
+        for (int id = 1; id <= 9; id++) Native.UnregisterHotKey(_hwnd, id);
         Native.RemoveClipboardFormatListener(_hwnd);
+        _pinned.Unpin();   // never leave a window pinned by a closed island
+        ScreenTimeStore.Save();
         _sideToast?.Close();
         ShutdownChat();
         ShutdownFiles();
@@ -3925,8 +3929,8 @@ public partial class MainWindow : Window
         else if (TabClip.IsChecked == true) RenderClipSection();
         else if (TabNotes.IsChecked == true) RenderNotes();
         else if (TabCalendar.IsChecked == true) RenderCalendar();
-        else if (TabTimer.IsChecked == true) RenderTimer();
-        else if (TabSystem.IsChecked == true) _ = RefreshSystemAsync(full: true);
+        else if (TabTimer.IsChecked == true) { RenderTimer(); RenderQuickReminders(); }
+        else if (TabSystem.IsChecked == true) { _ = RefreshSystemAsync(full: true); RenderPinStatus(); RenderScreenTime(); }
         else if (TabWidgets.IsChecked == true) RenderWidgetsPage();
         else if (TabFiles.IsChecked == true) RenderFilesPage();
         Remeasure();
@@ -4513,6 +4517,7 @@ public partial class MainWindow : Window
     {
         Theme.Apply(_settings.DarkTheme, _settings.IslandColor, _settings.GlassOpacity, _settings.AccentColor);
         ApplyLiquidBrushes();
+        _pinned.SetAccent(PinAccent());   // the pinned window's frame follows the theme
     }
 
     private void ToggleTheme()
