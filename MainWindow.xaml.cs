@@ -158,6 +158,7 @@ public partial class MainWindow : Window
         Safely("settings page", InitSettingsPage);
         Safely("start tab", () => { var t = StartTabButton(); if (t != TabHome) t.IsChecked = true; });
         Safely("buddy", InitBuddyReactions);
+        Safely("live pill", InitLivePill);
         Safely("updates", InitUpdates);
         Safely("layout switcher", () => { if ((_settings.AutoLayoutSwitch || _settings.T9Enabled || _settings.LiveTranslateEnabled) && !IsToolRun) LayoutSwitcher.Start(); });
         Safely("control center", InitControlCenter);
@@ -3314,6 +3315,7 @@ public partial class MainWindow : Window
         ApplyCaptureExclusion();
         Native.AddClipboardFormatListener(_hwnd);
         RegisterAllHotkeys();   // the combinations from the settings (MainWindow.Hotkeys.cs)
+        Dispatcher.BeginInvoke(() => CheckBackupReminder(), System.Windows.Threading.DispatcherPriority.Background);
     }
 
     private void ToggleOpenFromKeyboard()
@@ -3357,6 +3359,8 @@ public partial class MainWindow : Window
                 case 8: _ = TranslateSelectionAsync(); break;
                 case 9: TogglePinWindow(); break;
                 case 10: ToggleLiveTranslate(); break;
+                case 11: _ = LockIslandAsync(); break;
+                case 12: ToggleReadingMode(); break;
             }
             handled = true;
         }
@@ -3742,9 +3746,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private RadioButton[] Tabs => [TabHome, TabMusic, TabWeather, TabChat, TabTimer, TabClip, TabFiles, TabNotes, TabPasswords, TabCalendar, TabSystem, TabWidgets, TabSettings];
+    private RadioButton[] Tabs => [TabHome, TabMusic, TabWeather, TabChat, TabTimer, TabClip, TabFiles, TabNotes, TabPasswords, TabCalendar, TabSystem, TabSmartHome, TabWidgets, TabSettings];
 
-    private FrameworkElement[] AllPages => [HomePage, MusicPage, WeatherPage, ChatPage, TimerPage, ClipPage, FilesPage, NotesPage, PasswordsPage, CalendarPage, SystemPage, WidgetsPage, SettingsPage];
+    private FrameworkElement[] AllPages => [HomePage, MusicPage, WeatherPage, ChatPage, TimerPage, ClipPage, FilesPage, NotesPage, PasswordsPage, CalendarPage, SystemPage, SmartHomePage, WidgetsPage, SettingsPage];
 
     private FrameworkElement CurrentPage
     {
@@ -3932,7 +3936,8 @@ public partial class MainWindow : Window
         else if (TabPasswords.IsChecked == true) RenderPasswords();
         else if (TabCalendar.IsChecked == true) RenderCalendar();
         else if (TabTimer.IsChecked == true) { RenderTimer(); RenderQuickReminders(); }
-        else if (TabSystem.IsChecked == true) { _ = RefreshSystemAsync(full: true); RenderPinStatus(); RenderScreenTime(); }
+        else if (TabSystem.IsChecked == true) { _ = RefreshSystemAsync(full: true); RenderPinStatus(); RenderScreenTime(); RenderBackupTile(); }
+        else if (TabSmartHome.IsChecked == true) RenderSmartHome();
         else if (TabWidgets.IsChecked == true) RenderWidgetsPage();
         else if (TabFiles.IsChecked == true) RenderFilesPage();
         Remeasure();
@@ -4271,7 +4276,7 @@ public partial class MainWindow : Window
         // or "FPS and load in games" (the two exclude each other, so asking only when the first one is on
         // meant the game pill never appeared for anyone who chose FPS)
         _fullscreenFront = _hwnd != IntPtr.Zero && (_testFullscreen ?? Native.IsFullscreenAppActive(_hwnd));   // also: the island steps aside for the cursor
-        bool fullscreenApp = (_settings.HideInFullscreen || _settings.GameStats) && _fullscreenFront;
+        bool fullscreenApp = (_settings.HideInFullscreen || _settings.GameStats || _settings.GameModeAuto) && _fullscreenFront;
         // game mode: keep a tiny stats pill instead of hiding completely
         bool game = _demoGame || (fullscreenApp && _settings.GameStats && IsGameWindow(fg));
         // with the FPS switch on, a full-screen program that isn't a game (a browser video, a slideshow) gets "hide in full screen", which the FPS switch stands in for
@@ -4283,7 +4288,8 @@ public partial class MainWindow : Window
             if (_mode == Mode.Compact) MorphTo(TargetSize(Mode.Compact));
         }
         // also hide in front of the programs chosen in Settings (exe names)
-        bool fs = (fullscreen && !game) || IsHiddenApp(fg) || _demoHide;
+        UpdateGameMode(_fullscreenFront);   // game mode switch: hide + silence while a game is in front
+        bool fs = (fullscreen && !game) || IsHiddenApp(fg) || _demoHide || GameModeHides;
         SetGameFront(game || _fullscreenFront && !Native.IsZoomed(fg) && IsGameWindow(fg, onlyListed: false));   // (a maximized window over a hidden taskbar is no game)
         if (fs != _fullscreenHidden)
         {
@@ -4401,10 +4407,12 @@ public partial class MainWindow : Window
             ch.Mood = moodOverride ?? mood;
             ch.Tint = _albumColor;
             ch.Sketch = _settings.HandDrawn;
+            ch.Hat = _settings.HolidayHats ? Services.HolidayHat.For(DateTime.Now) : Services.HatKind.None;
             ch.Tick(gazeDt);
         }
 
         if (_mode == Mode.Compact) Drive(Character);
+        UpdatePetWalk(gazeDt, playing, beat);   // the pet's stroll along the folded pill
         // the Claude Code buddy on the chat window
         bool buddy = _settings.Character == "clawd" && _mode == Mode.Expanded && TabChat.IsChecked == true;
         var buddyVis = buddy ? Visibility.Visible : Visibility.Collapsed;
@@ -4522,6 +4530,7 @@ public partial class MainWindow : Window
         Theme.Apply(_settings.DarkTheme, _settings.IslandColor, _settings.GlassOpacity, _settings.AccentColor);
         ApplyLiquidBrushes();
         _pinned.SetAccent(PinAccent());   // the pinned window's frame follows the theme
+        ApplyWallpaperPill();             // live pill: accent/tint from the wallpaper, when switched on
     }
 
     private void ToggleTheme()

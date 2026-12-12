@@ -126,3 +126,20 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
 LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
 OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH
 DAMAGE.
+
+## Tools downloaded on first use (not shipped with Lagoon)
+
+These programs are not part of Lagoon and are not redistributed with it. On first use Lagoon
+downloads them from their official sources, verifies the published SHA-256 hash, and runs them
+as separate processes:
+
+- **yt-dlp** (Unlicense) — downloading a video or its audio by link. https://github.com/yt-dlp/yt-dlp
+- **scrcpy** (Apache License 2.0, Copyright Genymobile) — mirroring an Android phone screen.
+  https://github.com/Genymobile/scrcpy
+- **ffmpeg** (LGPL/GPL depending on build; the gyan.dev essentials build) — audio conversion.
+  https://www.gyan.dev/ffmpeg/builds/ · https://ffmpeg.org
+
+## ZXing.Net
+
+QR code generation and decoding use ZXing.Net (Apache License 2.0).
+https://github.com/micjahn/ZXing.Net

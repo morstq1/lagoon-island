@@ -60,6 +60,10 @@ public sealed partial class CharacterView : FrameworkElement
     public Color? Tint { get; set; }
     /// <summary>Hand-drawn look: held frames (12 fps), ink outlines and a gentle line boil.</summary>
     public bool Sketch { get; set; }
+    /// <summary>Weather the pet feels on its stroll: umbrella in rain, a hat in snow, shades in heat.</summary>
+    public PetWeather Weather { get; set; }
+    /// <summary>Festive hat by date (Santa in December…); None when the toggle is off.</summary>
+    public HatKind Hat { get; set; }
 
     private double _t;
     private double _nextBlink = 2;
@@ -240,6 +244,160 @@ public sealed partial class CharacterView : FrameworkElement
         if (Kind == "none") return;
         if (mood == CharacterMood.Sleep) DrawZ(dc, w - 5, 5);
         if (mood == CharacterMood.Think) DrawDots(dc, w - 8, 3);
+        DrawPetWeather(dc, cx, y);
+        DrawHat(dc, cx, y);
+    }
+
+    /// <summary>The stroll's weather gear, drawn over whichever character is chosen.</summary>
+    private void DrawPetWeather(DrawingContext dc, double cx, double y)
+    {
+        switch (Weather)
+        {
+            case PetWeather.Rain:
+            {
+                // a little umbrella: canopy arc, ribs, handle down to the pet's side
+                var canopy = new StreamGeometry();
+                using (var g = canopy.Open())
+                {
+                    g.BeginFigure(new Point(cx - 11, y - 8), true, true);
+                    g.QuadraticBezierTo(new Point(cx, y - 17), new Point(cx + 11, y - 8), true, false);
+                    g.QuadraticBezierTo(new Point(cx + 5.5, y - 10.5), new Point(cx, y - 8), true, false);
+                    g.QuadraticBezierTo(new Point(cx - 5.5, y - 10.5), new Point(cx - 11, y - 8), true, false);
+                }
+                canopy.Freeze();
+                dc.DrawGeometry(_accent, null, canopy);
+                var pen = new Pen(_fg, 1.1) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+                dc.DrawLine(pen, new Point(cx, y - 13.5), new Point(cx, y + 5));
+                var hook = new StreamGeometry();
+                using (var g = hook.Open())
+                {
+                    g.BeginFigure(new Point(cx, y + 5), false, false);
+                    g.ArcTo(new Point(cx - 4.4, y + 5), new Size(2.2, 2.2), 0, false, SweepDirection.Counterclockwise, true, false);
+                }
+                hook.Freeze();
+                dc.DrawGeometry(null, pen, hook);
+                break;
+            }
+            case PetWeather.Snow:
+            case PetWeather.Cold:
+            {
+                // a knitted hat: dome, brim and a pompom that wobbles with the shiver
+                var hat = new StreamGeometry();
+                using (var g = hat.Open())
+                {
+                    g.BeginFigure(new Point(cx - 8, y - 6), true, true);
+                    g.QuadraticBezierTo(new Point(cx, y - 16), new Point(cx + 8, y - 6), true, false);
+                }
+                hat.Freeze();
+                dc.DrawGeometry(_accent, null, hat);
+                dc.DrawRoundedRectangle(_fg, null, new Rect(cx - 8.5, y - 7.5, 17, 3), 1.5, 1.5);
+                dc.DrawEllipse(_fg, null, new Point(cx + Math.Sin(_t * 42) * 0.7, y - 13.5), 2.1, 2.1);
+                break;
+            }
+            case PetWeather.Heat:
+            {
+                // shades: two dark lenses and a bridge
+                dc.DrawRoundedRectangle(_dark, null, new Rect(cx - 8.5, y - 3.5, 7, 4.6), 2, 2);
+                dc.DrawRoundedRectangle(_dark, null, new Rect(cx + 1.5, y - 3.5, 7, 4.6), 2, 2);
+                dc.DrawLine(new Pen(_dark, 1.2), new Point(cx - 1.5, y - 2.2), new Point(cx + 1.5, y - 2.2));
+                break;
+            }
+        }
+    }
+
+    /// <summary>The festive hat, drawn over whichever of the 37 characters is chosen.</summary>
+    private void DrawHat(DrawingContext dc, double cx, double y)
+    {
+        var red = new SolidColorBrush(Color.FromRgb(0xE0, 0x2B, 0x2B));
+        var white = Brushes.White;
+        switch (Hat)
+        {
+            case HatKind.Santa:
+            {
+                var cone = new StreamGeometry();
+                using (var g = cone.Open())
+                {
+                    g.BeginFigure(new Point(cx - 8, y - 6), true, true);
+                    g.QuadraticBezierTo(new Point(cx - 2, y - 16), new Point(cx + 7, y - 15), true, false);
+                    g.QuadraticBezierTo(new Point(cx + 8, y - 10), new Point(cx + 8, y - 6), true, false);
+                }
+                cone.Freeze();
+                dc.DrawGeometry(red, null, cone);
+                dc.DrawRoundedRectangle(white, null, new Rect(cx - 8.5, y - 7.5, 17, 3.2), 1.6, 1.6);
+                dc.DrawEllipse(white, null, new Point(cx + 7.5, y - 14.5), 2.4, 2.4);
+                break;
+            }
+            case HatKind.Witch:
+            {
+                var dark = new SolidColorBrush(Color.FromRgb(0x2B, 0x21, 0x3D));
+                dc.DrawEllipse(dark, null, new Point(cx, y - 6.5), 11, 2.6);
+                var cone = new StreamGeometry();
+                using (var g = cone.Open())
+                {
+                    g.BeginFigure(new Point(cx - 6, y - 7), true, true);
+                    g.LineTo(new Point(cx + 3, y - 17), true, false);
+                    g.LineTo(new Point(cx + 6, y - 7), true, false);
+                }
+                cone.Freeze();
+                dc.DrawGeometry(dark, null, cone);
+                dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0xFF, 0x8A, 0x3D)), null, new Rect(cx - 5.4, y - 9.4, 10.8, 2.2));
+                break;
+            }
+            case HatKind.Heart:
+                dc.DrawGeometry(new SolidColorBrush(Color.FromRgb(0xFF, 0x5C, 0x8A)), null, HeartGeometry(cx + 7, y - 10, 4.2));
+                break;
+            case HatKind.Flower:
+            {
+                var petal = new SolidColorBrush(Color.FromRgb(0xFF, 0x9F, 0xC7));
+                for (int i = 0; i < 5; i++)
+                {
+                    double a = i * Math.PI * 2 / 5 - Math.PI / 2;
+                    dc.DrawEllipse(petal, null, new Point(cx + 7 + Math.Cos(a) * 3, y - 10 + Math.Sin(a) * 3), 2.2, 2.2);
+                }
+                dc.DrawEllipse(new SolidColorBrush(Color.FromRgb(0xFF, 0xC9, 0x4D)), null, new Point(cx + 7, y - 10), 1.9, 1.9);
+                break;
+            }
+            case HatKind.BunnyEars:
+            {
+                var pink = new SolidColorBrush(Color.FromRgb(0xFF, 0xC2, 0xD9));
+                foreach (double dx in new[] { -4.5, 4.5 })
+                {
+                    dc.PushTransform(new RotateTransform(dx * 2.2, cx + dx, y - 7));
+                    dc.DrawEllipse(white, null, new Point(cx + dx, y - 12), 2.6, 6);
+                    dc.DrawEllipse(pink, null, new Point(cx + dx, y - 12), 1.3, 4);
+                    dc.Pop();
+                }
+                break;
+            }
+            case HatKind.SunCap:
+            {
+                var cap = new SolidColorBrush(Color.FromRgb(0xFF, 0xC9, 0x4D));
+                var dome = new StreamGeometry();
+                using (var g = dome.Open())
+                {
+                    g.BeginFigure(new Point(cx - 8, y - 6), true, true);
+                    g.QuadraticBezierTo(new Point(cx, y - 14), new Point(cx + 8, y - 6), true, false);
+                }
+                dome.Freeze();
+                dc.DrawGeometry(cap, null, dome);
+                dc.DrawEllipse(cap, null, new Point(cx + 9, y - 5.6), 5, 1.7);   // the peak
+                break;
+            }
+            case HatKind.Party:
+            {
+                var cone = new StreamGeometry();
+                using (var g = cone.Open())
+                {
+                    g.BeginFigure(new Point(cx - 6, y - 6), true, true);
+                    g.LineTo(new Point(cx + 2, y - 17), true, false);
+                    g.LineTo(new Point(cx + 6, y - 6), true, false);
+                }
+                cone.Freeze();
+                dc.DrawGeometry(_accent, null, cone);
+                dc.DrawEllipse(white, null, new Point(cx + 2, y - 17), 2, 2);
+                break;
+            }
+        }
     }
 
     /// <summary>One eye: white with a pupil that follows the cursor; closed, happy (^) and sleepy variants.</summary>

@@ -19,7 +19,8 @@ public partial class MainWindow
         ["record"] = ("#FF6B61", "#E0352B"), ["command"] = ("#A0A0A8", "#6C6C74"),
         ["translate"] = ("#5AB0FF", "#0A84FF"), ["pin"] = ("#64D2FF", "#32ADE6"),
         ["livetranslate"] = ("#30D158", "#248A3D"),
-        ["screentranslate"] = ("#BF5AF2", "#8944AB"),
+        ["screentranslate"] = ("#BF5AF2", "#8944AB"), ["summary"] = ("#FF9F0A", "#E07B00"), ["ocrclip"] = ("#FFB340", "#F08A00"),
+        ["lock"] = ("#5E5CE6", "#3634A3"), ["reading"] = ("#30B0C7", "#1B7F99"),
     };
 
     private static Brush ChipBrush(string id)
@@ -45,6 +46,10 @@ public partial class MainWindow
         ("pin", "\uE718", L.T("Закрепить окно")),
         ("livetranslate", "\uE774", L.T("Переводчик")),
         ("screentranslate", "\uE774", L.T("Перевести область")),
+        ("summary", "\uE8A5", L.T("Пересказ")),
+        ("ocrclip", "\uE8B8", L.T("Текст с картинки")),
+        ("lock", "\uE72E", L.T("Блокировка")),
+        ("reading", "\uE736", L.T("Режим чтения")),
     ];
 
     private readonly ScreenRecording _recording = new();
@@ -156,6 +161,10 @@ public partial class MainWindow
                 case "pin": TogglePinWindow(); break;
                 case "livetranslate": ToggleLiveTranslate(); break;
                 case "screentranslate": await TranslateScreenRegionAsync(); break;
+                case "summary": await SummarizeClipboardAsync(); break;
+                case "ocrclip": await OcrClipboardAsync(); break;
+                case "lock": await LockIslandAsync(); break;
+                case "reading": ToggleReadingMode(); break;
             }
         }
         catch (Exception ex)

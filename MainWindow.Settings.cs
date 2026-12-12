@@ -177,6 +177,10 @@ public partial class MainWindow
         CleanDesktopSwitch.IsChecked = _settings.CleanDesktop;
         _ = RefreshVpnSettingsAsync();
         HandDrawnSwitch.IsChecked = _settings.HandDrawn;
+        WallpaperPillSwitch.IsChecked = _settings.WallpaperPill;
+        PetWalkSwitch.IsChecked = _settings.PetWalk;
+        HolidayHatsSwitch.IsChecked = _settings.HolidayHats;
+        RefreshGameModeTile();
         GameStatsSwitch.IsChecked = _settings.GameStats;
         GameOnlyListedSwitch.IsChecked = _settings.GameStatsOnlyListed;
         RefreshGameAppsBlock();

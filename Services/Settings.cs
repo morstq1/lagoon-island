@@ -66,6 +66,28 @@ public sealed class Settings
     public int LiquidStrength { get; set; } = 60;
     /// <summary>Which creature lives in the pill (see CharacterView.All).</summary>
     public string Character { get; set; } = "clawd";
+    /// <summary>The pet sometimes strolls along the folded pill, dances to music, shivers in frost.</summary>
+    public bool PetWalk { get; set; } = true;
+    /// <summary>
+    /// Live pill: the accent and island tint follow the desktop wallpaper's dominant colour.
+    /// Off by default — a hand-made Atelier theme should not change colour behind the user's back.
+    /// </summary>
+    public bool WallpaperPill { get; set; }
+    /// <summary>Festive hats on the character by date (Santa hat in December, etc.). Off = never.</summary>
+    public bool HolidayHats { get; set; } = true;
+    /// <summary>Game mode: a full-screen game hides the island and silences notifications until it ends.</summary>
+    public bool GameModeAuto { get; set; }
+    /// <summary>Folders the backup reminder watches, where copies go, and how often (days).</summary>
+    public List<string> BackupFolders { get; set; } = [];
+    public string BackupDest { get; set; } = "";
+    public int BackupPeriodDays { get; set; } = 7;
+    /// <summary>When the last backup copy finished (ISO), "" = never.</summary>
+    public string BackupLast { get; set; } = "";
+    /// <summary>Reading mode dim strength, 0.2..0.85.</summary>
+    public double ReadingDim { get; set; } = 0.55;
+    /// <summary>Saved lock-screen code as salted hash (never the code itself), "" = ask every time.</summary>
+    public string LockCodeHash { get; set; } = "";
+    public string LockRecoveryHash { get; set; } = "";
     /// <summary>Edge reaches for the cursor, breathes with music, glows on events.</summary>
     public bool Reactive { get; set; } = true;
     /// <summary>The edge moves with the music (drips with the waves, a swell with live response); off = only touches move it.</summary>
@@ -187,6 +209,10 @@ public sealed class Settings
     public string PinHotkey { get; set; } = "Ctrl+Alt+P";
     /// <summary>Shortcut that toggles the real-time translator ("" = off).</summary>
     public string LiveTranslateHotkey { get; set; } = "Ctrl+Alt+Y";
+    /// <summary>Shortcut for the island lock screen ("" = off).</summary>
+    public string LockHotkey { get; set; } = "Ctrl+Alt+K";
+    /// <summary>Shortcut for reading mode ("" = off).</summary>
+    public string ReadingHotkey { get; set; } = "Ctrl+Alt+J";
     /// <summary>The user's own command-bar commands: a name to type, and the program/site/folder/file it opens.</summary>
     public List<CustomCommand> CustomCommands { get; set; } = [];
     /// <summary>After a screenshot: false = open the editor, true = save it and copy it, only a short notice.</summary>
@@ -282,7 +308,7 @@ public sealed class Settings
     public bool HomeMusic { get; set; } = true;
     public bool HomeWeather { get; set; } = true;
     public List<string> Actions { get; set; } =
-        ["region", "full", "ocr", "qr", "picker", "cleantext", "record", "command", "translate", "pin", "livetranslate", "screentranslate"];
+        ["region", "full", "ocr", "qr", "picker", "cleantext", "record", "command", "translate", "pin", "livetranslate", "screentranslate", "summary", "ocrclip", "lock", "reading"];
 
     // actions
     public string Command { get; set; } = "";
@@ -406,6 +432,38 @@ public sealed class Settings
         {
             if (!string.IsNullOrWhiteSpace(value) && string.IsNullOrWhiteSpace(_customAiKeySealed))
                 CustomAiApiKeySealed = value;
+        }
+    }
+
+    /// <summary>Yandex OAuth app ClientID for the smart home (not a secret).</summary>
+    public string YandexClientId { get; set; } = "";
+
+    private string _yandexToken = "", _yandexTokenSealed = "";
+
+    /// <summary>The Yandex smart-home OAuth token: memory only, never written as text.</summary>
+    [JsonIgnore]
+    public string YandexHomeToken
+    {
+        get => _yandexToken;
+        set
+        {
+            value ??= "";
+            if (value == _yandexToken) return;
+            _yandexToken = value;
+            _yandexTokenSealed = Seal(value);
+            Log.Hide(value);
+        }
+    }
+
+    /// <summary>The Yandex token as written to the file: DPAPI-sealed for this Windows user.</summary>
+    public string YandexHomeTokenSealed
+    {
+        get => _yandexTokenSealed;
+        set
+        {
+            _yandexTokenSealed = value ?? "";
+            _yandexToken = Unseal(_yandexTokenSealed);
+            Log.Hide(_yandexToken);
         }
     }
 

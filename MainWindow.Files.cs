@@ -636,7 +636,13 @@ public partial class MainWindow
         {
             var text = File.ReadAllText(path).Trim();
             if (text.Length == 0) return false;
-            if (kind == PhoneSync.Kind.Note)
+            if (kind == PhoneSync.Kind.Notify)
+            {
+                var (title, body) = PhoneSync.ParseNotify(text);
+                ShowToast("\uE8BD", title.Length > 0 ? title : L.T("Уведомление с телефона"),
+                    Shorten(body.Replace("\n", " "), 120), ms: 8000, keep: true);
+            }
+            else if (kind == PhoneSync.Kind.Note)
             {
                 NotesStore.Notes.Insert(0, new Note { Text = text });
                 NotesStore.Save();

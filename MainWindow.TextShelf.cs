@@ -173,6 +173,14 @@ public partial class MainWindow
             tr.Click += async (_, _) => await TranslateTextAsync();
             TextToolButtons.Children.Add(tr);
 
+            var summary = new Button { Style = (Style)FindResource("TintPill"), Background = TintBrush("#FF9F0A"), Foreground = TintText("#FFB340"), Content = L.T("Пересказ (ИИ)"), Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 6, 6), ToolTip = L.T("Краткий пересказ длинного текста через ваш «Свой ИИ»") };
+            summary.Click += Summarize_Click;
+            TextToolButtons.Children.Add(summary);
+
+            var ocrClip = new Button { Style = (Style)FindResource("ToolChip"), Content = L.T("Текст с картинки"), Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 6, 6), ToolTip = L.T("Распознать текст на картинке из буфера обмена") };
+            ocrClip.Click += async (_, _) => await OcrClipboardAsync();
+            TextToolButtons.Children.Add(ocrClip);
+
             var paste = new Button { Style = (Style)FindResource("GhostPill"), Content = L.T("Вставить из буфера"), Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 6, 6) };
             paste.Click += (_, _) => { try { if (Clipboard.ContainsText()) TextToolsBox.Text = Clipboard.GetText(); } catch (Exception ex) { Log.Write("text tools: paste: " + ex.GetType().Name + ": " + ex.Message); } };
             TextToolButtons.Children.Add(paste);

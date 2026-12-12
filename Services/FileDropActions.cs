@@ -82,9 +82,12 @@ public static class FileDropActions
             src = new TransformedBitmap(src, new ScaleTransform(k, k));
         }
 
-        BitmapEncoder enc = format == "png"
-            ? new PngBitmapEncoder()
-            : new JpegBitmapEncoder { QualityLevel = quality };
+        BitmapEncoder enc = format switch
+        {
+            "png" => new PngBitmapEncoder(),
+            "bmp" => new BmpBitmapEncoder(),
+            _ => new JpegBitmapEncoder { QualityLevel = quality },
+        };
         if (enc is JpegBitmapEncoder)
             src = new FormatConvertedBitmap(src, PixelFormats.Bgr24, null, 0); // JPEG has no alpha
         enc.Frames.Add(BitmapFrame.Create(src));

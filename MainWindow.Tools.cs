@@ -542,6 +542,8 @@ public partial class MainWindow
         DropSubtitle.Text = size > 0 ? DownloadWatcher.FormatBytes(size) : L.T("папка");
 
         DropActions.Children.Clear();
+        if (files.Length == 1 && FileConvert.TargetsFor(files[0]).Length > 0)
+            AddDropAction("\uE8A5", L.T("Конвертировать"), () => OpenConverterFor(files[0]), keepOpen: true);
         AddDropAction("\uE7B8", L.T("На полку"), () => { AddToShelf(files); Done(L.T("На полке"), L.F("{0} файл(ов) ждут во вкладке «Буфер → Полка»", _settings.Shelf.Count)); });
         if (files.All(File.Exists))
             AddDropAction("\uE717", L.T("На телефон"), () => ShareDroppedToPhone(files), keepOpen: true);

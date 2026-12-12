@@ -157,8 +157,10 @@
               <TextBlock x:Name="LiveTranslateBadgeText" FontSize="10.5" FontWeight="SemiBold" Foreground="White"/>
             </Border>
             <!-- who uses the mic / camera right now (like the iOS dots) -->
-            <Ellipse x:Name="MicDot" Width="7" Height="7" Fill="#FF9F0A" Margin="0,0,5,0" Visibility="Collapsed"/>
-            <Ellipse x:Name="CamDot" Width="7" Height="7" Fill="#30D158" Margin="0,0,5,0" Visibility="Collapsed"/>
+            <Ellipse x:Name="MicDot" Width="7" Height="7" Fill="#FF9F0A" Margin="0,0,4,0" Visibility="Collapsed"/>
+            <TextBlock x:Name="MicWho" FontSize="10.5" MaxWidth="90" TextTrimming="CharacterEllipsis" Margin="0,0,6,0" Visibility="Collapsed" VerticalAlignment="Center"/>
+            <Ellipse x:Name="CamDot" Width="7" Height="7" Fill="#30D158" Margin="0,0,4,0" Visibility="Collapsed"/>
+            <TextBlock x:Name="CamWho" FontSize="10.5" MaxWidth="90" TextTrimming="CharacterEllipsis" Margin="0,0,6,0" Visibility="Collapsed" VerticalAlignment="Center"/>
             <Border x:Name="UnreadBadge" Background="{DynamicResource AccentBlue}" CornerRadius="8" Padding="6,1"
                     Margin="0,0,6,0" Visibility="Collapsed">
               <TextBlock x:Name="UnreadText" FontSize="10.5" FontWeight="SemiBold" Foreground="White"/>
@@ -296,6 +298,7 @@
             <RadioButton x:Name="TabPasswords" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Пароли" Tag="&#xE72E;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabCalendar" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Календарь" Tag="&#xE787;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabSystem" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Система" Tag="&#xE7FC;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabSmartHome" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Умный дом" Tag="&#xE80F;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabWidgets" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Виджеты" Tag="&#xE8A9;" Checked="Tab_Checked"/>
           </v:RubberStack>
           </Grid>
@@ -909,6 +912,8 @@
                         Margin="0,10,0,0" Visibility="Collapsed">
                   <Image x:Name="QrImage" Width="150" Height="150" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
                 </Border>
+                <Button x:Name="QrSaveButton" Style="{StaticResource ToolChip}" Content="Сохранить QR картинкой"
+                        Padding="11,5" Margin="0,8,0,0" HorizontalAlignment="Left" Click="QrSave_Click"/>
               </StackPanel>
             </StackPanel>
 
@@ -927,6 +932,11 @@
             <StackPanel x:Name="PasswordsPage" Width="580" Visibility="Collapsed">
               <!-- the whole page is rendered by MainWindow.Passwords.cs: create / unlock / entries -->
               <StackPanel x:Name="PasswordsRoot"/>
+            </StackPanel>
+
+            <!-- ======== SMART HOME ======== -->
+            <StackPanel x:Name="SmartHomePage" Width="600" Visibility="Collapsed">
+              <StackPanel x:Name="SmartHomeRoot"/>
             </StackPanel>
 
             <!-- ======== CALENDAR ======== -->
@@ -998,6 +1008,32 @@
                   </DockPanel>
                   <TextBlock x:Name="PinStatus" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,6,0,0"
                              TextWrapping="Wrap"/>
+                </StackPanel>
+              </Border>
+              <!-- game mode with a switch + quick Windows fixes -->
+              <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Caption}" Text="ИГРОВОЙ РЕЖИМ"/>
+                  <CheckBox x:Name="GameModeSwitch" Style="{StaticResource Switch}" Click="GameModeSwitch_Click"
+                            Content="Игровой режим" Margin="0,8,0,0"/>
+                  <TextBlock x:Name="GameModeStatus" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                  <Button x:Name="GameModeNowButton" Style="{StaticResource ToolChip}" Content="Включить сейчас"
+                          Padding="11,5" Margin="0,8,0,0" HorizontalAlignment="Left" Click="GameModeNow_Click"/>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Caption}" Text="ЕСЛИ WINDOWS ГЛЮЧИТ"/>
+                  <WrapPanel Margin="0,8,0,0">
+                    <Button Style="{StaticResource ToolChip}" Content="Перезапустить проводник" Padding="11,5"
+                            Margin="0,0,8,6" Click="RestartExplorer_Click"/>
+                    <Button Style="{StaticResource ToolChip}" Content="Перезапустить звук" Padding="11,5"
+                            Margin="0,0,8,6" Click="RestartAudio_Click"/>
+                    <Button Style="{StaticResource ToolChip}" Content="Починить интернет" Padding="11,5"
+                            Margin="0,0,8,6" Click="NetworkFix_Click"/>
+                  </WrapPanel>
+                  <TextBlock x:Name="FixStatus" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,4,0,0"
+                             TextWrapping="Wrap" Visibility="Collapsed"/>
                 </StackPanel>
               </Border>
               <!-- screen time by app, counted only while the island runs -->
@@ -1075,6 +1111,35 @@
                     <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
                                Text="Самые большие файлы в ваших папках (Загрузки, Рабочий стол, Документы, Изображения, Видео). Ничего не удаляется само: удаление — только по вашему подтверждению и в Корзину."/>
                   </StackPanel>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
+                <StackPanel>
+                  <DockPanel>
+                    <Button x:Name="AutostartToggle" DockPanel.Dock="Right" Style="{StaticResource ToolChip}"
+                            Content="Развернуть ▾" Padding="10,3,10,3" Margin="10,0,0,0"
+                            VerticalAlignment="Center" Click="AutostartToggle_Click"/>
+                    <TextBlock Style="{StaticResource Caption}" Text="АВТОЗАГРУЗКА" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <StackPanel x:Name="AutostartBody" Visibility="Collapsed">
+                    <StackPanel x:Name="AutostartListHost" Margin="0,8,0,0"/>
+                    <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                               Text="Программы из реестра и папки «Автозагрузка». Выключение — тем же переключателем, что в Диспетчере задач: программа не удаляется. Задачи планировщика здесь честно не показываются."/>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
+                <StackPanel>
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource ToolChip}" Content="Найти дубли"
+                            Padding="11,5" Margin="10,0,0,0" VerticalAlignment="Center" Click="DuplicatesScan_Click"/>
+                    <TextBlock Style="{StaticResource Caption}" Text="ДУБЛИ ФАЙЛОВ" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <TextBlock x:Name="DuplicatesStatus" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,6,0,0"
+                             TextWrapping="Wrap" Visibility="Collapsed"/>
+                  <StackPanel x:Name="DuplicatesList" Margin="0,6,0,0"/>
+                  <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                             Text="Ищет одинаковые по содержимому файлы в Загрузках, Документах, на Рабочем столе и в Изображениях. Системные папки не трогаются, удаление — только в Корзину."/>
                 </StackPanel>
               </Border>
               <!-- Zapret (Flowseal): strategy choice + the service.bat settings, in the island -->
@@ -1192,6 +1257,60 @@
                   </StackPanel>
                 </Border>
               </UniformGrid>
+              <Border Style="{StaticResource Tile}" Margin="0,10,0,0">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Caption}" Text="РЕЖИМ ЧТЕНИЯ И БЛОКИРОВКА"/>
+                  <WrapPanel Margin="0,10,0,0">
+                    <Button x:Name="ReadingToggleButton" Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6"
+                            Content="Режим чтения" Click="ReadingToggle_Click"/>
+                    <Button Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6"
+                            Content="Заблокировать экран" Click="LockNow_Click"/>
+                    <Button Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6"
+                            Content="Забыть сохранённый код" Click="ForgetLock_Click"/>
+                    <Button Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6"
+                            Content="Код на один раз" Click="LockOnce_Click"/>
+                  </WrapPanel>
+                  <Grid Margin="0,4,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <TextBlock Text="Затемнение вокруг окна" FontSize="11.5" VerticalAlignment="Center"/>
+                    <Slider x:Name="ReadingDimSlider" Grid.Column="1" Style="{StaticResource SoftSlider}"
+                            Minimum="0.2" Maximum="0.85" ValueChanged="ReadingDim_Changed"/>
+                  </Grid>
+                  <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                             Text="Режим чтения затемняет всё, кроме активного окна (Ctrl+Alt+J). Блокировка — лёгкая, от случайных глаз (Ctrl+Alt+K); настоящая блокировка Windows — Win+L."/>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Tile}" Margin="0,10,0,0">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Caption}" Text="НАПОМИНАНИЕ О БЭКАПЕ"/>
+                  <TextBlock x:Name="BackupStatus" Style="{StaticResource Muted}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                  <WrapPanel Margin="0,10,0,0">
+                    <Button Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6"
+                            Content="Добавить папку" Click="BackupAddFolder_Click"/>
+                    <Button Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6"
+                            Content="Куда копировать" Click="BackupDest_Click"/>
+                    <Button Style="{StaticResource AccentPill}" Margin="0,0,8,6"
+                            Content="Сделать копию сейчас" Click="BackupNow_Click"/>
+                  </WrapPanel>
+                  <WrapPanel Margin="0,2,0,0">
+                    <Button Style="{StaticResource ToolChip}" Content="Каждые 3 дня" Padding="11,5" Margin="0,0,6,6" Tag="3" Click="BackupPeriod_Click"/>
+                    <Button Style="{StaticResource ToolChip}" Content="Раз в неделю" Padding="11,5" Margin="0,0,6,6" Tag="7" Click="BackupPeriod_Click"/>
+                    <Button Style="{StaticResource ToolChip}" Content="Раз в месяц" Padding="11,5" Margin="0,0,6,6" Tag="30" Click="BackupPeriod_Click"/>
+                  </WrapPanel>
+                  <TextBlock x:Name="BackupProgress" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,4,0,0"
+                             TextWrapping="Wrap" Visibility="Collapsed"/>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Tile}" Margin="0,10,0,0">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Caption}" Text="СОХРАНЁННЫЕ ПАРОЛИ WI-FI"/>
+                  <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                             Text="Сети, к которым этот компьютер уже подключался. Пароль показывается только по вашему нажатию и нигде не сохраняется."/>
+                  <Button Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,10,0,0" HorizontalAlignment="Left"
+                          Content="Показать сети" Click="WifiProfilesShow_Click"/>
+                  <StackPanel x:Name="WifiProfilesList" Margin="0,8,0,0"/>
+                </StackPanel>
+              </Border>
             </StackPanel>
 
             <!-- ======== FILES TO THE PHONE: Wi-Fi page with a QR code + the shared @LagoonFiles_bot ======== -->
@@ -1234,6 +1353,61 @@
                   </ScrollViewer>
                   <TextBlock x:Name="FilesSharedEmpty" Style="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"
                              Text="Пока пусто. Добавьте файлы — телефон сможет их скачать по QR-коду, а кнопкой «В Telegram» они уйдут в ваш чат с ботом."/>
+                </StackPanel>
+              </Border>
+              <!-- Wi-Fi QR for guests -->
+              <Border Style="{StaticResource Tile}" Margin="0,10,0,0">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Caption}" Text="QR ДЛЯ WI-FI"/>
+                  <Grid Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBox x:Name="WifiSsidBox" Style="{StaticResource SoftBox}" Height="34"
+                               ToolTip="Название сети (SSID)"/>
+                      <PasswordBox x:Name="WifiPassBox" Height="34" Margin="0,8,0,0"
+                                   ToolTip="Пароль Wi-Fi"/>
+                      <WrapPanel Margin="0,8,0,0">
+                        <RadioButton x:Name="WifiWpa" Content="WPA/WPA2" IsChecked="True" Margin="0,0,12,0"/>
+                        <RadioButton x:Name="WifiWep" Content="WEP" Margin="0,0,12,0"/>
+                        <RadioButton x:Name="WifiOpen" Content="Без пароля"/>
+                      </WrapPanel>
+                      <WrapPanel Margin="0,10,0,0">
+                        <Button Style="{StaticResource AccentPill}" Content="Показать QR" Margin="0,0,8,6"
+                                Click="WifiQrShow_Click"/>
+                        <Button Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6"
+                                Content="Сохранить картинкой" Click="WifiQrSave_Click"/>
+                        <Button Style="{StaticResource GhostPill}" Padding="12,6" Margin="0,0,8,6"
+                                Content="Скопировать картинку" Click="WifiQrCopy_Click"/>
+                      </WrapPanel>
+                      <TextBlock Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap"
+                                 Text="Гость наведёт камеру — и подключится без ввода пароля. Пароль нигде не сохраняется."/>
+                    </StackPanel>
+                    <Border x:Name="WifiQrFrame" Grid.Column="1" Background="White" CornerRadius="14" Padding="8"
+                            Margin="14,0,0,0" VerticalAlignment="Top" Visibility="Collapsed">
+                      <Image x:Name="WifiQrImage" Width="132" Height="132" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                    </Border>
+                  </Grid>
+                </StackPanel>
+              </Border>
+              <!-- file converter: pictures, audio, PDF text -->
+              <Border Style="{StaticResource Tile}" Margin="0,10,0,0">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Caption}" Text="КОНВЕРТЕР ФАЙЛОВ"/>
+                  <DockPanel Margin="0,8,0,0">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource AccentPill}" Content="Выбрать файл"
+                            Margin="8,0,0,0" Click="ConvertPick_Click"/>
+                    <TextBlock x:Name="ConvertFileName" Style="{StaticResource Muted}" FontSize="12.5"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               Text="Картинка, аудио или PDF"/>
+                  </DockPanel>
+                  <WrapPanel x:Name="ConvertTargets" Margin="0,8,0,0"/>
+                  <TextBlock x:Name="ConvertStatus" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,6,0,0"
+                             TextWrapping="Wrap" Visibility="Collapsed"/>
+                  <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                             Text="Картинки — в PNG/JPG/BMP, аудио — в MP3/WAV/OGG (ffmpeg скачается один раз при первом аудио), PDF — в текст. Файл можно перетащить на остров и выбрать «Конвертировать»."/>
                 </StackPanel>
               </Border>
               <!-- download a video or its audio by link (yt-dlp, fetched once on first use) -->
@@ -1296,6 +1470,26 @@
                       </StackPanel>
                     </Grid>
                   </StackPanel>
+                </StackPanel>
+              </Border>
+              <!-- phone screen on the PC (Android via scrcpy) + phone notifications, honestly -->
+              <Border Style="{StaticResource Tile}" Margin="0,10,0,0">
+                <StackPanel>
+                  <TextBlock Style="{StaticResource Caption}" Text="ЭКРАН ТЕЛЕФОНА НА ПК"/>
+                  <DockPanel Margin="0,8,0,0">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+                      <Button Style="{StaticResource AccentPill}" Content="По USB" Click="MirrorUsb_Click"/>
+                      <Button Style="{StaticResource GhostPill}" Padding="12,6" Content="По Wi-Fi" Margin="6,0,0,0" Click="MirrorWifi_Click"/>
+                    </StackPanel>
+                    <TextBox x:Name="MirrorAddressBox" Style="{StaticResource SoftBox}" Height="34"
+                             ToolTip="IP телефона для Wi-Fi, например 192.168.1.50"/>
+                  </DockPanel>
+                  <TextBlock x:Name="MirrorStatus" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,6,0,0"
+                             TextWrapping="Wrap" Visibility="Collapsed"/>
+                  <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                             Text="Android: через scrcpy (скачается один раз, с проверкой хэша), нужна включённая отладка по USB. iPhone честно недоступен: бесплатного пути без AirPlay-сервера нет. Экран ПК на телефон остров не транслирует — на телефон уходят файлы, заметки и буфер через бота выше."/>
+                  <TextBlock Style="{StaticResource Muted}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"
+                             Text="Уведомления телефона: автоматические требуют приложения на телефоне, которого пока нет. Но уведомление можно прислать боту файлом lagoon-notify.txt (первая строка — заголовок) — остров покажет его пилюлей."/>
                 </StackPanel>
               </Border>
               <!-- notes and clipboard text to and from the phone, as small .txt through the same bot -->
@@ -1406,6 +1600,8 @@
                   <StackPanel>
                     <CheckBox x:Name="DarkSwitch" Style="{StaticResource Switch}" Click="DarkSwitch_Click" Content="Тёмная тема"/>
                     <v:Scrubber x:Name="ScaleSlider" Minimum="80" Maximum="130" Step="5" Margin="0,0,0,8" ValueChanged="ScaleSlider_ValueChanged"/>
+                    <CheckBox x:Name="WallpaperPillSwitch" Style="{StaticResource Switch}" Click="WallpaperPill_Click" Content="Цвет под обои рабочего стола"
+                              ToolTip="Акцент и оттенок острова подстраиваются под обои. Ручная тема при этом не меняется"/>
                     <CheckBox x:Name="GlassSwitch" Style="{StaticResource Switch}" Click="Glass_Click" Content="Матовое стекло"/>
                     <DockPanel x:Name="TintRow" Margin="0,4,0,4">
                       <TextBlock Text="Тон стекла" FontSize="12.5" VerticalAlignment="Center"/>
@@ -1478,6 +1674,10 @@
                   <StackPanel>
                     <CheckBox x:Name="HandDrawnSwitch" Style="{StaticResource Switch}" Click="HandDrawn_Click" Content="Нарисовано от руки (покадрово)"/>
                     <CheckBox x:Name="ClaudeGlowSwitch" Style="{StaticResource Switch}" Click="ClaudeGlow_Click" Content="Оранжевая подсветка Claude"/>
+                    <CheckBox x:Name="HolidayHatsSwitch" Style="{StaticResource Switch}" Click="HolidayHats_Click" Content="Праздничные шапки по датам"
+                              ToolTip="Новогодняя шапка в декабре, ведьмин колпак на Хэллоуин и другие. Выключено — никаких шапок"/>
+                    <CheckBox x:Name="PetWalkSwitch" Style="{StaticResource Switch}" Click="PetWalk_Click" Content="Питомец гуляет по пилюле"
+                              ToolTip="Персонаж иногда прогуливается по свёрнутому острову, танцует под музыку и мёрзнет в мороз"/>
                   </StackPanel>
                 </Border>
                   </StackPanel>

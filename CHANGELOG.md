@@ -2,6 +2,21 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.12.0 — 2026-12-13
+
+- **Smart home tab (Yandex).** A dedicated "Smart home" tab: sign in on Yandex's own page inside the island, your devices appear by room — on/off, brightness, lamp colors with a palette, temperature, modes, sensors and scenarios, like the Yandex app. Honestly signed in the tab: factory reset and adding devices stay in the Yandex app, the official API cannot do them.
+- **Lock screen.** A beautiful island-themed lock screen on all monitors with your own code (strong hash, recovery code, attempt pauses, one-time code option). Honestly signed: light protection from curious eyes, the real system lock is Win+L.
+- **Living pill:** optional color matched to your wallpaper, the pet walks along the pill and reacts to music and weather, seasonal hats with a toggle.
+- **Game mode with a toggle,** AI summary of clipboard text through your own AI, file converter (images, audio, PDF to text), QR codes and QR reading from the screen, Wi-Fi QR for guests and saved Wi-Fi passwords.
+- **Android phone screen on the PC** (scrcpy, USB and Wi-Fi), autostart control, duplicate file finder, password leak check (only a hash prefix leaves the PC), OCR from a clipboard image, "Fix the internet" button, explorer/sound restart.
+- **Who uses the microphone/camera** by app name, backup reminder with one-click copy, reading mode that dims everything except the active window (Ctrl+Alt+J).
+- **Вкладка «Умный дом» (Яндекс).** Отдельная вкладка: вход на собственной странице Яндекса внутри острова, устройства по комнатам — включение, яркость, цвета ламп палитрой, температура, режимы, датчики и сценарии, как в приложении Яндекса. Честно подписано во вкладке: сброс к заводским и добавление устройств остаются в приложении Яндекса, официальный API этого не умеет.
+- **Экран блокировки.** Красивый экран в тему острова на все мониторы со своим кодом (сильный хэш, код восстановления, паузы после ошибок, код на один раз). Честно подписано: лёгкая защита от случайных глаз, настоящая блокировка — Win+L.
+- **Живая пилюля:** цвет под обои по желанию, питомец гуляет по пилюле и реагирует на музыку и погоду, сезонные шапки с переключателем.
+- **Игровой режим с переключателем,** ИИ-пересказ текста из буфера через свой ИИ, конвертер файлов (картинки, аудио, PDF в текст), QR-коды и чтение QR с экрана, QR Wi-Fi гостям и сохранённые пароли Wi-Fi.
+- **Экран Android-телефона на компьютере** (scrcpy, USB и Wi-Fi), контроль автозагрузки, поиск дублей файлов, проверка утечек паролей (с компьютера уходит только кусочек хэша), текст с картинки из буфера, кнопка «Починить интернет», перезапуск проводника и звука.
+- **Кто использует микрофон и камеру** по имени приложения, напоминание о бэкапе с копией в один клик, режим чтения с затемнением вокруг активного окна (Ctrl+Alt+J).
+
 ## 2.11.0 — 2026-12-13
 
 - **Updates are now tiny.** Instead of downloading the whole 87 MB package, the island fetches only the files that actually changed — about 1 MB for a typical update. If anything about the delta does not check out, it honestly falls back to the full download.

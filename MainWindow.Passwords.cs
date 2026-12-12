@@ -325,6 +325,11 @@ public partial class MainWindow
         import.Margin = new Thickness(6, 0, 0, 0);
         import.Click += (_, _) => PickVaultImport();
         footer.Children.Add(import);
+        var leaks = VaultButton(L.T("Проверить утечки"), "GhostPill",
+            L.T("По базе Have I Been Pwned. Отправляются только первые 5 символов хэша пароля (k-anonymity) — сам пароль никуда не уходит"));
+        leaks.Margin = new Thickness(6, 0, 0, 0);
+        leaks.Click += CheckLeaks_Click;
+        footer.Children.Add(leaks);
         PasswordsRoot.Children.Add(footer);
         if (_pendingImportPath != null)
             PasswordsRoot.Children.Add(VaultTile(VaultImportPanel(), top: 8));

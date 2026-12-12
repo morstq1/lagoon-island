@@ -170,6 +170,15 @@ public partial class MainWindow
         // right side: privacy dots + unread badge
         MicDot.Visibility = _privacy.Mic.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         CamDot.Visibility = _privacy.Camera.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        // who exactly: the app name beside the dot, full list in the tooltip
+        MicWho.Text = _privacy.Mic.FirstOrDefault() ?? "";
+        MicWho.Visibility = MicDot.Visibility;
+        MicDot.ToolTip = MicWho.ToolTip = _privacy.Mic.Count > 0
+            ? L.F("Микрофон использует: {0}", string.Join(", ", _privacy.Mic)) : null;
+        CamWho.Text = _privacy.Camera.FirstOrDefault() ?? "";
+        CamWho.Visibility = CamDot.Visibility;
+        CamDot.ToolTip = CamWho.ToolTip = _privacy.Camera.Count > 0
+            ? L.F("Камеру использует: {0}", string.Join(", ", _privacy.Camera)) : null;
         UnreadBadge.Visibility = _unread > 0 ? Visibility.Visible : Visibility.Collapsed;
         UnreadText.Text = _unread > 99 ? "99+" : _unread.ToString();
         if (text != null && text.Length > 18)   // keep the pill compact
@@ -442,8 +451,8 @@ public partial class MainWindow
             : L.T("Выключено");
 
         var parts = new List<string>();
-        if (_privacy.Mic.Count > 0) parts.Add("🎙 " + string.Join(", ", _privacy.Mic));
-        if (_privacy.Camera.Count > 0) parts.Add("📷 " + string.Join(", ", _privacy.Camera));
+        if (_privacy.Mic.Count > 0) parts.Add(L.F("Микрофон: {0}", string.Join(", ", _privacy.Mic)));
+        if (_privacy.Camera.Count > 0) parts.Add(L.F("Камера: {0}", string.Join(", ", _privacy.Camera)));
         PrivacyText.Text = parts.Count > 0 ? string.Join("\n", parts) : L.T("Никто не использует");
 
         if (full && DateTime.Now - _batteryAt > TimeSpan.FromSeconds(30))
