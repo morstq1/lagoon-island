@@ -119,6 +119,25 @@ public partial class MainWindow
         Remeasure();
     }
 
+    private bool _driverFixArmed;
+
+    private void RestartDrivers_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_driverFixArmed)
+        {
+            _driverFixArmed = true;
+            FixStatus.Text = L.T("Экран мигнёт на секунду: графический драйвер перезапустится (Win+Ctrl+Shift+B). Нажмите ещё раз, чтобы перезапустить.");
+            FixStatus.Visibility = Visibility.Visible;
+            Remeasure();
+            return;
+        }
+        _driverFixArmed = false;
+        FixStatus.Text = WindowsFix.RestartGraphicsDriver()
+            ? L.T("Драйверы перезапускаются: экран мигнёт.")
+            : L.T("Не получилось перезапустить драйверы.");
+        Remeasure();
+    }
+
     private async void RestartAudio_Click(object sender, RoutedEventArgs e)
     {
         FixStatus.Text = L.T("Перезапускаю службу звука…");

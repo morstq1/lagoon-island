@@ -1170,6 +1170,8 @@
                               Margin="0,0,8,6" Click="RestartAudio_Click"/>
                       <Button Style="{StaticResource ToolChip}" Content="Починить интернет" Padding="11,5"
                               Margin="0,0,8,6" Click="NetworkFix_Click"/>
+                      <Button Style="{StaticResource ToolChip}" Content="Перезапустить драйверы" Padding="11,5"
+                              Margin="0,0,8,6" Click="RestartDrivers_Click"/>
                     </WrapPanel>
                     <TextBlock x:Name="FixStatus" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,4,0,0"
                                TextWrapping="Wrap" Visibility="Collapsed"/>

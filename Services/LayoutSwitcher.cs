@@ -374,6 +374,9 @@ public static class LayoutSwitcher
         "uk", "us", "eu", "un", "tv", "os", "ui", "ux", "am", "pm", "id",
         "sql", "api", "url", "html", "css", "json", "xml", "sdk", "ios",
         "mac", "win", "exe", "dll", "zip", "jpg", "png", "gif",
+        // keyboard key names, written as-is in both layouts ("ctrl" is not "секд")
+        "ctrl", "alt", "shift", "esc", "tab", "del", "enter",
+        "секд", "сеак", "фде", "ыршае", "уыс", "ефи", "вуз", "утеук", "цшт",
         "http", "https", "www", "com", "net", "org",
         "tot", "nft", "smm", "seo", "pr", "hr", "kpi", "crm", "erp", "gpt", "prompt",
         "btc", "eth", "sol", "crypto", "token", "staking", "mining",

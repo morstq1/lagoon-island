@@ -280,10 +280,13 @@ public partial class MainWindow
         // forgotten paused media disappears after a while
         if (_lastMedia != null && PausedTooLong) UpdateMediaUi();
 
-        // Discord call: Discord has a live microphone stream open (not just an old Windows record)
-        // listing every process is not free: look for Discord every 3 s
-        // asked on a background thread (Windows audio can take its time, and the island must not freeze for it)
-        if ((_slowCount % 3 == 0 || _discordInCall) && !_callProbeBusy && !_liveDemo)
+        // Discord call: Discord has a live microphone stream open (not just an old Windows record).
+        // The capture devices are enumerated ONLY when the registry already says the microphone is
+        // in use (by Discord or anyone) or a call is already running: in peace the island never
+        // touches the microphone at all, so antivirus has nothing to complain about. The probe
+        // itself stays on a background thread (Windows audio can take its time).
+        if ((_slowCount % 3 == 0 || _discordInCall) && !_callProbeBusy && !_liveDemo &&
+            DiscordProbeWanted(_settings.ShowDiscordCall, _discordInCall, _privacy.Mic))
         {
             _callProbeBusy = true;
             _ = Task.Run(() =>
@@ -363,6 +366,14 @@ public partial class MainWindow
         }
         finally { foreach (var p in all) p.Dispose(); }
     }
+
+    /// <summary>
+    /// Pure decision (unit-tested): may the island enumerate capture devices to look for a Discord
+    /// call? Only when the call pill is enabled and the microphone is already in use according to
+    /// the registry (or a call is already running, to notice it ending). In peace: never.
+    /// </summary>
+    internal static bool DiscordProbeWanted(bool showCall, bool inCall, IReadOnlyList<string> micUsers) =>
+        showCall && (inCall || micUsers.Count > 0);
 
     /// <summary>A program by its name is running (the process objects are freed at once).</summary>
     private static bool Running(string name)

@@ -162,27 +162,6 @@ public sealed class AudioService
         catch { return false; }
     }
 
-    private MMDevice? _mic;
-    private DateTime _micAt;
-
-    /// <summary>The default microphone, kept (and the old one freed) like <see cref="Device"/>.</summary>
-    private MMDevice? Mic
-    {
-        get
-        {
-            if (_mic != null && (DateTime.Now - _micAt).TotalSeconds <= 5) return _mic;
-            _micAt = DateTime.Now;
-            try
-            {
-                var d = _enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
-                if (_mic != null && d.ID == _mic.ID) { d.Dispose(); return _mic; }
-                _mic?.Dispose();
-                return _mic = d;
-            }
-            catch { _mic?.Dispose(); return _mic = null; }
-        }
-    }
-
     /// <summary>
     /// Processes that have a live microphone stream open right now (any input device).
     /// This is the real signal for "Discord is in a voice channel".
@@ -214,16 +193,67 @@ public sealed class AudioService
         return names;
     }
 
-    /// <summary>Default microphone mute (affects every app: Discord, Zoom, games…).</summary>
+    // The microphone is touched only in the background, never on the UI thread and never on a
+    // timer of its own: Kaspersky (rightly) watches capture devices, and a slow or blocked COM
+    // answer from the audio stack must not freeze the island. The mute state is cached; reading
+    // it returns the cache and, if it is stale, refreshes it on a background thread. That only
+    // happens while something on screen actually shows the state (the Discord call pill, the
+    // System page, the Alt+Space list). Pressing mute applies in the background too, with the
+    // cache updated at once so the UI answers immediately.
+    private int _micMutedState = -1;   // -1 unknown, 0 on, 1 muted
+    private long _micMutedAt;
+    private int _micBusy;
+    private readonly object _micLock = new();
+
+    /// <summary>Default microphone mute (affects every app: Discord, Zoom, games…). Cached, non-blocking.</summary>
     public bool? MicMuted
     {
-        get { try { return Mic?.AudioEndpointVolume.Mute; } catch { return null; } }
-        set { try { var m = Mic; if (m != null && value.HasValue) m.AudioEndpointVolume.Mute = value.Value; } catch (Exception ex) { Log.Write("audio: mic mute: " + ex.GetType().Name + ": " + ex.Message); } }
+        get
+        {
+            if (Environment.TickCount64 - Volatile.Read(ref _micMutedAt) > 3000 &&
+                Interlocked.Exchange(ref _micBusy, 1) == 0)
+                _ = Task.Run(RefreshMicMuted);
+            int state = Volatile.Read(ref _micMutedState);
+            return state < 0 ? null : state == 1;
+        }
+        set
+        {
+            if (!value.HasValue) return;
+            Volatile.Write(ref _micMutedState, value.Value ? 1 : 0);   // the UI believes the press at once
+            Volatile.Write(ref _micMutedAt, Environment.TickCount64);
+            bool muted = value.Value;
+            _ = Task.Run(() =>
+            {
+                lock (_micLock)
+                {
+                    try
+                    {
+                        using var enumerator = new MMDeviceEnumerator();
+                        using var mic = enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
+                        mic.AudioEndpointVolume.Mute = muted;
+                        Volatile.Write(ref _micMutedState, mic.AudioEndpointVolume.Mute ? 1 : 0);
+                    }
+                    catch (Exception ex) { Log.Write("audio: mic mute: " + ex.GetType().Name + ": " + ex.Message); }
+                    Volatile.Write(ref _micMutedAt, Environment.TickCount64);
+                }
+            });
+        }
     }
 
-    public float MicPeak
+    private void RefreshMicMuted()
     {
-        get { try { return Mic?.AudioMeterInformation.MasterPeakValue ?? 0; } catch { return 0; } }
+        try
+        {
+            lock (_micLock)
+            {
+                using var enumerator = new MMDeviceEnumerator();
+                using var mic = enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
+                Volatile.Write(ref _micMutedState, mic.AudioEndpointVolume.Mute ? 1 : 0);
+            }
+        }
+        catch { /* no microphone, or the audio stack refused: keep the last known state */ }
+        Volatile.Write(ref _micMutedAt, Environment.TickCount64);   // even on failure: no hammering
+        Volatile.Write(ref _micBusy, 0);
     }
 
     public sealed record AppSound(string Name, float Volume, bool Muted);

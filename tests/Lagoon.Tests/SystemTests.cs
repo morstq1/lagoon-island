@@ -104,3 +104,34 @@ public class CpuTopTests
         Assert.Equal(100, CpuTop.Top(before, Snap((1, "a", 100)), 1, 1, 1)[0].Percent);   // capped
     }
 }
+
+public class DriverRestartAndMicGateTests
+{
+    [Fact]
+    public void GraphicsDriverKeysAreWinCtrlShiftBDownThenUp()
+    {
+        var keys = WindowsFix.GraphicsDriverKeys();
+        Assert.Equal(8, keys.Length);
+        // modifiers down first: Win, Ctrl, Shift, then B
+        Assert.Equal(new ushort[] { 0x5B, 0x11, 0x10, 0x42 }, keys.Take(4).Select(k => k.Vk).ToArray());
+        Assert.All(keys.Take(4), k => Assert.False(k.Up));
+        // releases in reverse: B, Shift, Ctrl, Win
+        Assert.Equal(new ushort[] { 0x42, 0x10, 0x11, 0x5B }, keys.Skip(4).Select(k => k.Vk).ToArray());
+        Assert.All(keys.Skip(4), k => Assert.True(k.Up));
+        Assert.True(keys[0].Extended && keys[7].Extended);   // Win is an extended key
+    }
+
+    [Fact]
+    public void MicrophoneIsNotProbedInPeace()
+    {
+        // nobody uses the microphone: capture devices are never enumerated
+        Assert.False(MainWindow.DiscordProbeWanted(showCall: true, inCall: false, micUsers: []));
+        // the call pill is off: never, even mid-call
+        Assert.False(MainWindow.DiscordProbeWanted(showCall: false, inCall: true, micUsers: ["Discord"]));
+        // the registry says the microphone is busy: confirm it is Discord
+        Assert.True(MainWindow.DiscordProbeWanted(showCall: true, inCall: false, micUsers: ["Discord"]));
+        Assert.True(MainWindow.DiscordProbeWanted(showCall: true, inCall: false, micUsers: ["Zoom"]));
+        // a running call is watched so its end is noticed
+        Assert.True(MainWindow.DiscordProbeWanted(showCall: true, inCall: true, micUsers: []));
+    }
+}

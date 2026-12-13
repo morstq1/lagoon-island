@@ -2,6 +2,15 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.13.1 — 2026-12-13
+
+- **"Restart drivers" button** (Win+Ctrl+Shift+B) in Maintenance next to explorer/sound/internet fixes, plus Alt+Space "drivers". The screen blinks for a second.
+- **The island no longer touches the microphone at rest:** call detection only polls capture devices when the microphone is already in use, and mic mute state is cached and refreshed in the background — antivirus prompts and UI freezes from slow audio drivers are gone by construction.
+- Layout switcher leaves ctrl, alt, shift, esc, tab, del and enter alone.
+- **Кнопка «Перезапустить драйверы»** (Win+Ctrl+Shift+B) в «Обслуживании» рядом с проводником/звуком/интернетом, плюс Alt+Space «драйверы». Экран мигнёт на секунду.
+- **Остров больше не трогает микрофон в покое:** звонок определяется опросом устройств только когда микрофон уже занят, состояние mute кэшируется и обновляется в фоне — ругани антивируса и зависаний от тормозных аудиодрайверов больше нет по построению.
+- Автораскладка не трогает ctrl, alt, shift, esc, tab, del и enter.
+
 ## 2.13.0 — 2026-12-13
 
 - **The island comes alive:** spring physics for opening, closing and resizing (same on 60 and 144 Hz), liquid-glass edge with refraction, a rainbow fringe on fast movement and a highlight that follows the cursor. Lens depth, rainbow and frost sliders in Appearance. Launch from a point, notifications drop in like a droplet, countdown digits roll like a drum.

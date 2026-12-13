@@ -132,6 +132,16 @@ public class LayoutSwitcherTests
     [InlineData("wtf", "цеа", true)]
     [InlineData("afk", "фал", true)]
     [InlineData("dns", "вты", true)]
+    [InlineData("ctrl", "секд", true)]   // key names stay as written
+    [InlineData("секд", "ctrl", false)]
+    [InlineData("сеак", "ctfr", false)]
+    [InlineData("alt", "фде", true)]
+    [InlineData("shift", "ыршае", true)]
+    [InlineData("esc", "уыс", true)]
+    [InlineData("tab", "ефи", true)]
+    [InlineData("del", "вуз", true)]
+    [InlineData("enter", "утеук", true)]
+    [InlineData("win", "цшт", true)]
     public void AbbreviationsAreLeftAlone(string typed, string candidate, bool typedEnglish) =>
         Assert.False(LayoutSwitcher.ShouldConvert(typed, candidate, typedEnglish));
 
