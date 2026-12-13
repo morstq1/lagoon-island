@@ -156,18 +156,50 @@ public static class YandexHome
     public static string ToggleBody(string deviceId, string instance, bool value) =>
         ActionBody(deviceId, "devices.capabilities.toggle", instance, value);
 
-    /// <summary>Pulls access_token out of the OAuth verification_code redirect fragment.</summary>
+    /// <summary>True only for Yandex's own verification_code page (the one place we may read page text).</summary>
+    public static bool IsVerificationCodeUrl(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var u)
+        && (u.Host.Equals("oauth.yandex.ru", StringComparison.OrdinalIgnoreCase)
+            || u.Host.Equals("oauth.yandex.com", StringComparison.OrdinalIgnoreCase))
+        && u.AbsolutePath.TrimEnd('/').Equals("/verification_code", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Pulls access_token out of the OAuth redirect. With response_type=token Yandex
+    /// redirects to https://oauth.yandex.ru/verification_code#access_token=...&amp;expires_in=...
+    /// The fragment never reaches a server and the verification page's own script may
+    /// clear it from the address bar, so callers must also watch NavigationStarting and
+    /// read the page itself - by NavigationCompleted the fragment can already be gone.
+    /// </summary>
     public static string? TokenFromRedirect(string url)
     {
-        int hash = url.IndexOf('#');
-        if (hash < 0) return null;
-        foreach (var part in url[(hash + 1)..].Split('&'))
+        foreach (char sep in new[] { '#', '?' })
         {
-            var kv = part.Split('=', 2);
-            if (kv.Length == 2 && kv[0] == "access_token" && kv[1].Length > 0)
-                return Uri.UnescapeDataString(kv[1]);
+            int at = url.IndexOf(sep);
+            if (at < 0) continue;
+            foreach (var part in url[(at + 1)..].Split('&'))
+            {
+                var kv = part.Split('=', 2);
+                if (kv.Length == 2 && kv[0] == "access_token" && kv[1].Length > 0)
+                    return Uri.UnescapeDataString(kv[1].Split('#')[0]);
+            }
         }
         return null;
+    }
+
+    /// <summary>
+    /// Pulls the token out of the verification_code page text, where Yandex shows it
+    /// for manual copying ("access_token=..." or the bare y0__... token). Only ever
+    /// called on that page's text, never on sign-in pages.
+    /// </summary>
+    public static string? TokenFromPageText(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var labelled = System.Text.RegularExpressions.Regex.Match(text,
+            @"access_token\s*[=:]\s*[""']?([A-Za-z0-9_\-\.]{10,})");
+        if (labelled.Success) return labelled.Groups[1].Value;
+        var bare = System.Text.RegularExpressions.Regex.Match(text,
+            @"\by\d+__[A-Za-z0-9_\-]{10,}\b");
+        return bare.Success ? bare.Value : null;
     }
 
     public static string AuthorizeUrl(string clientId) =>

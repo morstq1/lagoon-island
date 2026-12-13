@@ -300,6 +300,21 @@ public class SmartHomeWifiTests
         Assert.Equal("y0_token", YandexHome.TokenFromRedirect(
             "https://oauth.yandex.ru/verification_code#access_token=y0_token&token_type=bearer&expires_in=31536000"));
         Assert.Null(YandexHome.TokenFromRedirect("https://oauth.yandex.ru/authorize?client_id=x"));
+        Assert.Null(YandexHome.TokenFromRedirect("https://oauth.yandex.ru/verification_code"));
+        Assert.True(YandexHome.IsVerificationCodeUrl("https://oauth.yandex.ru/verification_code#access_token=x"));
+        Assert.False(YandexHome.IsVerificationCodeUrl("https://passport.yandex.ru/auth"));
+        Assert.False(YandexHome.IsVerificationCodeUrl("https://evil.example/verification_code"));
+    }
+
+    [Fact]
+    public void YandexTokenFromVerificationPageText()
+    {
+        Assert.Equal("y0__abcDEF1234567890", YandexHome.TokenFromPageText(
+            "Токен для приложения:\ny0__abcDEF1234567890\nСкопируйте его"));
+        Assert.Equal("y0__abcDEF1234567890", YandexHome.TokenFromPageText(
+            "access_token=y0__abcDEF1234567890&expires_in=31536000"));
+        Assert.Null(YandexHome.TokenFromPageText("Введите логин и пароль"));
+        Assert.Null(YandexHome.TokenFromPageText(""));
     }
 }
 

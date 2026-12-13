@@ -21,6 +21,8 @@ public partial class MainWindow
     private YandexHome.Home? _home;
     private bool _homeLoading;
     private WebView2CompositionControl? _homeWeb;
+    private bool _homeTokenCaptured;
+    private StackPanel? _homeManualPanel;
 
     private void RenderSmartHome()
     {
@@ -84,6 +86,31 @@ public partial class MainWindow
         login.Click += async (_, _) => await SmartHomeWebLoginAsync();
         stack.Children.Add(login);
 
+        // manual fallback, shown only if Yandex's verification page appears but the
+        // token could not be picked up automatically: say exactly what to copy where.
+        _homeManualPanel = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 12, 0, 0) };
+        _homeManualPanel.Children.Add(new TextBlock
+        {
+            Text = L.T("Яндекс показал страницу с токеном, но остров не смог подхватить его сам. Скопируйте токен со страницы выше (длинная строка, начинается с y0__) и вставьте сюда:"),
+            TextWrapping = TextWrapping.Wrap, FontSize = 11.5,
+            Style = (Style)FindResource("Muted"),
+        });
+        var manualBox = new PasswordBox { Height = 34, Margin = new Thickness(0, 4, 0, 0) };
+        _homeManualPanel.Children.Add(Labeled(L.T("Токен со страницы Яндекса"), manualBox));
+        var manualPaste = Accent(L.T("Подключить по этому токену"));
+        manualPaste.Margin = new Thickness(0, 10, 0, 0);
+        manualPaste.HorizontalAlignment = HorizontalAlignment.Left;
+        manualPaste.Click += (_, _) =>
+        {
+            string pasted = manualBox.Password.Trim();
+            // accept a whole pasted redirect URL too, not only the bare token
+            string token = YandexHome.TokenFromRedirect(pasted)
+                ?? YandexHome.TokenFromPageText(pasted) ?? pasted;
+            if (token.Length > 0) AcceptSmartHomeToken(token);
+        };
+        _homeManualPanel.Children.Add(manualPaste);
+        stack.Children.Add(_homeManualPanel);
+
         // advanced, folded away: a person's own access app or a ready token.
         // The built-in app makes sign-in work with no setup at all.
         var advanced = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 10, 0, 0) };
@@ -144,11 +171,68 @@ public partial class MainWindow
         SmartHomeRoot.Children.Add(TileOf(stack));
     }
 
-    /// <summary>Yandex's own OAuth page inside the island; we only read the token from the redirect.</summary>
+    private void AcceptSmartHomeToken(string token)
+    {
+        if (_homeTokenCaptured || token.Length == 0) return;
+        _homeTokenCaptured = true;
+        _settings.YandexHomeToken = token;   // DPAPI-sealed in settings, never logged
+        _settings.Save();
+        _home = null;
+        if (_homeWeb != null) _homeWeb.Visibility = Visibility.Collapsed;
+        ShowToast("\uE73E", L.T("Умный дом"), L.T("Вы вошли — загружаю устройства."));
+        RenderSmartHome();
+    }
+
+    /// <summary>
+    /// On Yandex's verification_code page only: read location.href and the page text
+    /// (where Yandex shows the token) and pick the token up. Sign-in pages are never read.
+    /// </summary>
+    private async Task ProbeVerificationPageAsync()
+    {
+        for (int attempt = 0; attempt < 6 && !_homeTokenCaptured; attempt++)
+        {
+            if (attempt > 0) await Task.Delay(500);
+            if (_homeWeb?.CoreWebView2 == null) return;
+            string source = _homeWeb.CoreWebView2.Source ?? "";
+            if (!YandexHome.IsVerificationCodeUrl(source)) return;
+            if (YandexHome.TokenFromRedirect(source) is { } fromUrl) { AcceptSmartHomeToken(fromUrl); return; }
+            try
+            {
+                string json = await _homeWeb.CoreWebView2.ExecuteScriptAsync(
+                    "JSON.stringify({href:location.href,text:(document.body?document.body.innerText:'')+' '+" +
+                    "[...document.querySelectorAll('input,textarea')].map(e=>e.value).join(' ')})");
+                using var doc = JsonDocument.Parse(json);
+                if (doc.RootElement.ValueKind != JsonValueKind.String) continue;
+                using var inner = JsonDocument.Parse(doc.RootElement.GetString() ?? "{}");
+                string href = inner.RootElement.TryGetProperty("href", out var h) ? h.GetString() ?? "" : "";
+                string text = inner.RootElement.TryGetProperty("text", out var t) ? t.GetString() ?? "" : "";
+                string? token = YandexHome.TokenFromRedirect(href) ?? YandexHome.TokenFromPageText(text);
+                if (token != null) { AcceptSmartHomeToken(token); return; }
+            }
+            catch { /* page still loading; next attempt */ }
+        }
+        // still on the verification page with no token picked up: show the paste field
+        if (!_homeTokenCaptured && _homeWeb?.CoreWebView2 != null
+            && YandexHome.IsVerificationCodeUrl(_homeWeb.CoreWebView2.Source ?? "")
+            && _homeManualPanel != null)
+        {
+            _homeManualPanel.Visibility = Visibility.Visible;
+            Remeasure();
+        }
+    }
+
+    /// <summary>
+    /// Yandex's own OAuth page inside the island. With response_type=token Yandex
+    /// redirects to verification_code#access_token=...; the page script may clear the
+    /// fragment before NavigationCompleted, so the token is caught at NavigationStarting
+    /// (full URI, fragment intact), on SourceChanged, and by reading the verification
+    /// page itself. The password never touches Lagoon.
+    /// </summary>
     private async Task SmartHomeWebLoginAsync()
     {
         try
         {
+            _homeTokenCaptured = false;
             if (_homeWeb == null)
             {
                 var dataDir = System.IO.Path.Combine(
@@ -156,17 +240,18 @@ public partial class MainWindow
                 var env = await CoreWebView2Environment.CreateAsync(null, dataDir);
                 _homeWeb = new WebView2CompositionControl { Height = 420, Margin = new Thickness(0, 10, 0, 0) };
                 await _homeWeb.EnsureCoreWebView2Async(env);
-                _homeWeb.CoreWebView2.NavigationCompleted += (_, e) =>
+                var core = _homeWeb.CoreWebView2;
+                core.NavigationStarting += (_, e) =>
                 {
-                    string? token = YandexHome.TokenFromRedirect(_homeWeb.CoreWebView2.Source ?? "");
-                    if (token == null) return;
-                    _settings.YandexHomeToken = token;
-                    _settings.Save();
-                    _home = null;
-                    _homeWeb.Visibility = Visibility.Collapsed;
-                    ShowToast("\uE73E", L.T("Умный дом"), L.T("Вы вошли — загружаю устройства."));
-                    RenderSmartHome();
+                    if (YandexHome.TokenFromRedirect(e.Uri ?? "") is { } token)
+                        Dispatcher.BeginInvoke(() => AcceptSmartHomeToken(token));
                 };
+                core.SourceChanged += (_, _) =>
+                {
+                    if (YandexHome.TokenFromRedirect(core.Source ?? "") is { } token)
+                        AcceptSmartHomeToken(token);
+                };
+                core.NavigationCompleted += (_, _) => _ = ProbeVerificationPageAsync();
             }
             if (!SmartHomeRoot.Children.Contains(_homeWeb)) SmartHomeRoot.Children.Add(_homeWeb);
             _homeWeb.Visibility = Visibility.Visible;
@@ -178,6 +263,7 @@ public partial class MainWindow
             Log.Write("smart home login: " + ex.Message);
             ShowToast("\uE7BA", L.T("Умный дом"),
                 L.T("Не удалось открыть вход Яндекса в острове — откройте ссылку в браузере и вставьте токен."));
+            if (_homeManualPanel != null) { _homeManualPanel.Visibility = Visibility.Visible; Remeasure(); }
             OpenUrl(YandexHome.AuthorizeUrl(_settings.EffectiveYandexClientId));
         }
     }

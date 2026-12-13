@@ -2,6 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.13.2 — 2026-12-13
+
+- **Smart home sign-in fixed:** the island now captures the Yandex token from the verification page itself — sign in and your devices appear, nothing to copy by hand. A paste field with instructions remains as a fallback.
+- **Вход в умный дом починен:** остров теперь сам забирает токен со страницы подтверждения Яндекса — вошёл, и устройства появились, копировать руками ничего не нужно. Поле вставки с инструкцией осталось запасным вариантом.
+
 ## 2.13.1 — 2026-12-13
 
 - **"Restart drivers" button** (Win+Ctrl+Shift+B) in Maintenance next to explorer/sound/internet fixes, plus Alt+Space "drivers". The screen blinks for a second.

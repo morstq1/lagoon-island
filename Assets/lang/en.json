@@ -1917,5 +1917,8 @@
   "Сейчас сообщает только один плеер": "Only one player is reporting right now",
   "играет": "playing",
   "Не нашёл окно {0} — возможно, оно свёрнуто в трей.": "Couldn't find the {0} window — it may be minimized to the tray.",
-  "Ещё один таймер рядом с пилюлей, на то же время": "Another timer beside the pill, for the same time"
+  "Ещё один таймер рядом с пилюлей, на то же время": "Another timer beside the pill, for the same time",
+  "Яндекс показал страницу с токеном, но остров не смог подхватить его сам. Скопируйте токен со страницы выше (длинная строка, начинается с y0__) и вставьте сюда:": "Yandex showed a page with a token, but the island could not pick it up itself. Copy the token from the page above (a long string starting with y0__) and paste it here:",
+  "Токен со страницы Яндекса": "Token from the Yandex page",
+  "Подключить по этому токену": "Connect with this token"
 }

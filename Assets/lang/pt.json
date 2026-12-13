@@ -1917,5 +1917,8 @@
   "Сейчас сообщает только один плеер": "Agora só um player está informando",
   "играет": "tocando",
   "Не нашёл окно {0} — возможно, оно свёрнуто в трей.": "Não encontrei a janela do {0} — talvez esteja minimizada na bandeja.",
-  "Ещё один таймер рядом с пилюлей, на то же время": "Outro cronômetro ao lado da pílula, pelo mesmo tempo"
+  "Ещё один таймер рядом с пилюлей, на то же время": "Outro cronômetro ao lado da pílula, pelo mesmo tempo",
+  "Яндекс показал страницу с токеном, но остров не смог подхватить его сам. Скопируйте токен со страницы выше (длинная строка, начинается с y0__) и вставьте сюда:": "O Yandex mostrou uma página com um token, mas a ilha não conseguiu pegá-lo sozinha. Copie o token da página acima (uma sequência longa que começa com y0__) e cole aqui:",
+  "Токен со страницы Яндекса": "Token da página do Yandex",
+  "Подключить по этому токену": "Conectar com este token"
 }
