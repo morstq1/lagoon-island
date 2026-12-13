@@ -2,6 +2,13 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.14.0 — 2026-12-13
+
+- **Lagoon's own Task Manager:** System tab → "Processes" menu (Alt+Space "task manager"). Apps and background processes grouped like in Windows, same-name processes folded into one group with totals, sorting by name/CPU/memory, search, pause. CPU and memory are honest numbers; mini graphs of CPU, memory and network on top.
+- End task with confirmation (critical system processes cannot be ended at all), open file location, process priority, pin the app's window on top. Updates only while the menu is open — zero load at rest.
+- **Свой диспетчер задач:** вкладка «Система» → меню «Процессы» (Alt+Space «диспетчер задач»). Приложения и фоновые процессы сгруппированы как в Windows, одноимённые свёрнуты в группу с суммами, сортировка по имени/процессору/памяти, поиск, пауза. Цифры процессора и памяти честные; сверху мини-графики процессора, памяти и сети.
+- Завершение задачи с подтверждением (критичные системные завершить нельзя вообще), открыть расположение файла, приоритет процесса, окно приложения поверх всех. Обновляется только пока меню открыто — в покое ноль нагрузки.
+
 ## 2.13.2 — 2026-12-13
 
 - **Smart home sign-in fixed:** the island now captures the Yandex token from the verification page itself — sign in and your devices appear, nothing to copy by hand. A paste field with instructions remains as a fallback.

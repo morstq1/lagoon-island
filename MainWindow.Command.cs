@@ -176,6 +176,7 @@ public partial class MainWindow
         (["блокировка", "lock", "заблокировать"], L.T("Заблокировать экран"), "\uE72E", () => _ = LockIslandAsync()),
         (["режим чтения", "reading", "затемнить"], L.T("Режим чтения"), "\uE736", () => ToggleReadingMode()),
         (["система", "system", "cpu", "gpu"], L.T("Система"), "", () => OpenTab(TabSystem)),
+        (["диспетчер задач", "процессы", "task manager", "tasks", "завершить задачу"], L.T("Диспетчер задач"), "", OpenTaskManager),
         (["блокировка", "заблокировать", "lock"], L.T("Заблокировать компьютер"), "", () => Native.LockWorkStation()),
         (["не беспокоить", "фокус", "focus", "dnd"], FocusMode.IsOn ? L.T("Выключить «Не беспокоить»") : L.T("Не беспокоить на 1 час"), "",
             () => { if (FocusMode.IsOn) FocusMode.End(); else FocusMode.Start(TimeSpan.FromHours(1)); }),

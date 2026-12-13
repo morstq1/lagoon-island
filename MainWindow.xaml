@@ -999,6 +999,7 @@
                   <RadioButton x:Name="SystemSubMain" Style="{StaticResource Segment}" GroupName="SystemSub" Content="Система" IsChecked="True" Checked="SystemSub_Checked"/>
                   <RadioButton x:Name="SystemSubCare" Style="{StaticResource Segment}" GroupName="SystemSub" Content="Обслуживание" Checked="SystemSub_Checked"/>
                   <RadioButton x:Name="SystemSubNet" Style="{StaticResource Segment}" GroupName="SystemSub" Content="Сеть и файлы" Checked="SystemSub_Checked"/>
+                  <RadioButton x:Name="SystemSubTasks" Style="{StaticResource Segment}" GroupName="SystemSub" Content="Процессы" Checked="SystemSub_Checked"/>
                 </StackPanel>
               </Border>
               <StackPanel x:Name="SystemMainPanel">
@@ -1345,6 +1346,8 @@
                 </Border>
                 </UniformGrid>
               </StackPanel>
+              <!-- task manager, built in code: MainWindow.TaskManager.cs -->
+              <StackPanel x:Name="SystemTasksPanel" Visibility="Collapsed"/>
             </StackPanel>
 
             <!-- ======== FILES TO THE PHONE: Wi-Fi page with a QR code + the shared @LagoonFiles_bot ======== -->

@@ -16,6 +16,8 @@ public partial class MainWindow
         SystemMainPanel.Visibility = SystemSubMain.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         SystemCarePanel.Visibility = SystemSubCare.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         SystemNetPanel.Visibility = SystemSubNet.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        SystemTasksPanel.Visibility = SystemSubTasks.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        TaskManagerVisible(SystemSubTasks.IsChecked == true);
         PagesScroll?.ScrollToTop();
         Remeasure();
     }
