@@ -84,7 +84,7 @@
               <Button Style="{StaticResource Pill}" Content="Копировать" Click="CopyText_Click"/>
             </StackPanel>
           </DockPanel>
-          <TextBox x:Name="ResultText" Grid.Row="1" Margin="0,8,0,0" IsReadOnly="True" TextWrapping="Wrap"
+          <TextBox x:Name="ResultText" Style="{StaticResource BareBox}" Grid.Row="1" Margin="0,8,0,0" IsReadOnly="True" TextWrapping="Wrap"
                    MaxHeight="150" VerticalScrollBarVisibility="Auto" Background="Transparent" BorderThickness="0"
                    Foreground="{DynamicResource Fg}" FontSize="13"/>
         </Grid>

@@ -12,7 +12,7 @@ namespace Lagoon;
 /// </summary>
 public partial class MainWindow
 {
-    private readonly TimerService _timer = new();
+    private TimerService _timer = new();
     private readonly DownloadWatcher _downloads = new();
     private readonly CalendarService _calendar = new();
     private readonly SystemStats _stats = new();
@@ -67,6 +67,7 @@ public partial class MainWindow
         Safely("welcome", InitWelcome);
 
         Safely("timer page", InitTimerPage);
+        Safely("second timer", InitSecondTimer);
         IcsBox.Text = _settings.CalendarIcs;
         PomodoroFocusSwitch.IsChecked = _settings.PomodoroFocus;
         _ = _calendar.RefreshAsync(force: true);
@@ -87,6 +88,7 @@ public partial class MainWindow
         WatchTyping();
         UpdateIdleDim();
         _timer.Tick();
+        TickSecondTimer();
         UpdateEyesVisibility();
 
         string? icon = null, text = null;

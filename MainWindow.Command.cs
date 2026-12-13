@@ -303,13 +303,7 @@ public partial class MainWindow
         });
     }
 
-    private void StartQuickTimer(TimeSpan span)
-    {
-        _timer.SetKind(TimerKind.Timer);
-        _timer.SetDuration(span);
-        _timer.Start();
-        RenderTimer();
-    }
+    private void StartQuickTimer(TimeSpan span) => StartCountdown(span);
 
     private static string FormatSpan(TimeSpan t) =>
         t.TotalHours >= 1 ? L.F("{0:0.#} ч", t.TotalHours) : t.TotalMinutes >= 1 ? L.F("{0:0.#} мин", t.TotalMinutes) : L.F("{0:0} с", t.TotalSeconds);

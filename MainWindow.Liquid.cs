@@ -30,6 +30,9 @@ public partial class MainWindow
     private double _dripPhase;
 
     private bool StaticIsland => _settings.StaticIsland;
+    /// <summary>Motion right now: the setting, with Windows' reduced animations and the static island winning.</summary>
+    private MotionKind MotionNow => MotionChoice.Effective(_settings.MotionMode, _settings.Bouncy, Services.Motion.Reduced, StaticIsland);
+    private bool MotionOff => MotionNow == MotionKind.Off;
     /// <summary>The live edge (reaches for the cursor, swells with the music) — off in static mode.</summary>
     private bool ReactiveOn => _settings.Reactive && !StaticIsland;
     /// <summary>The edge sways and drips with the music — off in static mode.</summary>
@@ -114,6 +117,9 @@ public partial class MainWindow
             double scale = UiScale;
             double x = (cursor.X - tl.X) / Dpi / scale + _bodyX.Value, y = (cursor.Y - tl.Y) / Dpi / scale + _bodyY.Value;
             double w = Island.ActualWidth, h = Island.ActualHeight, r = Radius(h);
+            if (w > 2 && h > 2)
+                _glassCursor = new Point(Math.Clamp((x - w / 2) / (w / 2), -1.5, 1.5),
+                                         Math.Clamp((y - h / 2) / Math.Max(20, h / 2), -1.5, 1.5));
             double dx = x < 0 ? x : x > w ? x - w : 0;      // how far outside the pill
             double dy = y > h ? y - h : y < 0 ? y : 0;
             double dist = Math.Sqrt(dx * dx + dy * dy);
@@ -157,7 +163,7 @@ public partial class MainWindow
 
     private void PlayChromatic(double px = 7)
     {
-        if (Lite || PerfNoChromatic) return;
+        if (Lite || PerfNoChromatic || MotionNow != MotionKind.Expressive) return;
         if (!_chromaticTried)
         {
             _chromaticTried = true;
@@ -268,14 +274,14 @@ public partial class MainWindow
     /// <summary>Send a wave around the island's edge.</summary>
     public void Kick(double px)
     {
-        if (!Liquid) return;
+        if (!Liquid || MotionOff) return;
         _ripple = Math.Min(7 * LiquidK, _ripple + px * LiquidK);
         StartRendering();
     }
 
     private void Squish(double scale)
     {
-        if (!Liquid) return;
+        if (!Liquid || MotionOff) return;
         _sx.Target = _sy.Target = scale;
         StartRendering();
     }
@@ -582,7 +588,7 @@ public partial class MainWindow
         el.RenderTransform = new TransformGroup { Children = { st, tt } };
 
         var begin = TimeSpan.FromMilliseconds(delayMs);
-        bool hop = _settings.Bouncy;
+        bool hop = MotionNow == MotionKind.Expressive;
         var spring = new SpringEase { DampingRatio = Liquid ? 0.68 : hop ? 0.7 : 0.86 };
         var move = TimeSpan.FromMilliseconds((Liquid ? 520 : hop ? 500 : 420) * (_settings.FastAnimations ? 0.65 : 1));
         st.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(fromScale, 1, move) { BeginTime = begin, EasingFunction = spring });
@@ -627,7 +633,7 @@ public partial class MainWindow
     /// </summary>
     private void MorphOut(FrameworkElement el, Action done)
     {
-        if (Services.Motion.Reduced) { el.BeginAnimation(OpacityProperty, null); el.Opacity = 0; done(); return; }
+        if (MotionOff) { el.BeginAnimation(OpacityProperty, null); el.Opacity = 0; done(); return; }
         var st = MorphScale(el);
         var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(140)) { EasingFunction = CssEase };
         fade.Completed += (_, _) => done();
@@ -648,9 +654,9 @@ public partial class MainWindow
     private void MorphIn(FrameworkElement el)
     {
         el.Visibility = Visibility.Visible;
-        if (Services.Motion.Reduced) { el.BeginAnimation(OpacityProperty, null); el.Opacity = 1; el.Effect = null; return; }
+        if (MotionOff) { el.BeginAnimation(OpacityProperty, null); el.Opacity = 1; el.Effect = null; return; }
         var st = MorphScale(el);
-        var begin = TimeSpan.FromMilliseconds(90);
+        var begin = TimeSpan.FromMilliseconds(MotionNow == MotionKind.Calm ? 0 : 90);
         el.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(350)) { BeginTime = begin, EasingFunction = CssEase });
         var grow = new DoubleAnimation(0.9, 1, TimeSpan.FromMilliseconds(600)) { BeginTime = begin, EasingFunction = ContentEase };
         st.BeginAnimation(ScaleTransform.ScaleXProperty, grow);

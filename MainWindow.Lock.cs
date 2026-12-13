@@ -60,6 +60,8 @@ public partial class MainWindow
             WindowStartupLocation = WindowStartupLocation.CenterScreen, Topmost = true,
             ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false,
         };
+        win.SetResourceReference(Window.BackgroundProperty, "IslandBg");
+        win.SetResourceReference(Window.ForegroundProperty, "Fg");
         var stack = new StackPanel { Margin = new Thickness(22) };
         stack.Children.Add(new TextBlock
         {
@@ -85,8 +87,8 @@ public partial class MainWindow
         var hint = new TextBlock { FontSize = 11.5, Margin = new Thickness(0, 8, 0, 0), Foreground = Brushes.IndianRed };
         stack.Children.Add(hint);
         var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 16, 0, 0) };
-        var ok = new Button { Content = L.T("Заблокировать"), Padding = new Thickness(16, 8, 16, 8), Margin = new Thickness(0, 0, 10, 0) };
-        var cancel = new Button { Content = L.T("Отмена"), Padding = new Thickness(16, 8, 16, 8) };
+        var ok = new Button { Content = L.T("Заблокировать"), Style = (Style)FindResource("AccentPill"), Padding = new Thickness(16, 8, 16, 8), Margin = new Thickness(0, 0, 10, 0) };
+        var cancel = new Button { Content = L.T("Отмена"), Style = (Style)FindResource("GhostPill"), Padding = new Thickness(16, 8, 16, 8) };
         ok.Click += (_, _) =>
         {
             if (box.Password.Length < 4) { hint.Text = L.T("Код — хотя бы 4 символа."); return; }
@@ -201,6 +203,7 @@ public partial class MainWindow
 
         var box = new PasswordBox
         {
+            Style = (Style)FindResource("BarePasswordBox"),
             FontSize = 20, Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 34, 0, 0),
             HorizontalContentAlignment = HorizontalAlignment.Center,
             Background = new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)),

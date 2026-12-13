@@ -795,6 +795,8 @@
 
     <Style x:Key="SoftPasswordBox" TargetType="PasswordBox">
       <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+      <Setter Property="CaretBrush" Value="{DynamicResource Fg}"/>
+      <Setter Property="SelectionBrush" Value="{DynamicResource AccentBlue}"/>
       <Setter Property="FontSize" Value="12.5"/>
       <Setter Property="Template">
         <Setter.Value>
@@ -818,6 +820,43 @@
                 </Trigger.ExitActions>
               </Trigger>
             </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+
+    <!-- Every input field is themed by default: a box created in code or XAML without an explicit
+         style must never fall back to the white system look on the dark island (Wi-Fi QR bug).
+         Fields that sit bare on glass opt out with BareBox/BarePasswordBox below. -->
+    <Style TargetType="TextBox" BasedOn="{StaticResource SoftBox}"/>
+    <Style TargetType="PasswordBox" BasedOn="{StaticResource SoftPasswordBox}"/>
+
+    <!-- bare field on glass: no plate of its own, themed text and caret only -->
+    <Style x:Key="BareBox" TargetType="TextBox">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+      <Setter Property="CaretBrush" Value="{DynamicResource Fg}"/>
+      <Setter Property="SelectionBrush" Value="{DynamicResource AccentBlue}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="BarePasswordBox" TargetType="PasswordBox">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+      <Setter Property="CaretBrush" Value="{DynamicResource Fg}"/>
+      <Setter Property="SelectionBrush" Value="{DynamicResource AccentBlue}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="PasswordBox">
+            <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
@@ -943,6 +982,9 @@
         </Setter.Value>
       </Setter>
     </Style>
+
+    <Style TargetType="ComboBox" BasedOn="{StaticResource SoftCombo}"/>
+    <Style TargetType="ComboBoxItem" BasedOn="{StaticResource SoftComboItem}"/>
 
     <!-- colour swatch -->
     <Style x:Key="Swatch" TargetType="Button">

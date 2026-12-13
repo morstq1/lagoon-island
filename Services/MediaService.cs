@@ -79,11 +79,12 @@ public sealed class MediaService
     /// <summary>The next session after the one shown (wraps around).</summary>
     public void ChooseNext()
     {
-        var list = Sessions();
-        if (list.Count < 2) return;
-        int i = list.ToList().FindIndex(x => x.AppId == _appId);
-        Choose(list[(i + 1) % list.Count].AppId);
+        var next = PlayerPick.Next(Sessions().Select(s => (s.AppId, s.Playing)).ToList(), _appId);
+        if (next != null) Choose(next);
     }
+
+    /// <summary>The app whose session is shown now.</summary>
+    public string CurrentAppId => _appId;
 
     public MediaSnapshot? Current
     {

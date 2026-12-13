@@ -27,6 +27,7 @@ internal static class Native
     [DllImport("user32.dll")] public static extern bool AddClipboardFormatListener(IntPtr h);
     [DllImport("user32.dll")] public static extern bool RemoveClipboardFormatListener(IntPtr h);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
     [DllImport("user32.dll")] public static extern bool LockWorkStation();
     [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);

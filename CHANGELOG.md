@@ -2,6 +2,23 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.13.0 — 2026-12-13
+
+- **The island comes alive:** spring physics for opening, closing and resizing (same on 60 and 144 Hz), liquid-glass edge with refraction, a rainbow fringe on fast movement and a highlight that follows the cursor. Lens depth, rainbow and frost sliders in Appearance. Launch from a point, notifications drop in like a droplet, countdown digits roll like a drum.
+- **Second timer** as a bubble next to the pill; click swaps the timers.
+- **Player choice:** tap the player name on the Music tab to pick which player to follow, plus "Open player".
+- **Motion setting** — Expressive / Restrained / Off, respecting Windows animation settings; glass simplifies on battery.
+- **Hidden panel Ctrl+Alt+Shift+D:** island FPS, frame time, CPU/GPU/RAM, live spring and glass sliders.
+- **Smart home sign-in is one button now** — no ClientID to paste; your own access app stays as an optional collapsed section.
+- **No more white input fields:** every text field in the island follows the theme.
+- **Остров ожил:** пружинная физика раскрытия, сворачивания и смены размера (одинаково на 60 и 144 Гц), жидкое стекло по краю с преломлением, радуга на быстром движении и блик за курсором. Слайдеры глубины линзы, радуги и матовости во «Внешнем виде». Запуск из точки, уведомления падают каплей, цифры отсчёта крутятся барабаном.
+- **Второй таймер** пузырём рядом с пилюлей; клик меняет таймеры местами.
+- **Выбор плеера:** нажми на название плеера на вкладке «Музыка», чтобы выбрать, за каким следить, плюс кнопка «Открыть плеер».
+- **Настройка «Движение»** — Выразительно / Сдержанно / Выкл, с уважением к отключению анимаций в Windows; от батареи стекло упрощается.
+- **Скрытая панель Ctrl+Alt+Shift+D:** FPS острова, время кадра, процессор/видеокарта/память, живые слайдеры пружин и стекла.
+- **Вход в умный дом теперь одной кнопкой** — ClientID вставлять не нужно; своё приложение доступа осталось необязательным свёрнутым разделом.
+- **Больше никаких белых полей ввода:** каждое поле в острове следует теме.
+
 ## 2.12.1 — 2026-12-13
 
 - **Compact island.** The expanded island no longer stretches over the whole screen: it stops at 82% of the work area and long pages scroll inside. Cards are denser and sit in two columns.

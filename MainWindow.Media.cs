@@ -133,6 +133,7 @@ public partial class MainWindow
             if (_mode == Mode.Expanded && TabMusic.IsChecked == true) RefreshVolume();
         }
 
+        RefreshPlayerChips();
         RefreshMusicExtras();
         UpdateProgress();
         UpdateLyricLine();
@@ -321,5 +322,83 @@ public partial class MainWindow
             LyricCurShift.BeginAnimation(TranslateTransform.YProperty,
                 new DoubleAnimation(10, 0, dur) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
         }
+    }
+
+    // ------------------------------------------------------------------ player choice (Atoll 2.5)
+
+    private string _playerChipsKey = "";
+
+    /// <summary>Click the player name under the track: chips for every reporting player appear.</summary>
+    private void TrackSource_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        PlayerChips.Visibility = PlayerChips.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        _playerChipsKey = "";
+        RefreshPlayerChips();
+        Remeasure();
+    }
+
+    /// <summary>One chip per SMTC session; the followed one is marked, a playing one says so.</summary>
+    private void RefreshPlayerChips()
+    {
+        var sessions = _media.Sessions();
+        OpenPlayerButton.Visibility = _lastMedia != null && !MediaService.IsOwn(_lastMedia.AppId)
+            ? Visibility.Visible : Visibility.Collapsed;
+        string key = string.Join("|", sessions.Select(s => s.AppId + (s.Playing ? "*" : ""))) + "#" + _media.CurrentAppId;
+        if (key == _playerChipsKey) return;
+        _playerChipsKey = key;
+        PlayerChips.Children.Clear();
+        if (sessions.Count < 2)
+        {
+            PlayerChips.Children.Add(new System.Windows.Controls.TextBlock
+            {
+                Text = L.T("Сейчас сообщает только один плеер"),
+                Style = (Style)FindResource("Muted"), FontSize = 11.5,
+            });
+            return;
+        }
+        foreach (var (appId, name, playing) in sessions)
+        {
+            bool current = appId == _media.CurrentAppId;
+            var chip = new System.Windows.Controls.RadioButton
+            {
+                Style = (Style)FindResource("Segment"),
+                GroupName = "PlayerPick",
+                IsChecked = current,
+                Content = name + (playing ? " · " + L.T("играет") : ""),
+                Margin = new Thickness(0, 0, 6, 6),
+            };
+            string id = appId;
+            chip.Click += (_, _) => { _media.Choose(id); _playerChipsKey = ""; RefreshPlayerChips(); };
+            PlayerChips.Children.Add(chip);
+        }
+    }
+
+    /// <summary>Bring the player's own window to the front (for a browser, its window).</summary>
+    private void OpenPlayer_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lastMedia is not { } m || MediaService.IsOwn(m.AppId)) return;
+        if (!OpenPlayerWindow(m.AppId))
+            ShowToast("\uE7BA", L.T("Открыть плеер"), L.F("Не нашёл окно {0} — возможно, оно свёрнуто в трей.", m.SourceApp));
+    }
+
+    private static bool OpenPlayerWindow(string appId)
+    {
+        // "Spotify.exe", "chrome", "MSEdge._crx_…" -> the process name to look for
+        string exe = appId.Split('!', '.')[0];
+        if (exe.Length == 0) return false;
+        try
+        {
+            foreach (var p in System.Diagnostics.Process.GetProcessesByName(exe))
+            {
+                using (p)
+                {
+                    if (p.MainWindowHandle == IntPtr.Zero) continue;
+                    Native.ShowWindow(p.MainWindowHandle, 9);   // SW_RESTORE
+                    return Native.SetForegroundWindow(p.MainWindowHandle);
+                }
+            }
+        }
+        catch (Exception ex) { Log.Write("open player: " + ex.Message); }
+        return false;
     }
 }

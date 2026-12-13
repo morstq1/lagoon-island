@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Windows.Media.Media3D;
+using Lagoon.Services;
 using Lagoon.Views;
 
 namespace Lagoon;
@@ -37,6 +38,21 @@ public partial class MainWindow
     private byte[]? _liquidPixels;
 
     private GlassEffect? _lens;
+    private bool _glassOnBattery;
+    private DateTime _glassBatteryChecked;
+    /// <summary>On battery (not charging) the glass simplifies; in energy saver it is light graphics entirely.</summary>
+    private bool GlassOnBattery
+    {
+        get
+        {
+            if ((DateTime.Now - _glassBatteryChecked).TotalSeconds < 10) return _glassOnBattery;
+            _glassBatteryChecked = DateTime.Now;
+            _glassOnBattery = ControlCenter.Battery() is { Charging: false };
+            return _glassOnBattery;
+        }
+    }
+    /// <summary>Where the cursor is over the island (-1…1 each way): the rim glint follows that side.</summary>
+    private Point _glassCursor = new(0, -1);
     private bool _frostShiftedOff;
     private bool _lensTried;
 
@@ -45,7 +61,8 @@ public partial class MainWindow
     {
         if (LiquidGlass && !_lensTried) { _lensTried = true; _lens = GlassEffect.TryCreate(); }
         var lens = LiquidGlass ? _lens : null;
-        if (FrostBlur.Effect is BlurEffect b) b.Radius = lens != null ? 22 : LiquidGlass ? 6 : 36;
+        if (FrostBlur.Effect is BlurEffect b)
+            b.Radius = Services.GlassRim.BlurRadius(_settings.GlassMatte, lens != null, GlassOnBattery, _batterySaver);
         if (FrostLens.Effect == lens) return;
         FrostLens.Effect = lens;
         // the lens's picture is exactly the island and a band around it; the clear box keeps that size whatever is drawn
@@ -160,12 +177,16 @@ public partial class MainWindow
         }
         if (FrostLens.Effect is not GlassEffect lens || w < 2 || h < 2) return;
         double rr = Math.Min(Radius(h), Math.Min(w, h) / 2);
-        double bend = Math.Max(6, Math.Min(h * 0.4, 20));
+        double bend = Services.GlassRim.Bend(h, _settings.GlassLensDepth, GlassOnBattery);
+        double fringe = 2.2 * Services.GlassRim.Unit(_settings.GlassRainbow)
+                        + 3.0 * Services.GlassRim.SpeedBoost(Math.Max(Math.Abs(_w.Velocity), Math.Abs(_h.Velocity)));
         lens.Geometry = new Point4D(w + 2 * band, h + 2 * band, band, rr);
         // frosted in the middle; a band along the rim is clear and bends what's behind (pulled inwards, so it never
-        // runs off the picture), red a touch further than blue; colours 60 % richer
-        lens.Lens = new Point4D(bend, -bend * 1.1, -0.8, 1.6);
-        lens.Light = new Point4D(-0.3, -0.95, 0.1, 0);
+        // runs off the picture), red a touch further than blue (the rainbow slider + fast motion); colours 60 % richer
+        lens.Lens = new Point4D(bend, -bend * 1.1, -fringe, 1.6);
+        // the glint sits on the side the cursor is on
+        double cl = Math.Max(0.2, Math.Sqrt(_glassCursor.X * _glassCursor.X + _glassCursor.Y * _glassCursor.Y));
+        lens.Light = new Point4D(_glassCursor.X / cl, _glassCursor.Y / cl, 0.16, 0);
         // what the rim bends: the newest picture itself, the part of it that lies under the lens
         if (_frostBmp is not { } bmp || layers[_frostFront] is not { Width: > 1, Height: > 1 } pic) return;
         var clear = lens.Clear as ImageBrush;
@@ -186,8 +207,10 @@ public partial class MainWindow
 
         double cx = x0 + iw / 2, cy = ih / 2, bx = iw / 2, by = ih / 2;
         rr = Math.Min(rr, Math.Min(bx, by));
-        double band = Math.Max(3, Math.Min(ih * 0.42, rr * 1.2 + 3));   // how far in from the rim the glass bends
+        double band = Math.Max(3, Services.GlassRim.Bend(ih, _settings.GlassLensDepth, GlassOnBattery) * 1.05);
         double push = band * 0.9;                                       // how far the picture is pulled towards the rim
+        double split = Services.GlassRim.RainbowSplit(_settings.GlassRainbow,
+            Services.GlassRim.SpeedBoost(Math.Max(Math.Abs(_w.Velocity), Math.Abs(_h.Velocity))));
 
         int yEnd = Math.Min(h, (int)Math.Ceiling(ih));
         int xStart = Math.Max(0, (int)x0), xEnd = Math.Min(w, (int)Math.Ceiling(x0 + iw));
@@ -215,9 +238,9 @@ public partial class MainWindow
                     // (it reads from inside the glass, so it never runs off the grabbed picture)
                     double f = (1 - t) * (1 - t);
                     double off = f * push;
-                    dst[i + 2] = Sample(src, w, h, px - nx * off * 1.12, py - ny * off * 1.12, 2);
+                    dst[i + 2] = Sample(src, w, h, px - nx * off * split, py - ny * off * split, 2);
                     dst[i + 1] = Sample(src, w, h, px - nx * off, py - ny * off, 1);
-                    dst[i + 0] = Sample(src, w, h, px - nx * off * 0.88, py - ny * off * 0.88, 0);
+                    dst[i + 0] = Sample(src, w, h, px - nx * off / split, py - ny * off / split, 0);
                     // light gathers in the rim
                     int glow = (int)(f * 18);
                     dst[i] = (byte)Math.Min(255, dst[i] + glow);

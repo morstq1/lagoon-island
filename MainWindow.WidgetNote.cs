@@ -41,6 +41,7 @@ public partial class MainWindow
 
         var box = new TextBox
         {
+            Style = (Style)FindResource("BareBox"),
             Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = Brushes.White, CaretBrush = Brushes.White,
             SelectionBrush = new SolidColorBrush(Color.FromArgb(0x80, 0xFF, 0xD6, 0x0A)),
             FontSize = size == WidgetSize.Small ? 15 : 14, FontWeight = size == WidgetSize.Small ? FontWeights.SemiBold : FontWeights.Normal,

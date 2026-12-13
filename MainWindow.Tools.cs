@@ -69,7 +69,7 @@ public partial class MainWindow
 
     private void UpdateTimerPage()
     {
-        TimerBig.Text = _timer.Display;
+        DrumDigits(_timer.Display);
         TimerPhase.Text = _timer.Phase;
         TimerRing.Data = _timer.Progress > 0 ? RingGeometry(132, 7, _timer.Progress) : null;
         TimerRing.Stroke = (Brush)FindResource(_timer.Kind == TimerKind.Pomodoro && !_timer.PomodoroWork ? "AccentBlue" : "Accent");
@@ -92,6 +92,13 @@ public partial class MainWindow
             _focusByPomodoro = true;
         }
         UpdateTimerPage();
+    }
+
+    private void TimerSecond_Click(object sender, RoutedEventArgs e)
+    {
+        if (!int.TryParse(TimerMinutesBox.Text.Trim(), out var m) || m <= 0 || m > 600) m = 5;
+        StartCountdown(TimeSpan.FromMinutes(m));
+        ShowToast("\uE823", L.T("Второй таймер"), L.F("Идёт рядом с пилюлей: {0} мин. Нажмите на него, чтобы поменять таймеры местами.", m));
     }
 
     private void TimerReset_Click(object sender, RoutedEventArgs e)

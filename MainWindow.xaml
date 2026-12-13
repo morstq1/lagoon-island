@@ -245,7 +245,7 @@
               <TextBlock x:Name="CommandHint" Text="Приложение, 2+2, таймер 10, напомни…, > команда"
                          Foreground="{DynamicResource Fg3}" FontSize="15" Margin="36,0,0,0"
                          IsHitTestVisible="False" VerticalAlignment="Center"/>
-              <TextBox x:Name="CmdBarBox" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Fg}"
+              <TextBox x:Name="CmdBarBox" Style="{StaticResource BareBox}" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Fg}"
                        CaretBrush="{DynamicResource Fg}" SelectionBrush="{DynamicResource AccentBlue}" FontSize="16"
                        Margin="33,0,4,0" VerticalContentAlignment="Center"
                        TextChanged="CmdBarBox_TextChanged" PreviewKeyDown="CmdBarBox_PreviewKeyDown"/>
@@ -447,8 +447,14 @@
                       <v:WeightWaveText x:Name="TrackTitle" Text="Ничего не играет" FontSize="16" HorizontalAlignment="Left"/>
                       <TextBlock x:Name="TrackArtist" Text="Включите музыку в любом плеере" FontSize="12.5"
                                  Foreground="{DynamicResource Fg2}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
-                      <TextBlock x:Name="TrackSource" FontSize="11" Foreground="{DynamicResource Fg3}"
-                                 TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                      <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                        <TextBlock x:Name="TrackSource" FontSize="11" Foreground="{DynamicResource Fg3}"
+                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Cursor="Hand"
+                                   MouseLeftButtonUp="TrackSource_Click" ToolTip="Нажмите, чтобы выбрать плеер"/>
+                        <Button x:Name="OpenPlayerButton" Style="{StaticResource ToolChip}" Content="Открыть плеер"
+                                Margin="8,0,0,0" Padding="9,2" FontSize="11" Visibility="Collapsed" Click="OpenPlayer_Click"/>
+                      </StackPanel>
+                      <WrapPanel x:Name="PlayerChips" Margin="0,6,0,0" Visibility="Collapsed"/>
                       <v:MusicBarsView x:Name="MusicBars" HorizontalAlignment="Left" Margin="0,6,0,0"/>
                     </StackPanel>
                   </Grid>
@@ -853,7 +859,9 @@
                               Content="«Не беспокоить» во время работы" Click="PomodoroFocus_Click"/>
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                       <Button x:Name="TimerStartButton" Style="{StaticResource AccentPill}" Content="Старт" Click="TimerStart_Click" Margin="0,0,8,0"/>
-                      <Button x:Name="TimerResetButton" Style="{StaticResource GhostPill}" Content="Сброс" Click="TimerReset_Click"/>
+                      <Button x:Name="TimerResetButton" Style="{StaticResource GhostPill}" Content="Сброс" Click="TimerReset_Click" Margin="0,0,8,0"/>
+                      <Button x:Name="TimerSecondButton" Style="{StaticResource GhostPill}" Content="Второй таймер" Click="TimerSecond_Click"
+                              ToolTip="Ещё один таймер рядом с пилюлей, на то же время"/>
                     </StackPanel>
                   </StackPanel>
                 </Grid>
@@ -1636,6 +1644,9 @@
                       </StackPanel>
                     </DockPanel>
                     <v:Scrubber x:Name="LiquidTintSlider" Minimum="0" Maximum="100" Step="5" Margin="0,4,0,8" ValueChanged="LiquidTint_ValueChanged"/>
+                    <v:Scrubber x:Name="GlassLensSlider" Minimum="0" Maximum="100" Step="5" Margin="0,0,0,8" ValueChanged="GlassLens_ValueChanged"/>
+                    <v:Scrubber x:Name="GlassRainbowSlider" Minimum="0" Maximum="100" Step="5" Margin="0,0,0,8" ValueChanged="GlassRainbow_ValueChanged"/>
+                    <v:Scrubber x:Name="GlassMatteSlider" Minimum="0" Maximum="100" Step="5" Margin="0,0,0,8" ValueChanged="GlassMatte_ValueChanged"/>
                     <CheckBox x:Name="FadeSwitch" Style="{StaticResource Switch}" Click="Fade_Click" Content="Прозрачный низ"/>
                   </StackPanel>
                 </Border>
@@ -1649,7 +1660,16 @@
 
                 <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
                   <StackPanel>
-                    <CheckBox x:Name="BounceSwitch" Style="{StaticResource Switch}" Click="Bounce_Click" Content="Пружинка"/>
+                    <DockPanel Margin="0,0,0,6">
+                      <TextBlock Text="Движение" FontSize="12.5" VerticalAlignment="Center"/>
+                      <Border Background="{DynamicResource TileBg}" CornerRadius="13" Padding="2" HorizontalAlignment="Right">
+                        <StackPanel Orientation="Horizontal">
+                          <RadioButton x:Name="MotionExpressive" Style="{StaticResource Segment}" GroupName="Motion" Content="Выразительно" Checked="Motion_Checked"/>
+                          <RadioButton x:Name="MotionCalm" Style="{StaticResource Segment}" GroupName="Motion" Content="Сдержанно" Checked="Motion_Checked"/>
+                          <RadioButton x:Name="MotionOffRadio" Style="{StaticResource Segment}" GroupName="Motion" Content="Выкл" Checked="Motion_Checked"/>
+                        </StackPanel>
+                      </Border>
+                    </DockPanel>
                     <DockPanel Margin="0,6,0,6">
                       <TextBlock Text="Скорость анимации" FontSize="12.5" VerticalAlignment="Center"/>
                       <Border Background="{DynamicResource TileBg}" CornerRadius="13" Padding="2" HorizontalAlignment="Right">

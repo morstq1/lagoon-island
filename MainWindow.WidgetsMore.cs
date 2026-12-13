@@ -127,7 +127,7 @@ public partial class MainWindow
             BorderThickness = new Thickness(0), Background = Brushes.Transparent, FontSize = size, Padding = new Thickness(0),
             VerticalContentAlignment = VerticalAlignment.Center,
         };
-        tb.Style = null;   // the plain system box, see-through on the glass
+        tb.Style = (Style)FindResource("BareBox");   // bare on the glass, themed text/caret
         tb.SetResourceReference(ForegroundProperty, "WFg");
         tb.SetResourceReference(TextBoxBase.CaretBrushProperty, "WFg");
         var ph = W(placeholder, size, null, Dim); ph.IsHitTestVisible = false; ph.VerticalAlignment = VerticalAlignment.Center; ph.Margin = new Thickness(2, 0, 0, 0);

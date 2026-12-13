@@ -73,39 +73,51 @@ public partial class MainWindow
         });
         stack.Children.Add(new TextBlock
         {
-            Text = L.T("Один раз нужно создать своё приложение доступа: откройте страницу ниже, выберите «Для доступа к API или отладки», отметьте права iot:view и iot:control и скопируйте ClientID сюда. Пароль вы вводите только на странице Яндекса, остров его не видит."),
+            Text = L.T("Пароль вы вводите только на странице Яндекса, остров его не видит."),
             TextWrapping = TextWrapping.Wrap, FontSize = 11.5, Margin = new Thickness(0, 8, 0, 0),
             Style = (Style)FindResource("Muted"),
         });
 
+        var login = Accent(L.T("Войти через Яндекс"));
+        login.Margin = new Thickness(0, 14, 0, 0);
+        login.HorizontalAlignment = HorizontalAlignment.Left;
+        login.Click += async (_, _) => await SmartHomeWebLoginAsync();
+        stack.Children.Add(login);
+
+        // advanced, folded away: a person's own access app or a ready token.
+        // The built-in app makes sign-in work with no setup at all.
+        var advanced = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 10, 0, 0) };
+        advanced.Children.Add(new TextBlock
+        {
+            Text = L.T("Необязательно: своё приложение доступа Яндекса («Для доступа к API или отладки», права iot:view и iot:control). Пустое поле — вход через приложение Lagoon."),
+            TextWrapping = TextWrapping.Wrap, FontSize = 11.5,
+            Style = (Style)FindResource("Muted"),
+        });
         var clientBox = new TextBox
         {
-            Text = _settings.YandexClientId, Margin = new Thickness(0, 12, 0, 0),
+            Text = _settings.YandexClientId, Height = 34, Margin = new Thickness(0, 8, 0, 0),
             ToolTip = "ClientID",
         };
-        stack.Children.Add(Labeled(L.T("ClientID приложения Яндекса"), clientBox));
-
-        var row = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
-        var create = Ghost(L.T("Создать приложение доступа"));
-        create.Click += (_, _) => OpenUrl("https://oauth.yandex.ru/client/new/");
-        var login = Accent(L.T("Войти через Яндекс"));
-        login.Click += async (_, _) =>
+        advanced.Children.Add(Labeled(L.T("ClientID приложения Яндекса"), clientBox));
+        var row = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+        var saveClient = Ghost(L.T("Сохранить ClientID"));
+        saveClient.Click += (_, _) =>
         {
             _settings.YandexClientId = clientBox.Text.Trim();
             _settings.Save();
-            if (_settings.YandexClientId.Length == 0)
-            {
-                ShowToast("\uE7BA", L.T("Умный дом"), L.T("Сначала вставьте ClientID — без него Яндекс не пустит."));
-                return;
-            }
-            await SmartHomeWebLoginAsync();
+            ShowToast("\uE73E", L.T("Умный дом"), _settings.YandexClientId.Length == 0
+                ? L.T("Вход будет через приложение Lagoon.")
+                : L.T("Вход будет через ваше приложение доступа."));
         };
-        row.Children.Add(login);
+        var create = Ghost(L.T("Создать приложение доступа"));
+        create.Margin = new Thickness(8, 0, 0, 0);
+        create.Click += (_, _) => OpenUrl("https://oauth.yandex.ru/client/new/");
+        row.Children.Add(saveClient);
         row.Children.Add(create);
-        stack.Children.Add(row);
+        advanced.Children.Add(row);
 
-        var tokenBox = new PasswordBox { Margin = new Thickness(0, 4, 0, 0) };
-        stack.Children.Add(Labeled(L.T("Или вставьте готовый токен"), tokenBox));
+        var tokenBox = new PasswordBox { Height = 34, Margin = new Thickness(0, 4, 0, 0) };
+        advanced.Children.Add(Labeled(L.T("Или вставьте готовый токен"), tokenBox));
         var paste = Ghost(L.T("Подключить по токену"));
         paste.Margin = new Thickness(0, 10, 0, 0);
         paste.HorizontalAlignment = HorizontalAlignment.Left;
@@ -117,7 +129,18 @@ public partial class MainWindow
             _home = null;
             RenderSmartHome();
         };
-        stack.Children.Add(paste);
+        advanced.Children.Add(paste);
+
+        var toggle = Ghost(L.T("Своё приложение доступа (необязательно)"));
+        toggle.Margin = new Thickness(0, 12, 0, 0);
+        toggle.HorizontalAlignment = HorizontalAlignment.Left;
+        toggle.Click += (_, _) =>
+        {
+            advanced.Visibility = advanced.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+            Remeasure();
+        };
+        stack.Children.Add(toggle);
+        stack.Children.Add(advanced);
         SmartHomeRoot.Children.Add(TileOf(stack));
     }
 
@@ -147,7 +170,7 @@ public partial class MainWindow
             }
             if (!SmartHomeRoot.Children.Contains(_homeWeb)) SmartHomeRoot.Children.Add(_homeWeb);
             _homeWeb.Visibility = Visibility.Visible;
-            _homeWeb.CoreWebView2.Navigate(YandexHome.AuthorizeUrl(_settings.YandexClientId));
+            _homeWeb.CoreWebView2.Navigate(YandexHome.AuthorizeUrl(_settings.EffectiveYandexClientId));
             Remeasure();
         }
         catch (Exception ex)
@@ -155,7 +178,7 @@ public partial class MainWindow
             Log.Write("smart home login: " + ex.Message);
             ShowToast("\uE7BA", L.T("Умный дом"),
                 L.T("Не удалось открыть вход Яндекса в острове — откройте ссылку в браузере и вставьте токен."));
-            OpenUrl(YandexHome.AuthorizeUrl(_settings.YandexClientId));
+            OpenUrl(YandexHome.AuthorizeUrl(_settings.EffectiveYandexClientId));
         }
     }
 

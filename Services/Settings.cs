@@ -241,6 +241,13 @@ public sealed class Settings
     /// <summary>Panels land with a small springy hop.</summary>
     public bool Bouncy { get; set; } = true;
     public bool FastAnimations { get; set; }
+    /// <summary>Island motion (Atoll 2.5 style): "expressive" springs with overshoot, "calm" critically
+    /// damped, "off" no morph animation at all. Empty = follow the older Bouncy switch.</summary>
+    public string MotionMode { get; set; } = "";
+    /// <summary>Liquid glass rim: lens depth, rainbow fringe and matte blur, 0…100 each.</summary>
+    public int GlassLensDepth { get; set; } = 60;
+    public int GlassRainbow { get; set; } = 50;
+    public int GlassMatte { get; set; } = 50;
     /// <summary>Header: "hover" = page dots that turn into icons under the cursor, "always" = icons.</summary>
     public string TabIcons { get; set; } = "hover";
     public int Version { get; set; }
@@ -435,8 +442,16 @@ public sealed class Settings
         }
     }
 
-    /// <summary>Yandex OAuth app ClientID for the smart home (not a secret).</summary>
+    /// <summary>Yandex OAuth app ClientID for the smart home (not a secret). Empty = Lagoon's own app.</summary>
     public string YandexClientId { get; set; } = "";
+
+    /// <summary>Lagoon's own Yandex access app (public id, not a secret): sign-in works out of the box.
+    /// A ClientID the user typed themselves always wins and is never overwritten.</summary>
+    public const string DefaultYandexClientId = "d54e2eec2a9e4343b361df2efd0d1a56";
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string EffectiveYandexClientId =>
+        string.IsNullOrWhiteSpace(YandexClientId) ? DefaultYandexClientId : YandexClientId.Trim();
 
     private string _yandexToken = "", _yandexTokenSealed = "";
 

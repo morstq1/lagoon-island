@@ -186,6 +186,7 @@ public partial class MainWindow : Window
                 L.T("Прошлый запуск не удался, поэтому эффекты выключены. Вернуть: Настройки → Поведение."), ms: 8000),
                 System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         if (_settings.Hidden) HideIsland(animate: false);
+        else Safely("born from a point", BornFromPoint);
 
 #if DEBUG   // tests, pictures and demo videos: not in the release build
         int i = Array.IndexOf(args, "--expand");
@@ -3361,6 +3362,7 @@ public partial class MainWindow : Window
                 case 10: ToggleLiveTranslate(); break;
                 case 11: _ = LockIslandAsync(); break;
                 case 12: ToggleReadingMode(); break;
+                case 13: ToggleDebugPanel(); break;
             }
             handled = true;
         }
@@ -3688,6 +3690,18 @@ public partial class MainWindow : Window
     private void MorphTo(Size size)
     {
         GrowWindowFor(size);
+        if (MotionOff)
+        {
+            // motion off / Windows reduced / static island: straight to the new size, no spring frames at all
+            _w.Snap(size.Width);
+            _h.Snap(size.Height);
+            _hShrinking = false;
+            Island.Width = size.Width;
+            Island.Height = size.Height;
+            UpdateShape(false);
+            ShrinkWindowToPill();
+            return;
+        }
         MorphSprings(grow: size.Width * size.Height > _w.Target * _h.Target);
         _w.Target = size.Width;
         _hShrinking = size.Height < _h.Value;
@@ -3703,9 +3717,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void MorphSprings(bool grow)
     {
-        double k = _settings.FastAnimations ? 1.65 : 1, c = Math.Sqrt(k);
-        double wk = 380 * k, wc = 24 * c, hk = 300 * k * (grow ? 1 : 1.3), hc = 22 * c;
-        if (!_settings.Bouncy || Services.Motion.Reduced) { wc = 2 * Math.Sqrt(wk); hc = 2 * Math.Sqrt(hk); }
+        var (wk, wc, hk, hc) = MotionChoice.Springs(MotionNow, grow, _settings.FastAnimations);
         _w.Stiffness = wk; _w.Damping = wc;
         _h.Stiffness = hk; _h.Damping = hc;
     }
@@ -3713,7 +3725,7 @@ public partial class MainWindow : Window
     /// <summary>A change of state gives the island a little push (Morph island: more when it grows).</summary>
     private void MorphPush(bool grow)
     {
-        if (Services.Motion.Reduced) return;
+        if (MotionNow != MotionKind.Expressive) return;
         _press.Velocity -= grow ? 160 : 100;
         StartRendering();
     }
@@ -4515,6 +4527,7 @@ public partial class MainWindow : Window
         PulseGlow(badge is SolidColorBrush sb ? sb.Color : Color.FromRgb(0x0A, 0x84, 0xFF));
         bool already = _mode == Mode.Toast;
         SetMode(Mode.Toast);
+        ToastDrop();
         if (already) { Kick(3); Squish(1.04); Dispatcher.InvokeAsync(async () => { await Task.Delay(140); Unsquish(1); }); }
         _toastTimer.Stop();
         _toastTimer.Interval = TimeSpan.FromMilliseconds(ms);

@@ -826,10 +826,27 @@ public partial class MainWindow
         LiquidTintSlider.Label = L.T("Плотность стекла");
         LiquidTintSlider.Format = v => $"{v:0}%";
         LiquidTintSlider.Value = SceneTint;
+        foreach (var (slider, label, value) in new[]
+        {
+            (GlassLensSlider, "Глубина линзы у края", _settings.GlassLensDepth),
+            (GlassRainbowSlider, "Радуга у края", _settings.GlassRainbow),
+            (GlassMatteSlider, "Матовость стекла", _settings.GlassMatte),
+        })
+        {
+            slider.Visibility = liquid && _settings.Glass ? Visibility.Visible : Visibility.Collapsed;
+            slider.Label = L.T(label);
+            slider.Format = v => $"{v:0}%";
+            slider.Value = value;
+        }
         FadeSwitch.Visibility = liquid ? Visibility.Collapsed : Visibility.Visible;
         TintLabel.Text = $"{_settings.GlassTint}%";
         FadeSwitch.IsChecked = _settings.BottomFade;
-        BounceSwitch.IsChecked = _settings.Bouncy;
+        (MotionChoice.FromSettings(_settings.MotionMode, _settings.Bouncy) switch
+        {
+            MotionKind.Calm => MotionCalm,
+            MotionKind.Off => MotionOffRadio,
+            _ => MotionExpressive,
+        }).IsChecked = true;
         (_settings.FastAnimations ? SpeedFast : SpeedNormal).IsChecked = true;
         (_settings.TabIcons == "always" ? IconsAlways : IconsHover).IsChecked = true;
         foreach (RadioButton chip in AuraChips.Children)
@@ -881,11 +898,34 @@ public partial class MainWindow
         ApplyGlass();
     }
 
-    private void Bounce_Click(object sender, RoutedEventArgs e)
+    private void Motion_Checked(object sender, RoutedEventArgs e)
     {
-        _settings.Bouncy = BounceSwitch.IsChecked == true;
+        if (_settingsLoading || MotionExpressive == null) return;
+        _settings.MotionMode = MotionOffRadio.IsChecked == true ? "off"
+            : MotionCalm.IsChecked == true ? "calm" : "expressive";
+        _settings.Bouncy = _settings.MotionMode == "expressive";
         _settings.Save();
-        if (_settings.Bouncy) Reveal(SettingsSections, 0.97, 0, 0); // show what it feels like
+        if (MotionNow == MotionKind.Expressive) Reveal(SettingsSections, 0.97, 0, 0); // show what it feels like
+        if (MotionOff) CalmIsland();
+    }
+
+    private void GlassLens_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e) =>
+        GlassRimChanged(v => _settings.GlassLensDepth = v, e.NewValue);
+
+    private void GlassRainbow_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e) =>
+        GlassRimChanged(v => _settings.GlassRainbow = v, e.NewValue);
+
+    private void GlassMatte_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e) =>
+        GlassRimChanged(v => _settings.GlassMatte = v, e.NewValue);
+
+    private void GlassRimChanged(Action<int> set, double value)
+    {
+        if (_settingsLoading || !IsLoaded) return;
+        set((int)Math.Round(value));
+        _settings.SaveSoon();
+        ApplyLiquidBlur();
+        PlaceFrost(Island.ActualWidth, Island.ActualHeight);
+        CaptureFrost();
     }
 
     private void Speed_Checked(object sender, RoutedEventArgs e)

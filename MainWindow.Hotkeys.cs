@@ -49,6 +49,9 @@ public partial class MainWindow
     /// <summary>Registers every shortcut; returns the labels of the ones another program already owns.</summary>
     private List<string> RegisterAllHotkeys()
     {
+        // hidden debug panel, fixed combination (Atoll 2.5 style), not in the settings list
+        if (_hwnd != IntPtr.Zero)
+            Native.RegisterHotKey(_hwnd, 13, Hotkey.Control | Hotkey.Alt | Hotkey.Shift | Native.MOD_NOREPEAT, 0x44);   // Ctrl+Alt+Shift+D
         var failed = new List<string>();
         foreach (var action in HotkeyActions)
             if (!RegisterHotkeyAction(action)) failed.Add(L.T(action.Label));
