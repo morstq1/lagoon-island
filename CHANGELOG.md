@@ -2,6 +2,15 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.12.1 — 2026-12-13
+
+- **Compact island.** The expanded island no longer stretches over the whole screen: it stops at 82% of the work area and long pages scroll inside. Cards are denser and sit in two columns.
+- **System page split into menus:** System (control center, PC state), Maintenance (autostart, backup, screen time, Windows notifications, explorer/sound/internet fixes) and Network & files (network, Zapret, saved Wi-Fi passwords, disk cleanup, duplicates). The smart home keeps its own tab.
+- **Tab bar laid out evenly:** every tab button the same size with equal gaps, the active tab highlighted by a pill background, names in tooltips.
+- **Компактный остров.** Развёрнутый остров больше не растягивается на весь экран: останавливается на 82% рабочей области, длинные страницы прокручиваются внутри. Карточки плотнее и в две колонки.
+- **Страница «Система» разнесена по меню:** «Система» (пункт управления и состояние компьютера), «Обслуживание» (автозагрузка, бэкап, экранное время, уведомления Windows, починка проводника/звука/интернета) и «Сеть и файлы» (сеть, Zapret, сохранённые пароли Wi-Fi, очистка диска, дубли). У умного дома своя отдельная вкладка.
+- **Панель вкладок уложена ровно:** все кнопки вкладок одинаковые с равными промежутками, активная выделяется пилюлей-фоном, названия — в подсказках.
+
 ## 2.12.0 — 2026-12-13
 
 - **Smart home tab (Yandex).** A dedicated "Smart home" tab: sign in on Yandex's own page inside the island, your devices appear by room — on/off, brightness, lamp colors with a palette, temperature, modes, sensors and scenarios, like the Yandex app. Honestly signed in the tab: factory reset and adding devices stay in the Yandex app, the official API cannot do them.

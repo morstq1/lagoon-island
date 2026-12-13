@@ -668,7 +668,7 @@ public partial class MainWindow
         {
             foreach (var tab in PageTabs)
             {
-                var dot = new Border { Height = 6, Width = 6, CornerRadius = new CornerRadius(3), Margin = new Thickness(0, 0, 5, 0), Cursor = Cursors.Hand, Tag = tab };
+                var dot = new Border { Height = 6, Width = 6, CornerRadius = new CornerRadius(3), Margin = new Thickness(0, 0, 6, 0), Cursor = Cursors.Hand, Tag = tab };
                 var t = tab;
                 dot.MouseLeftButtonUp += (_, _) => t.IsChecked = true;
                 DotsRow.Children.Add(dot);

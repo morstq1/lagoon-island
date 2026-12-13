@@ -83,13 +83,13 @@ public partial class MainWindow
     {
         var icon = new TextBlock
         {
-            Text = glyph, FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 18,
+            Text = glyph, FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 16,
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
         };
-        var circle = new Border { Width = 52, Height = 52, CornerRadius = new CornerRadius(26), Child = icon, Cursor = Cursors.Hand };
+        var circle = new Border { Width = 46, Height = 46, CornerRadius = new CornerRadius(23), Child = icon, Cursor = Cursors.Hand };
         circle.SetResourceReference(Border.BackgroundProperty, "TileBgHover");
         icon.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
-        var name = new TextBlock { Text = label, FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0) };
+        var name = new TextBlock { Text = label, FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) };
         var sub = new TextBlock
         {
             FontSize = 10.5, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 88,
@@ -123,7 +123,7 @@ public partial class MainWindow
 
     private void AddPower(string glyph, string label, Action click)
     {
-        var b = new Button { Style = (Style)FindResource("GhostPill"), Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 6, 0) };
+        var b = new Button { Style = (Style)FindResource("GhostPill"), Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(0, 0, 6, 0) };
         var content = new StackPanel { Orientation = Orientation.Horizontal };
         content.Children.Add(new TextBlock { Text = glyph, FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 12, Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VerticalAlignment.Center });
         content.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center });

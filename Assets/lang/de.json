@@ -1888,5 +1888,9 @@
   "ток": "Strom",
   "устройство": "Gerät",
   "чайник": "Wasserkocher",
-  "шторы": "Vorhänge"
+  "шторы": "Vorhänge",
+  "Обслуживание": "Wartung",
+  "Сеть и файлы": "Netzwerk und Dateien",
+  "СИСТЕМА И АВТОЗАГРУЗКА": "SYSTEM UND AUTOSTART",
+  "ДИСК И ФАЙЛЫ": "LAUFWERK UND DATEIEN"
 }

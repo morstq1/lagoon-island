@@ -1888,5 +1888,9 @@
   "ток": "current",
   "устройство": "device",
   "чайник": "kettle",
-  "шторы": "curtains"
+  "шторы": "curtains",
+  "Обслуживание": "Maintenance",
+  "Сеть и файлы": "Network and files",
+  "СИСТЕМА И АВТОЗАГРУЗКА": "SYSTEM AND STARTUP",
+  "ДИСК И ФАЙЛЫ": "DISK AND FILES"
 }

@@ -3767,7 +3767,15 @@ public partial class MainWindow : Window
             {
                 var page = CurrentPage;
                 page.Measure(new Size(page.Width, double.PositiveInfinity));
-                return new Size(page.Width + 28, 10 + 32 + 10 + page.DesiredSize.Height + 14);
+                // header 32 + its margins, the page, the bottom margin; a long page stops at a share of
+                // the work area and scrolls inside (PagesScroll) instead of covering the whole screen
+                double want = 8 + 32 + 8 + page.DesiredSize.Height + 10;
+                double work = _hwnd != IntPtr.Zero
+                    ? System.Windows.Forms.Screen.FromHandle(_hwnd).WorkingArea.Height / Dpi
+                    : SystemParameters.WorkArea.Height;
+                double height = Services.IslandSizing.ExpandedHeight(want, work, UiScale, IslandTopMargin);
+                PagesScroll.MaxHeight = Math.Max(120, height - (8 + 32 + 8 + 10));
+                return new Size(page.Width + 24, height);
             }
             case Mode.Toast:
                 return new Size(Math.Clamp(ToastWidth(), 260, 420), 58);
@@ -3915,6 +3923,7 @@ public partial class MainWindow : Window
         foreach (var page in AllPages)
             page.Visibility = Visibility.Collapsed;
 
+        PagesScroll?.ScrollToTop();
         Reveal(CurrentPage, 0.98, slide, 0);
         UpdatePageDots();
         if (_mode == Mode.Expanded)

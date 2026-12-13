@@ -220,7 +220,7 @@ public partial class MainWindow
             PinStatus.Text = HotkeyOn("pin")
                 ? L.F("Откройте нужное окно и нажмите {0} — оно останется поверх всех, с рамкой в цвете темы острова. То же сочетание открепляет.", DisplayHotkey("pin"))
                 : L.T("Откройте нужное окно и нажмите кнопку — оно останется поверх всех, с рамкой в цвете темы острова.");
-            PinToggleButton.Content = L.T("Закрепить активное окно");
+            PinToggleButton.Content = L.T("Закрепить окно");
         }
         Remeasure();
     }

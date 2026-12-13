@@ -1888,5 +1888,9 @@
   "ток": "corrente",
   "устройство": "dispositivo",
   "чайник": "chaleira",
-  "шторы": "cortinas"
+  "шторы": "cortinas",
+  "Обслуживание": "Manutenção",
+  "Сеть и файлы": "Rede e arquivos",
+  "СИСТЕМА И АВТОЗАГРУЗКА": "SISTEMA E INICIALIZAÇÃO",
+  "ДИСК И ФАЙЛЫ": "DISCO E ARQUIVOS"
 }
