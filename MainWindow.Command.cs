@@ -177,6 +177,7 @@ public partial class MainWindow
         (["режим чтения", "reading", "затемнить"], L.T("Режим чтения"), "\uE736", () => ToggleReadingMode()),
         (["система", "system", "cpu", "gpu"], L.T("Система"), "", () => OpenTab(TabSystem)),
         (["диспетчер задач", "процессы", "task manager", "tasks", "завершить задачу"], L.T("Диспетчер задач"), "", OpenTaskManager),
+        (["скачать видео", "скачать", "ютуб", "youtube", "тикток", "tiktok", "download video", "download"], L.T("Скачать видео"), "", OpenVideoDownload),
         (["блокировка", "заблокировать", "lock"], L.T("Заблокировать компьютер"), "", () => Native.LockWorkStation()),
         (["не беспокоить", "фокус", "focus", "dnd"], FocusMode.IsOn ? L.T("Выключить «Не беспокоить»") : L.T("Не беспокоить на 1 час"), "",
             () => { if (FocusMode.IsOn) FocusMode.End(); else FocusMode.Start(TimeSpan.FromHours(1)); }),

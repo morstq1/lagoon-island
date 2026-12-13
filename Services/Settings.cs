@@ -315,7 +315,7 @@ public sealed class Settings
     public bool HomeMusic { get; set; } = true;
     public bool HomeWeather { get; set; } = true;
     public List<string> Actions { get; set; } =
-        ["region", "full", "ocr", "qr", "picker", "cleantext", "record", "command", "translate", "pin", "livetranslate", "screentranslate", "summary", "ocrclip", "lock", "reading"];
+        ["region", "full", "ocr", "qr", "picker", "cleantext", "record", "command", "translate", "pin", "livetranslate", "screentranslate", "summary", "ocrclip", "lock", "reading", "videodl"];
 
     // actions
     public string Command { get; set; } = "";

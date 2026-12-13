@@ -6,8 +6,10 @@ All notable changes to Lagoon. Русская версия каждого пун
 
 - **Lagoon's own Task Manager:** System tab → "Processes" menu (Alt+Space "task manager"). Apps and background processes grouped like in Windows, same-name processes folded into one group with totals, sorting by name/CPU/memory, search, pause. CPU and memory are honest numbers; mini graphs of CPU, memory and network on top.
 - End task with confirmation (critical system processes cannot be ended at all), open file location, process priority, pin the app's window on top. Updates only while the menu is open — zero load at rest.
+- **Download video from TikTok and YouTube with quality choice:** Files tab → "Download video" (Alt+Space too). Paste a link, see the title, preview and real qualities with sizes up to 2160p plus audio-only MP3; TikTok without a watermark when it serves a clean format. Progress in the pill, cancel button, files land in Downloads\Lagoon.
 - **Свой диспетчер задач:** вкладка «Система» → меню «Процессы» (Alt+Space «диспетчер задач»). Приложения и фоновые процессы сгруппированы как в Windows, одноимённые свёрнуты в группу с суммами, сортировка по имени/процессору/памяти, поиск, пауза. Цифры процессора и памяти честные; сверху мини-графики процессора, памяти и сети.
 - Завершение задачи с подтверждением (критичные системные завершить нельзя вообще), открыть расположение файла, приоритет процесса, окно приложения поверх всех. Обновляется только пока меню открыто — в покое ноль нагрузки.
+- **Скачивание видео с TikTok и YouTube с выбором качества:** вкладка «Файлы» → «Скачать видео» (и Alt+Space). Вставляешь ссылку — название, превью и реальные качества с размерами до 2160p плюс только аудио MP3; TikTok без водяного знака, когда отдаёт чистый формат. Прогресс в пилюле, кнопка отмены, файлы в Загрузки\Lagoon.
 
 ## 2.13.2 — 2026-12-13
 

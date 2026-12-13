@@ -121,6 +121,9 @@ public partial class MainWindow
                 lives.Add(("discord", "\uE7F6",
                            _audio.MicMuted == true ? L.T("Discord · микрофон выкл") : _discordSpeaking ? L.T("Discord · говорят") : L.T("Discord · в канале"),
                            _discordSpeaking ? 1 : 0, new SolidColorBrush(Color.FromRgb(0x58, 0x65, 0xF2))));
+            if (_videoPercent is { } vp)
+                lives.Add(("videodl", "", L.F("Скачиваю видео · {0}%", vp),
+                           Math.Max(0.02, vp / 100.0), (Brush)FindResource("AccentBlue")));
             if (_downloads.Current is { } d)
                 lives.Add(("download", "\uE896",
                            L.F("{0} · {1}/с", Shorten(d.Name, 22), DownloadWatcher.FormatBytes(d.BytesPerSecond)) + (d.Count > 1 ? L.F(" · ещё {0}", d.Count - 1) : ""),

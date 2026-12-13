@@ -21,6 +21,7 @@ public partial class MainWindow
         ["livetranslate"] = ("#30D158", "#248A3D"),
         ["screentranslate"] = ("#BF5AF2", "#8944AB"), ["summary"] = ("#FF9F0A", "#E07B00"), ["ocrclip"] = ("#FFB340", "#F08A00"),
         ["lock"] = ("#5E5CE6", "#3634A3"), ["reading"] = ("#30B0C7", "#1B7F99"),
+        ["videodl"] = ("#FF6482", "#D6336C"),
     };
 
     private static Brush ChipBrush(string id)
@@ -50,6 +51,7 @@ public partial class MainWindow
         ("ocrclip", "\uE8B8", L.T("Текст с картинки")),
         ("lock", "\uE72E", L.T("Блокировка")),
         ("reading", "\uE736", L.T("Режим чтения")),
+        ("videodl", "\uE896", L.T("Скачать видео")),
     ];
 
     private readonly ScreenRecording _recording = new();
@@ -165,6 +167,7 @@ public partial class MainWindow
                 case "ocrclip": await OcrClipboardAsync(); break;
                 case "lock": await LockIslandAsync(); break;
                 case "reading": ToggleReadingMode(); break;
+                case "videodl": OpenVideoDownload(); break;
             }
         }
         catch (Exception ex)
