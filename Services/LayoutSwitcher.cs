@@ -368,6 +368,23 @@ public static class LayoutSwitcher
         "хайп", "мем", "нуб", "афк", "омг", "изи", "спс", "пж", "хз", "мб",
         "кст", "крч", "норм", "плиз", "сорри", "го", "чо", "ага", "угу",
         "лан", "пон", "жиза", "имба", "ору", "ахах",
+        // Russian: short function/question words and gaming slang the
+        // dictionary bases do not carry ("почему"/"кик" reported 2026-12-13;
+        // the whole class swept: every form below is missing from the typed
+        // dictionary, so only the plausibility check stood between it and a
+        // false conversion — "лут" -> "ken" and "дд" -> "ll" really did
+        // convert). The reverse readings stay convertible: "gjxtve" is
+        // still "почему" and "rbr" is still "кик" typed in the wrong layout.
+        "почему", "какая", "какое", "какие", "такая", "такое", "такие",
+        "нужно", "должен", "должна", "должны", "будет", "будут",
+        "был", "была", "было", "были",
+        "кик", "бан", "мут", "варн", "репорт", "чит", "читер", "лаги",
+        "скилл", "скил", "тим", "тима", "сквад", "катка", "катку",
+        "респаун", "спавн", "лут", "крафт", "гринд", "фарм", "бафф",
+        "дебафф", "нерф", "страта", "раш", "кемп", "снейп", "хедшот",
+        "килл", "дамаг", "хил", "хилер", "дд", "саппорт", "керри",
+        "лайн", "ганк", "вард", "ульт", "ульта", "кулдаун", "вп",
+        "ранкед", "баттл", "дроп", "трейд", "скам", "донат", "премиум", "вип",
         // English: platforms, tech and gaming abbreviations
         "pc", "tg", "vk", "ai", "vpn", "dns", "pdf", "fps", "usb", "ssd",
         "cpu", "gpu", "ram", "ip", "qr", "dm", "vc",
@@ -389,6 +406,9 @@ public static class LayoutSwitcher
         "gg", "ggwp", "glhf", "lol", "kek", "imho", "rofl", "lmao", "cringe",
         "meme", "vibe", "hype", "noob", "bro", "pls", "plz", "thx", "sry",
         "btw", "fyi", "idk", "omg", "wtf", "tbh", "afk", "ez", "ok", "hi", "yo",
+        // English gaming terms the dictionary does not carry; "ult" is also
+        // "где" in the wrong layout, but as a gaming term it wins here
+        "lvl", "gank", "ult",
     };
 
     // The user's own never-convert words (Settings > Behavior). The hook runs

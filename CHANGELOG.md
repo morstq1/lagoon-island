@@ -2,6 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.14.1 — 2026-12-13
+
+- Layout switcher dictionary swept by class: question and function words (почему, какая, нужно, будет and friends) and gaming slang (кик, бан, мут, лут, катка, имба, ульт and 50+ more) are never converted away, while gjxtve still becomes почему and rbr becomes кик.
+- Словарь автораскладки вычищен по классам: вопросительные и служебные слова (почему, какая, нужно, будет и компания) и игровой сленг (кик, бан, мут, лут, катка, имба, ульт и ещё 50+) никогда не конвертируются, а gjxtve по-прежнему становится «почему» и rbr — «кик».
+
 ## 2.14.0 — 2026-12-13
 
 - **Lagoon's own Task Manager:** System tab → "Processes" menu (Alt+Space "task manager"). Apps and background processes grouped like in Windows, same-name processes folded into one group with totals, sorting by name/CPU/memory, search, pause. CPU and memory are honest numbers; mini graphs of CPU, memory and network on top.

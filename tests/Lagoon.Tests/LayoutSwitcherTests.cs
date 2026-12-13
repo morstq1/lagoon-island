@@ -53,6 +53,14 @@ public class LayoutSwitcherTests
     // unknown word with layout punctuation inside: the punctuation penalty
     // alone (no dictionary, no mapped list) now catches it
     [InlineData("lj[jlbim", "доходишь")]
+    // the exception class above must not block the reverse direction:
+    // typed in the wrong layout these still convert
+    [InlineData("gjxtve", "почему")]
+    [InlineData("rbr", "кик")]
+    [InlineData("rfrfz", "какая")]
+    [InlineData(",eltn", "будет")]
+    [InlineData("xbn", "чит")]
+    [InlineData("rfnrf", "катка")]
     public void RussianTypedInEnglishIsFixed(string typed, string candidate) =>
         Assert.True(LayoutSwitcher.ShouldConvert(typed, candidate, typedEnglish: true));
 
@@ -142,6 +150,30 @@ public class LayoutSwitcherTests
     [InlineData("del", "вуз", true)]
     [InlineData("enter", "утеук", true)]
     [InlineData("win", "цшт", true)]
+    // short function words and gaming slang (reported: "почему", "кик");
+    // forms the dictionary bases do not carry, swept as a class
+    [InlineData("почему", "gjxtve", false)]
+    [InlineData("какая", "rfrfz", false)]
+    [InlineData("такие", "nfrbt", false)]
+    [InlineData("нужно", "ye;yj", false)]
+    [InlineData("должен", "ljk;ty", false)]
+    [InlineData("будет", ",eltn", false)]
+    [InlineData("была", ",skf", false)]
+    [InlineData("кик", "rbr", false)]
+    [InlineData("бан", ",fy", false)]
+    [InlineData("мут", "ven", false)]
+    [InlineData("чит", "xbn", false)]
+    [InlineData("скилл", "crbkk", false)]
+    [InlineData("катка", "rfnrf", false)]
+    [InlineData("лут", "ken", false)]      // really converted before: "ken" is a dictionary word
+    [InlineData("дд", "ll", false)]        // same: "ll" is in the English dictionary
+    [InlineData("вп", "dg", false)]
+    [InlineData("ульт", "ekmn", false)]
+    [InlineData("ульта", "ekmnf", false)]
+    [InlineData("вип", "dbg", false)]
+    [InlineData("lvl", "дмд", true)]
+    [InlineData("gank", "пфтл", true)]
+    [InlineData("ult", "где", true)]       // gaming term wins over "где" mistyped
     public void AbbreviationsAreLeftAlone(string typed, string candidate, bool typedEnglish) =>
         Assert.False(LayoutSwitcher.ShouldConvert(typed, candidate, typedEnglish));
 
