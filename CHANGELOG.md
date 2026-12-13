@@ -2,6 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.14.2 — 2026-12-13
+
+- Layout dictionary swept across the whole internet: 364 more chat words and abbreviations in both directions — оке, окей, ладно, поняла, прив, спасиб, хаха, щас, лайк, стрим, скрин, дз, зп, brb, gtg, pog, sus, tldr and hundreds more are never converted away, while typing them in the wrong layout still converts.
+- Словарь автораскладки прошёлся по всему интернету: ещё 364 чат-слова и сокращения в обе стороны — оке, окей, ладно, поняла, прив, спасиб, хаха, щас, лайк, стрим, скрин, дз, зп, brb, gtg, pog, sus, tldr и сотни других никогда не конвертируются, а набранные в неверной раскладке по-прежнему исправляются.
+
 ## 2.14.1 — 2026-12-13
 
 - Layout switcher dictionary swept by class: question and function words (почему, какая, нужно, будет and friends) and gaming slang (кик, бан, мут, лут, катка, имба, ульт and 50+ more) are never converted away, while gjxtve still becomes почему and rbr becomes кик.
