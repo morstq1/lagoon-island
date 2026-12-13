@@ -23,7 +23,7 @@ public static class WallpaperPill
     {
         var (h, s, l) = ToHsl(dominant);
         if (s < 0.08)   // grey wallpaper: a neutral accent, no invented hue
-            return dark ? Color.FromRgb(0xC7, 0xC7, 0xCC) : Color.FromRgb(0x48, 0x48, 0x4A);
+            return dark ? Color.FromRgb(0xC7, 0xC7, 0xC7) : Color.FromRgb(0x48, 0x48, 0x48);
         s = Math.Clamp(Math.Max(s, 0.55), 0, 0.85);
         l = dark ? Math.Clamp(l, 0.55, 0.72) : Math.Clamp(l, 0.32, 0.48);
         var c = FromHsl(h, s, l);
