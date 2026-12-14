@@ -397,6 +397,8 @@
  "Нажмите, чтобы скачать": "Haz clic para descargar",
  "Нет связи с GitHub": "No se puede conectar con GitHub",
  "Установлена последняя версия · {0}": "Tienes la última versión · {0}",
+ "Обновлений нет": "Sin actualizaciones",
+ "У тебя последняя версия {0}": "Tienes la última versión {0}",
  "Доступна версия {0} (у вас {1})": "Versión {0} disponible (tienes la {1})",
  "Обновить до {0}": "Actualizar a {0}",
  "Скачать с GitHub": "Descargar de GitHub",

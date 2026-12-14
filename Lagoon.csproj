@@ -17,7 +17,11 @@
     <NoWarn Condition="'$(Configuration)' == 'Release'">$(NoWarn);CS0649</NoWarn>
 
 
-    <Version>2.15.0</Version>
+    <!-- ReadyToRun: the island is autostarted with Windows, so publish pre-compiles the IL
+         instead of JIT-compiling the whole app on every login (a bigger download, a faster pill) -->
+    <PublishReadyToRun Condition="'$(RuntimeIdentifier)' == 'win-x64'">true</PublishReadyToRun>
+
+    <Version>2.15.1</Version>
     <Product>Lagoon</Product>
     <AssemblyTitle>Lagoon</AssemblyTitle>
     <Description>Lagoon, a Lagoon-style island for Windows: music, lyrics, weather, timers, screenshots, chat and more at the top of the screen.</Description>

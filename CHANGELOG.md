@@ -2,6 +2,13 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.15.1 — 2026-12-14
+
+- **Faster autostart:** the pill now appears first and heavy initialization is deferred until after it is on screen, and published builds are ReadyToRun pre-compiled instead of JIT-compiling the whole island on every Windows login.
+- **Manual update check always answers:** pressing "Check for updates" (settings or Alt+Space) now says "No updates — you have the latest version" out loud when there is nothing new, instead of staying silent. The automatic check stays quiet.
+- **Быстрый автозапуск:** пилюля теперь появляется первой, тяжёлая инициализация отложена на после её появления, а публикуемые сборки прекомпилированы ReadyToRun вместо JIT-компиляции всего острова при каждом входе в Windows.
+- **Ручная проверка обновлений всегда отвечает:** кнопка «Проверить обновления» (настройки или Alt+Space) теперь вслух говорит «Обновлений нет — у тебя последняя версия», когда нового нет, вместо молчания. Автоматическая проверка по-прежнему тихая.
+
 ## 2.15.0 — 2026-12-14
 
 - **The island truly no longer touches the microphone at rest.** Discord call detection is now off by default for everyone and only works if you turn on "Detect Discord calls (microphone check)" yourself in Behavior settings. Before, a stale "microphone in use" registry entry could make the island poll capture devices every few seconds forever — antivirus prompts and lag included. Mic mute state is a pure cache now: reading it never opens the microphone.

@@ -150,28 +150,22 @@ public partial class MainWindow : Window
         var up = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         up.Tick += (_, _) => { up.Stop(); StartupGuard.Done(); };
         up.Start();
+        // Only what the folded pill itself needs runs before the first frame: theme, character,
+        // glass, shape and the look. Everything else — the pages, the settings galleries, the
+        // control centre, Zapret, Claude, phone files, media, weather — is built after the pill
+        // is on screen, one step per idle slice (InitDeferredAsync), so autostart shows the
+        // island as early as possible instead of after the whole app has initialised.
+        // Test/picture runs keep the old order: everything ready before the shot.
+        bool defer = !IsToolRun && !args.Contains("--expand") && !args.Contains("--run");
         Safely("theme", ApplyThemeLocal);
         Safely("character", () => Character.Kind = _settings.Character);
         Safely("glass", InitGlass);
         Safely("shape", () => UpdateShape(false));
-        Safely("home", InitHome);
-        Safely("settings page", InitSettingsPage);
         Safely("start tab", () => { var t = StartTabButton(); if (t != TabHome) t.IsChecked = true; });
-        Safely("buddy", InitBuddyReactions);
-        Safely("live pill", InitLivePill);
-        Safely("updates", InitUpdates);
-        Safely("layout switcher", () => { if ((_settings.AutoLayoutSwitch || _settings.T9Enabled || _settings.LiveTranslateEnabled) && !IsToolRun) LayoutSwitcher.Start(); });
-        Safely("control center", InitControlCenter);
-        Safely("zapret", InitZapret);
-        Safely("apps", InitApps);
         Safely("photo", ApplyPhoto);
         Safely("scene", ApplyScene);
         Safely("look", ApplyLook);
         Safely("island size", ApplyIslandScale);
-        Safely("claude", InitClaude);
-        Safely("recording", InitRecording);
-        Safely("extras", InitExtras);
-        Safely("phone files", InitFiles);
 
         OnTick();
         _tick.Start();
@@ -179,7 +173,7 @@ public partial class MainWindow : Window
         _gaze.Start();
         _watch.Start();
         ScheduleBlink();
-        Safely("tray", CreateTray);
+        if (!defer) Safely("tray", CreateTray);
 
         if (rescued)
             _ = Dispatcher.InvokeAsync(() => ShowToast("\uE7BA", L.T("Включена облегчённая графика"),
@@ -187,6 +181,9 @@ public partial class MainWindow : Window
                 System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         if (_settings.Hidden) HideIsland(animate: false);
         else Safely("born from a point", BornFromPoint);
+        Log.Write($"start: pill ready {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds:0} ms after process start");
+        if (defer) _ = InitDeferredAsync(inline: false);
+        else await InitDeferredAsync(inline: true);
 
 #if DEBUG   // tests, pictures and demo videos: not in the release build
         int i = Array.IndexOf(args, "--expand");
@@ -3298,8 +3295,41 @@ public partial class MainWindow : Window
             _ = RunPromoAsync(args.ElementAtOrDefault(promo + 1) ?? "promo", args.ElementAtOrDefault(promo + 2) ?? "ru");
 #endif
 
-        await SafelyAsync("media", InitMediaAsync);
-        await SafelyAsync("weather", InitWeatherAsync);
+    }
+
+    /// <summary>
+    /// Everything the folded pill does not need, built after it is on screen. Deferred, each step
+    /// runs in its own Background-priority slice: the first frame, the born-from-a-point spring
+    /// and the user's input all go first, and the pages are ready within the first idle moments.
+    /// Inline (test/picture runs) keeps the old all-before-the-shot order.
+    /// </summary>
+    private async Task InitDeferredAsync(bool inline)
+    {
+        (string Name, Func<Task> Step)[] steps =
+        [
+            ("media", () => SafelyAsync("media", InitMediaAsync)),
+            ("weather", () => SafelyAsync("weather", InitWeatherAsync)),
+            ("home", () => { Safely("home", InitHome); return Task.CompletedTask; }),
+            ("settings page", () => { Safely("settings page", InitSettingsPage); return Task.CompletedTask; }),
+            ("buddy", () => { Safely("buddy", InitBuddyReactions); return Task.CompletedTask; }),
+            ("live pill", () => { Safely("live pill", InitLivePill); return Task.CompletedTask; }),
+            ("updates", () => { Safely("updates", InitUpdates); return Task.CompletedTask; }),
+            ("layout switcher", () => { Safely("layout switcher", () => { if ((_settings.AutoLayoutSwitch || _settings.T9Enabled || _settings.LiveTranslateEnabled) && !IsToolRun) LayoutSwitcher.Start(); }); return Task.CompletedTask; }),
+            ("control center", () => { Safely("control center", InitControlCenter); return Task.CompletedTask; }),
+            ("zapret", () => { Safely("zapret", InitZapret); return Task.CompletedTask; }),
+            ("apps", () => { Safely("apps", InitApps); return Task.CompletedTask; }),
+            ("claude", () => { Safely("claude", InitClaude); return Task.CompletedTask; }),
+            ("recording", () => { Safely("recording", InitRecording); return Task.CompletedTask; }),
+            ("extras", () => { Safely("extras", InitExtras); return Task.CompletedTask; }),
+            ("phone files", () => { Safely("phone files", InitFiles); return Task.CompletedTask; }),
+            ("tray", () => { Safely("tray", CreateTray); return Task.CompletedTask; }),
+        ];
+        foreach (var (_, step) in steps)
+        {
+            if (inline) await step();
+            else await Dispatcher.InvokeAsync(() => { _ = step(); }, System.Windows.Threading.DispatcherPriority.Background);
+        }
+        Log.Write($"start: deferred init done {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds:0} ms after process start");
     }
 
     private void OnSourceInitialized()

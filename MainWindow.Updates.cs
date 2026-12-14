@@ -58,12 +58,23 @@ public partial class MainWindow
                 ShowToast("", L.F("Доступна версия {0}", found.Version.ToString(3)),
                     CanUpdateInPlace ? L.T("Нажмите, чтобы обновить") : L.T("Нажмите, чтобы скачать"),
                     () => _ = StartUpdate(), (Brush)FindResource("AccentBlue"), ms: 9000, keep: true);
+            else if (found == null && manual)
+                // a hand check always answers out loud, wherever it was started from
+                // (the settings tile, Alt+Space): silence reads as "it did nothing".
+                // The automatic check stays quiet when there is nothing new.
+                ShowToast("\uE73E", L.T("Обновлений нет"),
+                    L.F("У тебя последняя версия {0}", Updater.Current.ToString(3)), ms: 4000);
         }
         catch (Exception ex)
         {
             Log.Write("update check: " + ex.Message);
             _updateCheckFailed = true;
-            if (manual) { UpdateStatus.Text = L.T("Нет связи с GitHub"); return; }
+            if (manual)
+            {
+                UpdateStatus.Text = L.T("Нет связи с GitHub");
+                ShowToast("\uE7BA", L.T("Не удалось проверить обновления"), L.T("Нет связи с GitHub"), ms: 5000);
+                return;
+            }
         }
         RefreshUpdateUi();
     }
