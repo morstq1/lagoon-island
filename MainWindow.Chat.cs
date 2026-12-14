@@ -53,6 +53,7 @@ public partial class MainWindow
     /// <summary>The AI chats the island can show (their own websites, with your own account). "Свой ИИ" is the island's own: no website, a direct API call to the user's own endpoint.</summary>
     private static readonly ChatProvider[] ChatProviders =
     [
+        new("lagoon", "Lagoon AI", "GPT-6.2 Sol", ""),
         new("custom", "Свой ИИ", "Свой API", ""),
         new("chatgpt", "ChatGPT", "OpenAI", "https://chatgpt.com/"),
         new("claude", "Claude", "Anthropic", "https://claude.ai/new"),
@@ -77,6 +78,7 @@ public partial class MainWindow
         "login.live.com", "login.microsoftonline.com", "account.live.com", "mistral.ai",
     ];
 
+    private bool IsIslandChat => SelectedProvider is "custom" or "lagoon";
     private string SelectedProvider => (ChatProviderBox.SelectedItem as ChatProvider)?.Id ?? _settings.ChatProvider;
 
     private void FillChatProviders()
@@ -125,7 +127,7 @@ public partial class MainWindow
     private async Task EnsureChatAsync()
     {
         _chatSeenAt = DateTime.Now;
-        if (SelectedProvider == "custom") { ShowCustomChat(); return; }
+        if (IsIslandChat) { ShowCustomChat(); return; }
         if (_chat != null || _chatStarting) return;
         _chatStarting = true;
         if (!_chatIdleTimer.IsEnabled)
@@ -257,11 +259,12 @@ public partial class MainWindow
     {
         if (!IsLoaded || _chatProvidersLoading) return;
         var provider = SelectedProvider;
-        if (provider == _settings.ChatProvider && provider != "custom" && _chat?.CoreWebView2?.Source.Contains(new Uri(ChatUrl(provider)).Host) == true) return;
+        if (provider == _settings.ChatProvider && provider is not ("custom" or "lagoon") && _chat?.CoreWebView2?.Source.Contains(new Uri(ChatUrl(provider)).Host) == true) return;
         _settings.ChatProvider = provider;
         _settings.Save();
+        CustomMessages.Children.Clear();   // each island chat starts from its own history
         Kick(2);
-        if (provider == "custom") { ShowCustomChat(); return; }
+        if (provider is "custom" or "lagoon") { ShowCustomChat(); return; }
         ShowWebChat();
         if (_chat == null) { _ = EnsureChatAsync(); return; }
         _chat.CoreWebView2?.Navigate(ChatUrl(provider));
@@ -270,7 +273,8 @@ public partial class MainWindow
     // ------------------------------------------------------------------ Свой ИИ
 
     /// <summary>The conversation with the island's own chat (this run only).</summary>
-    private readonly List<Services.CustomAi.ChatMessage> _customHistory = [];
+    private readonly Dictionary<string, List<Services.CustomAi.ChatMessage>> _islandHistories = [];
+    private List<Services.CustomAi.ChatMessage> _customHistory => _islandHistories.TryGetValue(SelectedProvider, out var h) ? h : _islandHistories[SelectedProvider] = [];
     private bool _customSending;
 
     /// <summary>Show the island's own chat instead of the embedded browser.</summary>
@@ -309,8 +313,10 @@ public partial class MainWindow
     private void ShowCustomWelcome()
     {
         if (CustomMessages.Children.Count == 0)
-            AddCustomMessage(L.T("Привет! Это «Свой ИИ» — чат на твоём собственном API. Спроси о чём-нибудь."), fromUser: false);
-        ShowCustomSetupHint();
+            AddCustomMessage(SelectedProvider == "lagoon"
+                ? L.T("Привет! Это Lagoon AI на GPT-6.2 Sol — работает сразу, без ключей. Спроси о чём-нибудь.")
+                : L.T("Привет! Это «Свой ИИ» — чат на твоём собственном API. Спроси о чём-нибудь."), fromUser: false);
+        if (SelectedProvider == "custom") ShowCustomSetupHint();
     }
 
     /// <summary>The setup reminder (once per conversation): what is still missing and a button into Settings.</summary>
@@ -395,7 +401,7 @@ public partial class MainWindow
     {
         var text = CustomInput.Text.Trim();
         if (text.Length == 0 || _customSending) return;
-        if (!CustomAiConfigured) { ShowCustomWelcome(); return; }
+        if (SelectedProvider == "custom" && !CustomAiConfigured) { ShowCustomWelcome(); return; }
         _customSending = true;
         try
         {
@@ -406,7 +412,9 @@ public partial class MainWindow
             var thinking = AddCustomMessage("…", fromUser: false);
             try
             {
-                var reply = await Services.CustomAi.AskAsync(_customHistory, _settings.CustomAiBaseUrl, _settings.CustomAiApiKey, _settings.CustomAiModel);
+                var reply = SelectedProvider == "lagoon"
+                    ? await Services.CustomAi.AskLagoonAsync(_customHistory)
+                    : await Services.CustomAi.AskAsync(_customHistory, _settings.CustomAiBaseUrl, _settings.CustomAiApiKey, _settings.CustomAiModel);
                 _customHistory.Add(new Services.CustomAi.ChatMessage("assistant", reply));
                 thinking.Text = reply;
             }
@@ -442,13 +450,13 @@ public partial class MainWindow
 
     private void ChatReload_Click(object sender, RoutedEventArgs e)
     {
-        if (SelectedProvider == "custom") return;   // the island's own chat has no page to reload
+        if (IsIslandChat) return;   // the island's own chat has no page to reload
         _chat?.CoreWebView2?.Reload();
     }
 
     private void ChatOpenExternal_Click(object sender, RoutedEventArgs e)
     {
-        if (SelectedProvider == "custom") return;   // the island's own chat lives only inside the island
+        if (IsIslandChat) return;   // the island's own chat lives only inside the island
         var url = _chat?.CoreWebView2?.Source ?? ChatUrl(_settings.ChatProvider);
         Services.SafeShell.OpenUrl(url);
     }

@@ -85,6 +85,57 @@ public static class CustomAi
         }
     }
 
+    /// <summary>Lagoon AI: the island's built-in assistant (GPT-6.2 Sol) through the Lagoon server.
+    /// No key on the user's PC — the key lives only on the server, which also forces the model
+    /// and system prompt and enforces the shared daily limit.</summary>
+    public const string LagoonAiUrl = "https://chart-female-figure-eating.trycloudflare.com/v1";
+
+    public static async Task<string> AskLagoonAsync(IReadOnlyList<ChatMessage> history, CancellationToken ct = default)
+    {
+        var messages = history.Select(m => new { role = m.Role, content = m.Content }).ToList();
+        var json = JsonSerializer.Serialize(new { messages });
+        using var request = new HttpRequestMessage(HttpMethod.Post, NormalizeEndpoint(LagoonAiUrl));
+        request.Content = new StringContent(json, Encoding.UTF8, "application/json");
+        string body;
+        try
+        {
+            using var response = await Http.SendAsync(request, ct);
+            body = await response.Content.ReadAsStringAsync(ct);
+            if (!response.IsSuccessStatusCode)
+                throw new HttpRequestException(ServerError(body) ?? FriendlyError(response.StatusCode, body));
+        }
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new HttpRequestException(L.T("Сервер долго не отвечает — попробуйте ещё раз"));
+        }
+        catch (HttpRequestException) { throw; }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            throw new HttpRequestException(L.T("Нет соединения с сервером Lagoon AI — проверьте интернет"));
+        }
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            var text = doc.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString();
+            if (string.IsNullOrWhiteSpace(text)) throw new HttpRequestException(L.T("Сервер вернул пустой ответ"));
+            return text.Trim();
+        }
+        catch (HttpRequestException) { throw; }
+        catch (Exception) { throw new HttpRequestException(L.T("Сервер вернул непонятный ответ")); }
+    }
+
+    /// <summary>The friendly error text our own server sends, if any.</summary>
+    public static string? ServerError(string body)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            var msg = doc.RootElement.GetProperty("error").GetProperty("message").GetString();
+            return string.IsNullOrWhiteSpace(msg) ? null : L.T(msg);
+        }
+        catch { return null; }
+    }
+
     /// <summary>Turn whatever the user pasted into the /chat/completions URL: trims the input, drops a trailing slash, and adds the path unless it is already there.</summary>
     public static string NormalizeEndpoint(string baseUrl)
     {

@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -27,7 +27,7 @@ public partial class MainWindow
     /// <summary>Every 250 ms (from UpdateLive): show, update or hide the call island.</summary>
     private void UpdateDiscordPill()
     {
-        bool want = _discordInCall && _settings.ShowDiscordCall && DiscordBeside && !_hidden && !_fullscreenHidden && !_recording.IsRecording && IsLoaded;
+        bool want = _discordInCall && _settings.DetectDiscordCall && DiscordBeside && !_hidden && !_fullscreenHidden && !_recording.IsRecording && IsLoaded;
         // the call's length counts from when the call started, not from when the little island last appeared
         if (_discordInCall && !_callWasOn) _callSince = DateTime.Now;
         _callWasOn = _discordInCall;
@@ -39,6 +39,7 @@ public partial class MainWindow
         EnsureCallPill();
         var len = DateTime.Now - _callSince;
         _callTime!.Text = len.TotalHours >= 1 ? len.ToString(@"h\:mm\:ss") : len.ToString(@"m\:ss");
+        _audio.RequestMicMutedRefresh();   // a detected call is running: the one place allowed to re-read
         bool muted = _audio.MicMuted == true;
         _callMic!.Content = muted ? "" : "";
         _callMic.Foreground = muted ? new SolidColorBrush(Color.FromRgb(0xFF, 0x45, 0x3A)) : (Brush)FindResource("Fg");
@@ -68,7 +69,7 @@ public partial class MainWindow
         _callTime.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
 
         _callMic = new Button { Style = (Style)FindResource("IconButton"), Width = 26, Height = 26, FontSize = 12, Margin = new Thickness(6, 0, 0, 0) };
-        _callMic.Click += (_, e) => { _audio.MicMuted = !(_audio.MicMuted == true); e.Handled = true; UpdateDiscordPill(); };
+        _callMic.Click += (_, e) => { _audio.ToggleMicMuted(); e.Handled = true; UpdateDiscordPill(); };
 
         var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         row.Children.Add(badgeHost); row.Children.Add(_callTime); row.Children.Add(_callMic);

@@ -1965,5 +1965,18 @@
  "Видео недоступно: его удалили или ссылка неверная.": "The video is unavailable: it was removed or the link is wrong.",
  "Это прямая трансляция или премьера — скачать можно после окончания.": "This is a live stream or premiere — it can be downloaded after it ends.",
  "Сайт просит вход в аккаунт — остров в аккаунты не входит, поэтому скачать не получится.": "The site asks for an account sign-in — the island does not sign in, so this cannot be downloaded.",
- "Сайт не отдал это видео. Проверьте ссылку.": "The site did not give up this video. Check the link."
+ "Сайт не отдал это видео. Проверьте ссылку.": "The site did not give up this video. Check the link.",
+ "Привет! Это Lagoon AI на GPT-6.2 Sol — работает сразу, без ключей. Спроси о чём-нибудь.": "Hi! This is Lagoon AI on GPT-6.2 Sol — it just works, no keys needed. Ask me anything.",
+ "Нет соединения с сервером Lagoon AI — проверьте интернет": "No connection to the Lagoon AI server — check your internet",
+ "Дневной лимит Lagoon AI на сегодня исчерпан — попробуйте завтра, лимит сбрасывается ночью.": "Today's Lagoon AI daily limit is used up — try tomorrow, it resets overnight.",
+ "Вы исчерпали свой дневной лимит Lagoon AI — попробуйте завтра или используйте «Свой ИИ» со своим ключом.": "You've used up your Lagoon AI daily limit — try tomorrow or use “Your AI” with your own key.",
+ "Слишком много запросов подряд — подождите минуту и попробуйте снова.": "Too many requests in a row — wait a minute and try again.",
+ "Lagoon AI ещё не настроен на сервере — попробуйте позже.": "Lagoon AI isn't set up on the server yet — try later.",
+ "Lagoon AI временно недоступен: серверу нужен новый ключ. Попробуйте позже.": "Lagoon AI is temporarily unavailable: the server needs a new key. Try later.",
+ "Сервер Lagoon AI сейчас недоступен — попробуйте позже.": "The Lagoon AI server is unavailable right now — try later.",
+ "Lagoon AI ответил ошибкой — попробуйте ещё раз.": "Lagoon AI returned an error — try again.",
+ "Нет соединения с сервером Lagoon AI — попробуйте позже.": "No connection to the Lagoon AI server — try later.",
+ "Lagoon AI вернул пустой ответ — попробуйте ещё раз.": "Lagoon AI returned an empty reply — try again.",
+ "Определять звонки Discord (проверка микрофона)": "Detect Discord calls (microphone check)",
+ "Включить или выключить микрофон": "Mute or unmute the microphone"
 }

@@ -1965,5 +1965,18 @@
  "Видео недоступно: его удалили или ссылка неверная.": "O vídeo está indisponível: foi removido ou o link está errado.",
  "Это прямая трансляция или премьера — скачать можно после окончания.": "Esta é uma transmissão ao vivo ou estreia — dá para baixar depois que terminar.",
  "Сайт просит вход в аккаунт — остров в аккаунты не входит, поэтому скачать не получится.": "O site pede login na conta — a ilha não faz login, então não dá para baixar.",
- "Сайт не отдал это видео. Проверьте ссылку.": "O site não entregou este vídeo. Verifique o link."
+ "Сайт не отдал это видео. Проверьте ссылку.": "O site não entregou este vídeo. Verifique o link.",
+ "Привет! Это Lagoon AI на GPT-6.2 Sol — работает сразу, без ключей. Спроси о чём-нибудь.": "Olá! Sou o Lagoon AI com GPT-6.2 Sol — funciona na hora, sem chaves. Pergunte qualquer coisa.",
+ "Нет соединения с сервером Lagoon AI — проверьте интернет": "Sem conexão com o servidor do Lagoon AI — verifique sua internet",
+ "Дневной лимит Lagoon AI на сегодня исчерпан — попробуйте завтра, лимит сбрасывается ночью.": "O limite diário do Lagoon AI de hoje acabou — tente amanhã, ele reinicia à noite.",
+ "Вы исчерпали свой дневной лимит Lagoon AI — попробуйте завтра или используйте «Свой ИИ» со своим ключом.": "Você esgotou seu limite diário do Lagoon AI — tente amanhã ou use “Sua IA” com sua própria chave.",
+ "Слишком много запросов подряд — подождите минуту и попробуйте снова.": "Muitas solicitações seguidas — espere um minuto e tente de novo.",
+ "Lagoon AI ещё не настроен на сервере — попробуйте позже.": "O Lagoon AI ainda não foi configurado no servidor — tente mais tarde.",
+ "Lagoon AI временно недоступен: серверу нужен новый ключ. Попробуйте позже.": "O Lagoon AI está temporariamente indisponível: o servidor precisa de uma nova chave. Tente mais tarde.",
+ "Сервер Lagoon AI сейчас недоступен — попробуйте позже.": "O servidor do Lagoon AI está indisponível agora — tente mais tarde.",
+ "Lagoon AI ответил ошибкой — попробуйте ещё раз.": "O Lagoon AI retornou um erro — tente de novo.",
+ "Нет соединения с сервером Lagoon AI — попробуйте позже.": "Sem conexão com o servidor do Lagoon AI — tente mais tarde.",
+ "Lagoon AI вернул пустой ответ — попробуйте ещё раз.": "O Lagoon AI retornou uma resposta vazia — tente de novo.",
+ "Определять звонки Discord (проверка микрофона)": "Detectar chamadas do Discord (verificação do microfone)",
+ "Включить или выключить микрофон": "Ativar ou desativar o microfone"
 }

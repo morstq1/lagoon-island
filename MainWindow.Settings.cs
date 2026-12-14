@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -200,7 +200,7 @@ public partial class MainWindow
         BuildThemeEditor();
         if (CheckHost.IsVisible) _ = RunSelfCheckAsync();
         DiscordSideSwitch.IsChecked = _settings.DiscordSidePill;
-        DiscordShowSwitch.IsChecked = _settings.ShowDiscordCall;
+        DiscordShowSwitch.IsChecked = _settings.DetectDiscordCall;
         // only when it differs: setting it again on every refresh used to wipe a key that was being typed in
         if (GeminiVoiceApiKeyBox.Password != _settings.GeminiVoiceApiKey && !GeminiVoiceApiKeyBox.IsKeyboardFocusWithin)
             GeminiVoiceApiKeyBox.Password = _settings.GeminiVoiceApiKey;
@@ -211,7 +211,7 @@ public partial class MainWindow
         if (CustomAiModelBox.Text != _settings.CustomAiModel && !CustomAiModelBox.IsKeyboardFocusWithin)
             CustomAiModelBox.Text = _settings.CustomAiModel;
         VoiceVolumeSlider.Value = Math.Clamp(_settings.GeminiVoiceVolume, 0, 100);
-        DiscordSideSwitch.IsEnabled = _settings.ShowDiscordCall;
+        DiscordSideSwitch.IsEnabled = _settings.DetectDiscordCall;
         CaptureSwitch.IsChecked = HideFromCapture;
         ShotModeBox.SelectedIndex = _settings.ScreenshotQuick ? 1 : 0;
         ShotRevealSwitch.IsChecked = _settings.ScreenshotReveal;
@@ -373,8 +373,10 @@ public partial class MainWindow
         _settings.ShowProgress = ProgressSwitch.IsChecked == true;
         _settings.FollowMonitor = MonitorSwitch.IsChecked == true;
         _settings.DiscordSidePill = DiscordSideSwitch.IsChecked == true;
-        _settings.ShowDiscordCall = DiscordShowSwitch.IsChecked == true;
-        DiscordSideSwitch.IsEnabled = _settings.ShowDiscordCall;
+        _settings.DetectDiscordCall = DiscordShowSwitch.IsChecked == true;
+        _settings.ShowDiscordCall = _settings.DetectDiscordCall;
+        DiscordSideSwitch.IsEnabled = _settings.DetectDiscordCall;
+        if (!_settings.DetectDiscordCall) { _discordInCall = false; _discordSpeaking = false; }
         if (HideFromCapture != (CaptureSwitch.IsChecked == true))
         {
             _settings.CaptureHidden = CaptureSwitch.IsChecked == true;

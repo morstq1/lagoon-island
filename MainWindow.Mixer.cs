@@ -13,10 +13,15 @@ public partial class MainWindow
 {
     private string _mixerKey = "";
     private bool _mixerLoading;
+    private long _mixerAt;
 
-    /// <summary>Once a second while the System tab is open.</summary>
-    private void RefreshMixer()
+    /// <summary>While the System tab is open, at most every three seconds: enumerating render
+    /// sessions is synchronous COM and must not stutter the island every second.</summary>
+    private void RefreshMixer(bool force = false)
     {
+        long now = Environment.TickCount64;
+        if (!force && now - _mixerAt < 3000) return;
+        _mixerAt = now;
         List<AudioService.AppSound> apps = _demoMedia != null
             ? [new("Spotify", 0.8f, false), new("Discord", 0.6f, false), new("chrome", 0.45f, false)]   // screenshots show nobody's real programs
             : _audio.AppSounds();
@@ -43,7 +48,7 @@ public partial class MainWindow
                 mute.Click += (_, _) =>
                 {
                     if (_demoMedia == null) _audio.ToggleAppSoundMute(name);
-                    RefreshMixer();
+                    RefreshMixer(force: true);
                 };
                 var row = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
                 DockPanel.SetDock(mute, Dock.Left); DockPanel.SetDock(label, Dock.Left); DockPanel.SetDock(value, Dock.Right);

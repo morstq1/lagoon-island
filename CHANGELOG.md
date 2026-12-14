@@ -2,6 +2,13 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.15.0 — 2026-12-14
+
+- **The island truly no longer touches the microphone at rest.** Discord call detection is now off by default for everyone and only works if you turn on "Detect Discord calls (microphone check)" yourself in Behavior settings. Before, a stale "microphone in use" registry entry could make the island poll capture devices every few seconds forever — antivirus prompts and lag included. Mic mute state is a pure cache now: reading it never opens the microphone.
+- **Lagoon AI provider** in the chat menu, first in the list, no key needed from you — it talks to the Lagoon server. Honest note: the server side is still being set up, so until then Lagoon AI answers that it is not configured yet. "Your own AI" is untouched.
+- **Остров теперь по-настоящему не трогает микрофон в покое.** Определение звонков Discord выключено по умолчанию для всех и работает, только если сам включишь «Определять звонки Discord (проверка микрофона)» в настройках поведения. Раньше устаревшая запись «микрофон занят» в реестре могла заставить остров вечно опрашивать устройства каждые несколько секунд — отсюда ругань антивируса и лаги. Состояние mute теперь чистый кэш: его чтение микрофон не открывает вообще.
+- **Провайдер Lagoon AI** в меню чатов, первым в списке, ключ от тебя не нужен — он ходит на сервер Lagoon. Честно: серверная часть ещё настраивается, до этого Lagoon AI отвечает, что ещё не настроен. «Свой ИИ» не тронут.
+
 ## 2.14.2 — 2026-12-13
 
 - Layout dictionary swept across the whole internet: 364 more chat words and abbreviations in both directions — оке, окей, ладно, поняла, прив, спасиб, хаха, щас, лайк, стрим, скрин, дз, зп, brb, gtg, pog, sus, tldr and hundreds more are never converted away, while typing them in the wrong layout still converts.

@@ -124,14 +124,25 @@ public class DriverRestartAndMicGateTests
     [Fact]
     public void MicrophoneIsNotProbedInPeace()
     {
-        // nobody uses the microphone: capture devices are never enumerated
-        Assert.False(MainWindow.DiscordProbeWanted(showCall: true, inCall: false, micUsers: []));
-        // the call pill is off: never, even mid-call
-        Assert.False(MainWindow.DiscordProbeWanted(showCall: false, inCall: true, micUsers: ["Discord"]));
-        // the registry says the microphone is busy: confirm it is Discord
-        Assert.True(MainWindow.DiscordProbeWanted(showCall: true, inCall: false, micUsers: ["Discord"]));
-        Assert.True(MainWindow.DiscordProbeWanted(showCall: true, inCall: false, micUsers: ["Zoom"]));
+        // opt-in off (the default): never, even if the registry names Discord mid-call
+        Assert.False(MainWindow.DiscordProbeWanted(detectOptIn: false, inCall: false, micUsers: ["Discord"]));
+        Assert.False(MainWindow.DiscordProbeWanted(detectOptIn: false, inCall: true, micUsers: ["Discord"]));
+        // opted in but nobody uses the microphone: capture devices are never enumerated
+        Assert.False(MainWindow.DiscordProbeWanted(detectOptIn: true, inCall: false, micUsers: []));
+        // someone else uses the microphone: no reason to probe for Discord
+        Assert.False(MainWindow.DiscordProbeWanted(detectOptIn: true, inCall: false, micUsers: ["Zoom"]));
+        // the registry names Discord itself: confirm the live stream
+        Assert.True(MainWindow.DiscordProbeWanted(detectOptIn: true, inCall: false, micUsers: ["Discord"]));
         // a running call is watched so its end is noticed
-        Assert.True(MainWindow.DiscordProbeWanted(showCall: true, inCall: true, micUsers: []));
+        Assert.True(MainWindow.DiscordProbeWanted(detectOptIn: true, inCall: true, micUsers: []));
+    }
+
+    [Fact]
+    public void DiscordCallDetectionIsOptInByDefault()
+    {
+        // a fresh settings object (and an old file without the new key) must not probe:
+        // the legacy ShowDiscordCall=true must not resurrect microphone access
+        var settings = new Lagoon.Services.Settings();
+        Assert.False(settings.DetectDiscordCall);
     }
 }

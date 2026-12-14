@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
@@ -25,8 +25,10 @@ public partial class MainWindow
     private int _unread;
     private int _slowCount;
     private bool _focusByPomodoro;
-    private bool _downloadsBusy, _callProbeBusy, _progressBusy;
+    private bool _downloadsBusy, _callProbeBusy, _progressBusy, _privacyBusy;
     private int _callMisses;
+    private long _callProbeNextAt;   // TickCount64: backoff gate for capture enumeration
+    private int _callProbeBackoffSec = 3;
     private readonly AudioService _audioProbe = new();   // used on background threads only
     private bool _statsBusy;
 
@@ -117,7 +119,7 @@ public partial class MainWindow
                 lives.Add(("focus", "\uE708", L.F("Не беспокоить · {0}:{1:00}", (int)left.TotalMinutes, left.Seconds), -1,
                            new SolidColorBrush(Color.FromRgb(0x5E, 0x5C, 0xE6))));
             }
-            if (_discordInCall && _settings.ShowDiscordCall && !DiscordBeside)
+            if (_discordInCall && _settings.DetectDiscordCall && !DiscordBeside)
                 lives.Add(("discord", "\uE7F6",
                            _audio.MicMuted == true ? L.T("Discord · микрофон выкл") : _discordSpeaking ? L.T("Discord · говорят") : L.T("Discord · в канале"),
                            _discordSpeaking ? 1 : 0, new SolidColorBrush(Color.FromRgb(0x58, 0x65, 0xF2))));
@@ -277,19 +279,30 @@ public partial class MainWindow
         if (_slowCount % 4 == 1) Measure("volume device", WatchVolumeDevice);
         WatchMonitor();
         if (_slowCount % 2 == 1) WatchMessengerTitles();
-        if (_slowCount % 2 == 0 || _demoMedia != null)
-            _privacy = _demoMedia != null ? new([], []) : PrivacyMonitor.Read(); // demo shows nothing real
+        if (_demoMedia != null) _privacy = new([], []); // demo shows nothing real
+        else if (_slowCount % 5 == 0 && !_privacyBusy)
+        {
+            // registry + "is that program still running" checks can crawl (sleeping disks,
+            // antivirus): never on the UI thread, and only every five seconds
+            _privacyBusy = true;
+            _ = Task.Run(PrivacyMonitor.Read).ContinueWith(t =>
+            {
+                _privacyBusy = false;
+                if (!t.IsFaulted) _privacy = t.Result;
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
 
         // forgotten paused media disappears after a while
         if (_lastMedia != null && PausedTooLong) UpdateMediaUi();
 
-        // Discord call: Discord has a live microphone stream open (not just an old Windows record).
-        // The capture devices are enumerated ONLY when the registry already says the microphone is
-        // in use (by Discord or anyone) or a call is already running: in peace the island never
-        // touches the microphone at all, so antivirus has nothing to complain about. The probe
-        // itself stays on a background thread (Windows audio can take its time).
-        if ((_slowCount % 3 == 0 || _discordInCall) && !_callProbeBusy && !_liveDemo &&
-            DiscordProbeWanted(_settings.ShowDiscordCall, _discordInCall, _privacy.Mic))
+        // Discord call detection is OPT-IN (DetectDiscordCall, off by default): while it is off
+        // the island never enumerates capture devices at all. Even when on, capture devices are
+        // enumerated only when the registry names Discord itself as a microphone user (a stale
+        // record for a running Discord used to keep this probing every 3 s forever, which is
+        // what antivirus kept flagging) or a call is already running; repeated "not in a call"
+        // answers back off exponentially to once a minute. Background thread only.
+        if (!_callProbeBusy && !_liveDemo && Environment.TickCount64 >= _callProbeNextAt &&
+            DiscordProbeWanted(_settings.DetectDiscordCall, _discordInCall, _privacy.Mic))
         {
             _callProbeBusy = true;
             _ = Task.Run(() =>
@@ -308,9 +321,21 @@ public partial class MainWindow
                 _callProbeBusy = false;
                 if (_liveDemo || t.IsFaulted) return;
                 var (inCall, speaking) = t.Result;
-                // one missed reading is not the end of a call (the microphone stream blinks when devices switch)
-                if (inCall) { _discordInCall = true; _callMisses = 0; }
-                else if (++_callMisses >= 2) _discordInCall = false;
+                if (inCall)
+                {
+                    _discordInCall = true; _callMisses = 0; _callProbeBackoffSec = 3;
+                    _callProbeNextAt = Environment.TickCount64 + 3000;   // watch the call, notice its end
+                }
+                else
+                {
+                    // one missed reading is not the end of a call (the stream blinks on device switch)
+                    if (++_callMisses >= 2) _discordInCall = false;
+                    // not in a call: the registry record may be stale for hours while Discord
+                    // runs — back off 3 s -> 6 -> 12 -> 24 -> 48 -> 60 s instead of hammering
+                    // capture enumeration (and antivirus) forever
+                    _callProbeNextAt = Environment.TickCount64 + _callProbeBackoffSec * 1000L;
+                    _callProbeBackoffSec = Math.Min(60, _callProbeBackoffSec * 2);
+                }
                 _discordSpeaking = _discordInCall && speaking;
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
@@ -372,11 +397,12 @@ public partial class MainWindow
 
     /// <summary>
     /// Pure decision (unit-tested): may the island enumerate capture devices to look for a Discord
-    /// call? Only when the call pill is enabled and the microphone is already in use according to
-    /// the registry (or a call is already running, to notice it ending). In peace: never.
+    /// call? Only when the user explicitly opted in AND the registry names Discord itself as a
+    /// microphone user (not just anyone — Zoom using the mic is no reason to probe for Discord),
+    /// or a call is already running, to notice it ending. Opt-in off or in peace: never.
     /// </summary>
-    internal static bool DiscordProbeWanted(bool showCall, bool inCall, IReadOnlyList<string> micUsers) =>
-        showCall && (inCall || micUsers.Count > 0);
+    internal static bool DiscordProbeWanted(bool detectOptIn, bool inCall, IReadOnlyList<string> micUsers) =>
+        detectOptIn && (inCall || micUsers.Any(u => u.Contains("discord", StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>A program by its name is running (the process objects are freed at once).</summary>
     private static bool Running(string name)
@@ -456,8 +482,8 @@ public partial class MainWindow
         RefreshMixer();
         DiscordStatus.Text = _discordInCall ? (_discordSpeaking ? L.T("В канале · кто-то говорит") : L.T("В голосовом канале")) : L.T("Не в голосовом канале");
         DiscordBadge.Opacity = _discordInCall ? 1 : 0.5;
-        var mic = _audio.MicMuted;
-        MicMuteButton.Content = mic == true ? L.T("Микрофон: выкл") : L.T("Микрофон: вкл");
+        var mic = _audio.MicMuted;   // pure cache: viewing this page must not touch the microphone
+        MicMuteButton.Content = mic == true ? L.T("Микрофон: выкл") : mic == false ? L.T("Микрофон: вкл") : L.T("Включить или выключить микрофон");
         var discord = _audio.AppState("discord");
         DiscordMuteButton.Content = !discord.Found ? L.T("Discord не запущен") : discord.Muted ? L.T("Звук Discord: выкл") : L.T("Звук Discord: вкл");
         DiscordMuteButton.IsEnabled = discord.Found;
@@ -496,7 +522,7 @@ public partial class MainWindow
 
     private void MicMute_Click(object sender, RoutedEventArgs e)
     {
-        _audio.MicMuted = !(_audio.MicMuted ?? false);
+        _audio.ToggleMicMuted();   // explicit press: background read + flip
         ShowToastIfCompact(_audio.MicMuted == true ? "" : "", _audio.MicMuted == true ? L.T("Микрофон выключен") : L.T("Микрофон включён"));
         _ = RefreshSystemAsync(false);
     }

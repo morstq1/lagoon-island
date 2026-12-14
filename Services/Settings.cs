@@ -144,8 +144,16 @@ public sealed class Settings
     public bool ChatLarge { get; set; }
     /// <summary>A Discord call as a little island to the right of the main one (instead of inside the pill).</summary>
     public bool DiscordSidePill { get; set; } = true;
-    /// <summary>Off: a Discord call shows nowhere on the island (neither beside it nor inside the pill).</summary>
+    /// <summary>Legacy display preference. It must never enable microphone probing by itself:
+    /// old settings files have it true from the days when call detection was on by default.</summary>
     public bool ShowDiscordCall { get; set; } = true;
+    /// <summary>
+    /// Explicit opt-in: detect Discord calls. OFF by default, including for existing users
+    /// (a new setting, so a saved ShowDiscordCall=true does not turn it on). While off, the
+    /// island never enumerates capture devices and never reads the microphone mute state,
+    /// so antivirus has nothing to complain about and the island cannot lag on audio COM.
+    /// </summary>
+    public bool DetectDiscordCall { get; set; }
     /// <summary>The smart island: opens on what matters now, learns your habits, keeps quiet while you type.</summary>
     public bool SmartIsland { get; set; } = true;
     /// <summary>How often each tab was used, per hour of the day (24 counts per tab). Stays on this PC.</summary>

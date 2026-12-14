@@ -171,7 +171,9 @@ public sealed class AudioService
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            foreach (var dev in _enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
+            using var enumerator = new MMDeviceEnumerator();   // born on this background thread:
+            // the shared enumerator belongs to the UI thread and marshalled every probe back to it
+            foreach (var dev in enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
             using (dev)   // a new object each time, with its own session manager: freed here (it piled up every few seconds)
             {
                 try
@@ -193,26 +195,23 @@ public sealed class AudioService
         return names;
     }
 
-    // The microphone is touched only in the background, never on the UI thread and never on a
-    // timer of its own: Kaspersky (rightly) watches capture devices, and a slow or blocked COM
-    // answer from the audio stack must not freeze the island. The mute state is cached; reading
-    // it returns the cache and, if it is stale, refreshes it on a background thread. That only
-    // happens while something on screen actually shows the state (the Discord call pill, the
-    // System page, the Alt+Space list). Pressing mute applies in the background too, with the
-    // cache updated at once so the UI answers immediately.
+    // The microphone is touched only on explicit user action (pressing mute) or while a
+    // Discord call the user opted into detecting is actually running. Reading MicMuted is a
+    // pure cache read with NO side effects: it used to schedule a background capture-endpoint
+    // open every 3 s whenever anything merely displayed the state (System page, Alt+Space
+    // list), which antivirus kept flagging as microphone access. Never again.
     private int _micMutedState = -1;   // -1 unknown, 0 on, 1 muted
     private long _micMutedAt;
     private int _micBusy;
     private readonly object _micLock = new();
 
-    /// <summary>Default microphone mute (affects every app: Discord, Zoom, games…). Cached, non-blocking.</summary>
+    /// <summary>Default microphone mute (affects every app: Discord, Zoom, games…).
+    /// Pure cache: reading it never touches the microphone; null = not read yet.
+    /// Setting it is an explicit user action and applies in the background.</summary>
     public bool? MicMuted
     {
         get
         {
-            if (Environment.TickCount64 - Volatile.Read(ref _micMutedAt) > 3000 &&
-                Interlocked.Exchange(ref _micBusy, 1) == 0)
-                _ = Task.Run(RefreshMicMuted);
             int state = Volatile.Read(ref _micMutedState);
             return state < 0 ? null : state == 1;
         }
@@ -222,38 +221,73 @@ public sealed class AudioService
             Volatile.Write(ref _micMutedState, value.Value ? 1 : 0);   // the UI believes the press at once
             Volatile.Write(ref _micMutedAt, Environment.TickCount64);
             bool muted = value.Value;
-            _ = Task.Run(() =>
-            {
-                lock (_micLock)
-                {
-                    try
-                    {
-                        using var enumerator = new MMDeviceEnumerator();
-                        using var mic = enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
-                        mic.AudioEndpointVolume.Mute = muted;
-                        Volatile.Write(ref _micMutedState, mic.AudioEndpointVolume.Mute ? 1 : 0);
-                    }
-                    catch (Exception ex) { Log.Write("audio: mic mute: " + ex.GetType().Name + ": " + ex.Message); }
-                    Volatile.Write(ref _micMutedAt, Environment.TickCount64);
-                }
-            });
+            _ = Task.Run(() => ApplyMicMuted(muted));
         }
     }
 
-    private void RefreshMicMuted()
+    /// <summary>Explicitly re-read the mute state in the background (call pill only, while a
+    /// detected call runs). Throttled and single-flight: a hung audio stack cannot pile up.</summary>
+    public void RequestMicMutedRefresh()
     {
-        try
+        if (Environment.TickCount64 - Volatile.Read(ref _micMutedAt) <= 3000) return;
+        if (Interlocked.Exchange(ref _micBusy, 1) != 0) return;
+        _ = Task.Run(() =>
+        {
+            try { lock (_micLock) ReadMicMuted(); }
+            finally { Volatile.Write(ref _micBusy, 0); }
+        });
+    }
+
+    /// <summary>The mute button: read the real state and flip it, all in the background.
+    /// Works even when the cache is still unknown, without any earlier probing.</summary>
+    public void ToggleMicMuted()
+    {
+        int known = Volatile.Read(ref _micMutedState);
+        if (known >= 0) Volatile.Write(ref _micMutedState, known == 1 ? 0 : 1);   // optimistic
+        _ = Task.Run(() =>
         {
             lock (_micLock)
             {
-                using var enumerator = new MMDeviceEnumerator();
-                using var mic = enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
-                Volatile.Write(ref _micMutedState, mic.AudioEndpointVolume.Mute ? 1 : 0);
+                bool? now = ReadMicMuted();
+                if (now.HasValue) ApplyMicMutedLocked(!now.Value);
             }
+        });
+    }
+
+    private void ApplyMicMuted(bool muted)
+    {
+        lock (_micLock) ApplyMicMutedLocked(muted);
+    }
+
+    private void ApplyMicMutedLocked(bool muted)
+    {
+        try
+        {
+            using var enumerator = new MMDeviceEnumerator();
+            using var mic = enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
+            mic.AudioEndpointVolume.Mute = muted;
+            Volatile.Write(ref _micMutedState, mic.AudioEndpointVolume.Mute ? 1 : 0);
         }
-        catch { /* no microphone, or the audio stack refused: keep the last known state */ }
-        Volatile.Write(ref _micMutedAt, Environment.TickCount64);   // even on failure: no hammering
-        Volatile.Write(ref _micBusy, 0);
+        catch (Exception ex) { Log.Write("audio: mic mute: " + ex.GetType().Name + ": " + ex.Message); }
+        Volatile.Write(ref _micMutedAt, Environment.TickCount64);
+    }
+
+    private bool? ReadMicMuted()
+    {
+        try
+        {
+            using var enumerator = new MMDeviceEnumerator();
+            using var mic = enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
+            bool muted = mic.AudioEndpointVolume.Mute;
+            Volatile.Write(ref _micMutedState, muted ? 1 : 0);
+            Volatile.Write(ref _micMutedAt, Environment.TickCount64);   // even on failure below: no hammering
+            return muted;
+        }
+        catch
+        {
+            Volatile.Write(ref _micMutedAt, Environment.TickCount64);
+            return null;   // no microphone, or the audio stack refused: keep the last known state
+        }
     }
 
     public sealed record AppSound(string Name, float Volume, bool Muted);

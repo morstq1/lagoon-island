@@ -17,7 +17,7 @@ namespace Lagoon;
 /// </summary>
 public partial class MainWindow
 {
-    private readonly DispatcherTimer _taskTimer = new() { Interval = TimeSpan.FromMilliseconds(1500) };
+    private readonly DispatcherTimer _taskTimer = new() { Interval = TimeSpan.FromMilliseconds(2500) };
     private bool _taskBuilt, _taskPaused, _taskBusy, _taskDesc = true;
     private TaskManager.SortKey _taskSort = TaskManager.SortKey.Cpu;
     private readonly HashSet<string> _taskOpen = new(StringComparer.OrdinalIgnoreCase);
@@ -214,7 +214,7 @@ public partial class MainWindow
         int shown = 0;
         foreach (var g in groups)
         {
-            if (shown >= 120) break;
+            if (shown >= 80) break;
             if (g.IsApp && !appsHeaderShown) { _taskRows.Children.Add(SectionHead(L.T("ПРИЛОЖЕНИЯ"))); appsHeaderShown = true; }
             if (!g.IsApp && !bgHeaderShown) { _taskRows.Children.Add(SectionHead(L.T("ФОНОВЫЕ ПРОЦЕССЫ"))); bgHeaderShown = true; }
             _taskRows.Children.Add(GroupRow(g));
