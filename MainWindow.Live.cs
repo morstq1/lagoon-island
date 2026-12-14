@@ -45,7 +45,7 @@ public partial class MainWindow
         };
         _timer.Finished += (title, text) =>
         {
-            PlayChime();
+            FireEventFx(IslandEvent.TimerDone);
             if (_timer.Kind == TimerKind.Pomodoro && _settings.PomodoroFocus)
             {
                 if (_timer.PomodoroWork) { FocusMode.Start(TimerService.Work); _focusByPomodoro = true; }
@@ -54,9 +54,9 @@ public partial class MainWindow
             ShowToast("", title, text, () => OpenTab(TabTimer), (Brush)FindResource("Accent"), ms: 6000, keep: true);
             RenderTimer();
         };
-        _downloads.Completed += path => Dispatcher.BeginInvoke(() => ShowToast("", L.T("Загрузка завершена"), Path.GetFileName(path),
+        _downloads.Completed += path => Dispatcher.BeginInvoke(() => { FireEventFx(IslandEvent.DownloadDone); ShowToast("", L.T("Загрузка завершена"), Path.GetFileName(path),
             () => Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true }),
-            (Brush)FindResource("AccentBlue"), ms: 5000, keep: true));
+            (Brush)FindResource("AccentBlue"), ms: 5000, keep: true); });
 
         _progress.Finished += app =>
         {
@@ -68,6 +68,8 @@ public partial class MainWindow
         Safely("widgets", InitWidgets);
         Safely("welcome", InitWelcome);
 
+        Safely("mail", InitMail);
+        Safely("ping", InitPing);
         Safely("timer page", InitTimerPage);
         Safely("second timer", InitSecondTimer);
         IcsBox.Text = _settings.CalendarIcs;
@@ -325,6 +327,7 @@ public partial class MainWindow
                 var (inCall, speaking) = t.Result;
                 if (inCall)
                 {
+                    if (!_discordInCall) FireEventFx(IslandEvent.DiscordCall);
                     _discordInCall = true; _callMisses = 0; _callProbeBackoffSec = 3;
                     _callProbeNextAt = Environment.TickCount64 + 3000;   // watch the call, notice its end
                 }
@@ -348,7 +351,7 @@ public partial class MainWindow
         if (_slowCount % 2 == 0 && _settings.MirrorNotifications) await Measure("notifications", PollNotificationsAsync);
         if (_slowCount % 900 == 0) _ = _calendar.RefreshAsync();
         TrackHabits();
-        if (_slowCount % 30 == 1) WatchBattery();
+        if (_slowCount % 30 == 1) { WatchBattery(); CheckBatteryEvents(); }
         if (_slowCount % 30 == 0 && _settings.CaptureHidden == null)   // NVIDIA's recorder may start later
         {
             bool was = _excluded == true;
@@ -381,6 +384,7 @@ public partial class MainWindow
             Brush? badge = m.Logo != null ? new ImageBrush(m.Logo) { Stretch = Stretch.UniformToFill } : null;
             var msg = m;
             FlashEdge(msg.App, msg.Logo);
+            FireEventFx(IslandEvent.Notification);
             // the smart island holds messages while you type and shows them at the first pause
             WhenNotTyping(() => ShowToast(msg.Logo != null ? "" : "", msg.Title, string.IsNullOrEmpty(msg.Body) ? msg.App : msg.Body,
                 () => FocusApp(msg.App), badge, ms: 5000, keep: true));

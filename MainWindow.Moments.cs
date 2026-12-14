@@ -72,7 +72,7 @@ public partial class MainWindow
     {
         _timer2.Finished += (title, text) =>
         {
-            PlayChime();
+            FireEventFx(IslandEvent.TimerDone);
             ShowToast("", title, text, () => OpenTab(TabTimer), (Brush)FindResource("Accent"), ms: 6000, keep: true);
             UpdateLive();
         };

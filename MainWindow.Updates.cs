@@ -54,6 +54,7 @@ public partial class MainWindow
             _updateCheckFailed = false;
             bool isNew = found != null && found.Tag != _update?.Tag;
             _update = found;
+            if (found != null && isNew && !manual) FireEventFx(IslandEvent.UpdateReady);
             if (found != null && (manual || isNew))
                 ShowToast("", L.F("Доступна версия {0}", found.Version.ToString(3)),
                     CanUpdateInPlace ? L.T("Нажмите, чтобы обновить") : L.T("Нажмите, чтобы скачать"),

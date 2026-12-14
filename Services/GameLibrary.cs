@@ -1,0 +1,964 @@
+using System.IO;
+using System.Text.Json;
+using Microsoft.Win32;
+
+namespace Lagoon.Services;
+
+/// <summary>
+/// One installed game, wherever it came from. <see cref="LaunchTarget"/> is what to hand to
+/// Process.Start with UseShellExecute: an .exe/.lnk path, or a launcher URI
+/// (steam://rungameid/…, com.epicgames.launcher://apps/…).
+/// <see cref="CoverPath"/> is a local cover image when the launcher keeps one on disk (Steam does);
+/// <see cref="IconPath"/> is an .ico/.exe the UI can extract an icon from. Either may be null —
+/// the UI then draws its own placeholder, never a made-up cover.
+/// </summary>
+public sealed record GameEntry(
+    string Id,
+    string Name,
+    string Source,
+    string LaunchTarget,
+    string? InstallDir = null,
+    string? CoverPath = null,
+    string? IconPath = null);
+
+/// <summary>
+/// Finds the games already installed on this PC — Steam, Epic, GOG, Xbox (only what is installed
+/// locally; the cloud Game Pass library is not readable without the Xbox account) and shortcuts
+/// that live in obviously-game folders. Everything is read-only and needs no admin rights: registry values any
+/// user may read, plus the launchers' own manifest files. Nothing is invented: a game is listed
+/// only when a manifest/registry entry/shortcut for it is really there, and every read failure is
+/// logged and skipped instead of breaking the whole scan. "Вручную" entries are added by the UI,
+/// not discovered here.
+/// </summary>
+public static class GameLibrary
+{
+    public const string SourceSteam = "Steam";
+    public const string SourceEpic = "Epic";
+    public const string SourceGog = "GOG";
+    public const string SourceManual = "Вручную";
+    public const string SourceShortcut = "Ярлык";
+    public const string SourceXbox = "Xbox";
+
+    /// <summary>All discovered games, de-duplicated by name+source and sorted by name. Never throws.</summary>
+    public static List<GameEntry> Discover()
+    {
+        var all = new List<GameEntry>();
+        AddSafely(all, "steam", DiscoverSteam);
+        AddSafely(all, "epic", DiscoverEpic);
+        AddSafely(all, "gog", DiscoverGog);
+        AddSafely(all, "xbox", DiscoverXbox);
+        AddSafely(all, "shortcuts", DiscoverShortcuts);
+        return DedupeAndSort(all);
+    }
+
+    private static void AddSafely(List<GameEntry> all, string what, Func<List<GameEntry>> scan)
+    {
+        try { all.AddRange(scan()); }
+        catch (Exception ex) { Log.Write($"games: {what} scan: {ex.GetType().Name}: {ex.Message}"); }
+    }
+
+    /// <summary>
+    /// One entry per name+source (the same game in Steam and as a shortcut stays two entries —
+    /// they launch differently), preferring the copy that has a cover; sorted by name.
+    /// </summary>
+    internal static List<GameEntry> DedupeAndSort(IEnumerable<GameEntry> entries)
+    {
+        var byKey = new Dictionary<string, GameEntry>(StringComparer.OrdinalIgnoreCase);
+        foreach (var e in entries)
+        {
+            if (string.IsNullOrWhiteSpace(e.Name) || string.IsNullOrWhiteSpace(e.LaunchTarget)) continue;
+            var key = e.Name.Trim() + "\n" + e.Source;
+            if (!byKey.TryGetValue(key, out var kept) || (kept.CoverPath == null && e.CoverPath != null))
+                byKey[key] = e;
+        }
+        return byKey.Values
+            .OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(e => e.Source, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+    }
+
+    // ---------- Steam ----------
+
+    private static List<GameEntry> DiscoverSteam()
+    {
+        var games = new List<GameEntry>();
+        var steamPath = SteamPath();
+        if (steamPath == null) return games;
+
+        foreach (var library in SteamLibraries(steamPath))
+        {
+            var steamApps = Path.Combine(library, "steamapps");
+            string[] manifests;
+            try
+            {
+                if (!Directory.Exists(steamApps)) continue;
+                manifests = Directory.GetFiles(steamApps, "appmanifest_*.acf");
+            }
+            catch (Exception ex)
+            {
+                Log.Write($"games: steam library {library}: {ex.GetType().Name}: {ex.Message}");
+                continue;
+            }
+
+            foreach (var manifest in manifests)
+            {
+                try
+                {
+                    var app = ParseAcf(File.ReadAllText(manifest));
+                    if (string.IsNullOrWhiteSpace(app.AppId) || !app.AppId.All(char.IsDigit)) continue;
+                    if (string.IsNullOrWhiteSpace(app.Name) || IsSkippedSteamName(app.Name)) continue;
+
+                    var installDir = string.IsNullOrWhiteSpace(app.InstallDir)
+                        ? null
+                        : Path.Combine(steamApps, "common", app.InstallDir);
+                    games.Add(new GameEntry(
+                        Id: "steam:" + app.AppId,
+                        Name: app.Name.Trim(),
+                        Source: SourceSteam,
+                        LaunchTarget: "steam://rungameid/" + app.AppId,
+                        InstallDir: installDir,
+                        CoverPath: SteamCover(steamPath, app.AppId),
+                        IconPath: FirstExisting(
+                            Path.Combine(steamPath, "appcache", "librarycache", app.AppId + "_icon.jpg"),
+                            Path.Combine(steamPath, "appcache", "librarycache", app.AppId, "icon.jpg"))));
+                }
+                catch (Exception ex)
+                {
+                    Log.Write($"games: steam manifest {manifest}: {ex.GetType().Name}: {ex.Message}");
+                }
+            }
+        }
+        return games;
+    }
+
+    private static string? SteamPath()
+    {
+        // HKCU first (where Steam itself writes it, forward slashes and all), then the 32-bit HKLM view.
+        var path = RegistryString(RegistryHive.CurrentUser, RegistryView.Default,
+                       @"Software\Valve\Steam", "SteamPath")
+                   ?? RegistryString(RegistryHive.LocalMachine, RegistryView.Registry32,
+                       @"Software\Valve\Steam", "InstallPath")
+                   ?? RegistryString(RegistryHive.LocalMachine, RegistryView.Registry64,
+                       @"SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath");
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        path = path.Trim().Replace('/', '\\').TrimEnd('\\');
+        return Directory.Exists(path) ? path : null;
+    }
+
+    private static List<string> SteamLibraries(string steamPath)
+    {
+        var libraries = new List<string> { steamPath };
+        foreach (var vdf in new[]
+                 {
+                     Path.Combine(steamPath, "steamapps", "libraryfolders.vdf"),
+                     Path.Combine(steamPath, "config", "libraryfolders.vdf"),
+                 })
+        {
+            try
+            {
+                if (!File.Exists(vdf)) continue;
+                libraries.AddRange(ParseLibraryFolders(File.ReadAllText(vdf)));
+                break;   // the first file that exists is the current one
+            }
+            catch (Exception ex)
+            {
+                Log.Write($"games: steam libraryfolders {vdf}: {ex.GetType().Name}: {ex.Message}");
+            }
+        }
+        return libraries
+            .Select(p => p.Trim().Replace('/', '\\').TrimEnd('\\'))
+            .Where(p => p.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static string? SteamCover(string steamPath, string appId)
+    {
+        var cache = Path.Combine(steamPath, "appcache", "librarycache");
+        // portrait cover first; Steam has kept it both flat (<id>_library_600x900.jpg)
+        // and in a per-app folder (<id>\library_600x900.jpg), likewise the wide header
+        return FirstExisting(
+            Path.Combine(cache, appId + "_library_600x900.jpg"),
+            Path.Combine(cache, appId, "library_600x900.jpg"),
+            Path.Combine(cache, appId + "_header.jpg"),
+            Path.Combine(cache, appId, "header.jpg"));
+    }
+
+    /// <summary>Steam "apps" that are runtimes/redistributables, not games.</summary>
+    internal static bool IsSkippedSteamName(string name) =>
+        name.Contains("redistributable", StringComparison.OrdinalIgnoreCase) ||
+        name.Contains("Steamworks Common", StringComparison.OrdinalIgnoreCase) ||
+        name.Contains("Steam Linux Runtime", StringComparison.OrdinalIgnoreCase);
+
+    // ---------- Epic ----------
+
+    private static List<GameEntry> DiscoverEpic()
+    {
+        var games = new List<GameEntry>();
+        var manifestsDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            "Epic", "EpicGamesLauncher", "Data", "Manifests");
+        string[] manifests;
+        try
+        {
+            if (!Directory.Exists(manifestsDir)) return games;
+            manifests = Directory.GetFiles(manifestsDir, "*.item");
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"games: epic manifests {manifestsDir}: {ex.GetType().Name}: {ex.Message}");
+            return games;
+        }
+
+        foreach (var manifest in manifests)
+        {
+            try
+            {
+                var app = ParseEpicManifest(File.ReadAllText(manifest));
+                if (app == null || string.IsNullOrWhiteSpace(app.DisplayName)) continue;
+                if (app.IsIncompleteInstall) continue;   // still downloading, not playable yet
+                // a manifest can outlive the install; a vanished folder means the game is gone
+                if (!string.IsNullOrWhiteSpace(app.InstallLocation) && !Directory.Exists(app.InstallLocation))
+                    continue;
+                var target = EpicLaunchTarget(app);
+                if (target == null) continue;
+
+                games.Add(new GameEntry(
+                    Id: "epic:" + (app.AppName ?? app.CatalogItemId ?? app.DisplayName.Trim()),
+                    Name: app.DisplayName.Trim(),
+                    Source: SourceEpic,
+                    LaunchTarget: target,
+                    InstallDir: string.IsNullOrWhiteSpace(app.InstallLocation) ? null : app.InstallLocation,
+                    CoverPath: null,   // Epic keeps no local cover art next to the manifests
+                    IconPath: EpicExePath(app)));
+            }
+            catch (Exception ex)
+            {
+                Log.Write($"games: epic manifest {manifest}: {ex.GetType().Name}: {ex.Message}");
+            }
+        }
+        return games;
+    }
+
+    /// <summary>
+    /// The launcher URI when the manifest names the app (the launcher then handles auth/updates,
+    /// which a bare .exe often cannot), otherwise the executable itself.
+    /// </summary>
+    internal static string? EpicLaunchTarget(EpicApp app)
+    {
+        if (!string.IsNullOrWhiteSpace(app.AppName))
+        {
+            var id = !string.IsNullOrWhiteSpace(app.CatalogNamespace) && !string.IsNullOrWhiteSpace(app.CatalogItemId)
+                ? Uri.EscapeDataString($"{app.CatalogNamespace}:{app.CatalogItemId}:{app.AppName}")
+                : Uri.EscapeDataString(app.AppName);
+            return $"com.epicgames.launcher://apps/{id}?action=launch&silent=true";
+        }
+        return EpicExePath(app);
+    }
+
+    private static string? EpicExePath(EpicApp app)
+    {
+        if (string.IsNullOrWhiteSpace(app.LaunchExecutable)) return null;
+        var exe = Path.IsPathRooted(app.LaunchExecutable)
+            ? app.LaunchExecutable
+            : string.IsNullOrWhiteSpace(app.InstallLocation)
+                ? null
+                : Path.Combine(app.InstallLocation, app.LaunchExecutable);
+        return exe != null && File.Exists(exe) ? exe : null;
+    }
+
+    // ---------- GOG ----------
+
+    private static List<GameEntry> DiscoverGog()
+    {
+        var games = new List<GameEntry>();
+        // GOG Galaxy writes HKLM\SOFTWARE\WOW6432Node\GOG.com\Games\<id>; older/manual installs HKCU
+        AddGogFrom(games, RegistryHive.LocalMachine, RegistryView.Registry32, @"Software\GOG.com\Games");
+        AddGogFrom(games, RegistryHive.LocalMachine, RegistryView.Registry64, @"SOFTWARE\WOW6432Node\GOG.com\Games");
+        AddGogFrom(games, RegistryHive.CurrentUser, RegistryView.Default, @"Software\GOG.com\Games");
+        return games;
+    }
+
+    private static void AddGogFrom(List<GameEntry> games, RegistryHive hive, RegistryView view, string subKey)
+    {
+        try
+        {
+            using var baseKey = RegistryKey.OpenBaseKey(hive, view);
+            using var root = baseKey.OpenSubKey(subKey);
+            if (root == null) return;
+            foreach (var id in root.GetSubKeyNames())
+            {
+                try
+                {
+                    using var key = root.OpenSubKey(id);
+                    if (key == null) continue;
+                    var name = key.GetValue("gameName") as string;
+                    var exe = key.GetValue("exe") as string;
+                    var path = key.GetValue("path") as string;
+                    if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(exe)) continue;
+                    if (!Path.IsPathRooted(exe))
+                    {
+                        if (string.IsNullOrWhiteSpace(path)) continue;
+                        exe = Path.Combine(path, exe);
+                    }
+                    if (!File.Exists(exe)) continue;   // stale entry for a removed game
+                    games.Add(new GameEntry(
+                        Id: "gog:" + id,
+                        Name: name.Trim(),
+                        Source: SourceGog,
+                        LaunchTarget: exe,
+                        InstallDir: string.IsNullOrWhiteSpace(path) ? Path.GetDirectoryName(exe) : path,
+                        CoverPath: null,   // GOG keeps covers in Galaxy's own cache, not next to the game
+                        IconPath: exe));
+                }
+                catch (Exception ex)
+                {
+                    Log.Write($"games: gog entry {id}: {ex.GetType().Name}: {ex.Message}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"games: gog registry {hive}\\{subKey}: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    // ---------- Xbox ----------
+    //
+    // Honest limits: there is no local, admin-free way to read the Xbox cloud library (owned /
+    // Game Pass titles that are not installed) or store cover art — that needs the signed-in Xbox
+    // account. What is readable is what the Xbox app installed on this PC: game folders under a
+    // drive's XboxGames root (pointed to by the .GamingRoot file in the drive root), each with a
+    // MicrosoftGame.config naming the game and its executable, plus the AppX package registry.
+    // A game that is installed but whose folder/exe cannot be found is simply not listed.
+
+    private static List<GameEntry> DiscoverXbox()
+    {
+        var games = new List<GameEntry>();
+        var gameDirs = new List<string>();
+
+        foreach (var root in XboxGamesRoots())
+        {
+            try
+            {
+                if (!Directory.Exists(root)) continue;
+                gameDirs.AddRange(Directory.GetDirectories(root));
+            }
+            catch (Exception ex)
+            {
+                Log.Write($"games: xbox root {root}: {ex.GetType().Name}: {ex.Message}");
+            }
+        }
+        gameDirs.AddRange(GamingServicesGameDirs());
+
+        foreach (var dir in gameDirs.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            try
+            {
+                var entry = XboxEntryFromFolder(dir);
+                if (entry != null) games.Add(entry);
+            }
+            catch (Exception ex)
+            {
+                Log.Write($"games: xbox folder {dir}: {ex.GetType().Name}: {ex.Message}");
+            }
+        }
+
+        // the package registry also knows installed Xbox games; entries found by folder above win
+        // the de-dupe (same name+source, and they carry a real exe), these fill the gaps
+        AddXboxFromAppModel(games, RegistryHive.CurrentUser);
+        AddXboxFromAppModel(games, RegistryHive.LocalMachine);
+        return games;
+    }
+
+    /// <summary>Every drive's Xbox games root: what .GamingRoot points to, plus the default XboxGames.</summary>
+    private static List<string> XboxGamesRoots()
+    {
+        var roots = new List<string>();
+        DriveInfo[] drives;
+        try { drives = DriveInfo.GetDrives(); }
+        catch (Exception ex)
+        {
+            Log.Write($"games: xbox drives: {ex.GetType().Name}: {ex.Message}");
+            return roots;
+        }
+        foreach (var drive in drives)
+        {
+            try
+            {
+                if (!drive.IsReady || drive.DriveType is not (DriveType.Fixed or DriveType.Removable)) continue;
+                var marker = Path.Combine(drive.RootDirectory.FullName, ".GamingRoot");
+                if (File.Exists(marker))
+                {
+                    var pointed = ParseGamingRoot(File.ReadAllText(marker), drive.RootDirectory.FullName);
+                    if (pointed != null) roots.Add(pointed);
+                }
+                roots.Add(Path.Combine(drive.RootDirectory.FullName, "XboxGames"));
+            }
+            catch (Exception ex)
+            {
+                Log.Write($"games: xbox drive {drive.Name}: {ex.GetType().Name}: {ex.Message}");
+            }
+        }
+        return roots.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>
+    /// .GamingRoot holds the games folder for that drive — usually just a name ("XboxGames"),
+    /// resolved against the drive root; a rooted path is taken as-is.
+    /// </summary>
+    internal static string? ParseGamingRoot(string content, string driveRoot)
+    {
+        var line = content.Split('\n').Select(l => l.Trim().Trim('"')).FirstOrDefault(l => l.Length > 0);
+        if (line == null) return null;
+        var rooted = line.StartsWith(@"\\") ||
+                     (line.Length >= 3 && char.IsLetter(line[0]) && line[1] == ':' && line[2] is '\\' or '/');
+        return rooted ? line : driveRoot.TrimEnd('\\', '/') + "\\" + line.TrimStart('\\', '/');
+    }
+
+    /// <summary>
+    /// HKLM\SOFTWARE\Microsoft\GamingServices\PackageRepository\Root: whatever string values in
+    /// there point at an existing folder under an XboxGames root count as a game folder. The exact
+    /// value layout varies by Gaming Services version, so this reads generically and adds nothing
+    /// when the layout does not match — the folder scan above is the reliable path.
+    /// </summary>
+    private static List<string> GamingServicesGameDirs()
+    {
+        var dirs = new List<string>();
+        try
+        {
+            using var baseKey = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+            using var root = baseKey.OpenSubKey(@"SOFTWARE\Microsoft\GamingServices\PackageRepository\Root");
+            if (root == null) return dirs;
+            foreach (var subName in root.GetSubKeyNames())
+            {
+                try
+                {
+                    if (IsXboxAppPackage(subName)) continue;
+                    using var key = root.OpenSubKey(subName);
+                    if (key == null) continue;
+                    foreach (var valueName in key.GetValueNames())
+                    {
+                        if (key.GetValue(valueName) is not string value) continue;
+                        var dir = value.Trim().Trim('"');
+                        if (!IsXboxGamesPath(dir) || !Directory.Exists(dir)) continue;
+                        // values may point at the Content folder; the game folder is its parent
+                        if (FileNameOf(dir).Equals("Content", StringComparison.OrdinalIgnoreCase))
+                            dir = Path.GetDirectoryName(dir) ?? dir;
+                        dirs.Add(dir);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log.Write($"games: xbox gamingservices {subName}: {ex.GetType().Name}: {ex.Message}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"games: xbox gamingservices registry: {ex.GetType().Name}: {ex.Message}");
+        }
+        return dirs;
+    }
+
+    /// <summary>One XboxGames\&lt;Game&gt; folder → an entry, or null when no executable can be found in it.</summary>
+    private static GameEntry? XboxEntryFromFolder(string gameDir)
+    {
+        var folderName = FileNameOf(gameDir);
+        if (string.IsNullOrWhiteSpace(folderName) || IsXboxAppPackage(folderName)) return null;
+
+        // MicrosoftGame.config sits in the game folder or its Content subfolder and names both
+        // the game (ShellVisuals DefaultDisplayName) and the executable (Executable Name)
+        string? configDir = null;
+        XboxGameConfig? config = null;
+        foreach (var candidate in new[] { gameDir, Path.Combine(gameDir, "Content") })
+        {
+            var configPath = Path.Combine(candidate, "MicrosoftGame.config");
+            try
+            {
+                if (!File.Exists(configPath)) continue;
+                config = ParseMicrosoftGameConfig(File.ReadAllText(configPath));
+                configDir = candidate;
+                break;
+            }
+            catch (Exception ex)
+            {
+                Log.Write($"games: xbox config {configPath}: {ex.GetType().Name}: {ex.Message}");
+            }
+        }
+
+        string? exe = null;
+        if (config?.Executable != null && configDir != null)
+        {
+            exe = FirstExisting(
+                Path.Combine(configDir, config.Executable),
+                Path.Combine(gameDir, "Content", config.Executable),
+                Path.Combine(gameDir, config.Executable));
+        }
+        exe ??= FindXboxExe(gameDir);
+        if (exe == null) return null;   // installed folder without a launchable exe: not listed
+
+        string? logo = null;
+        if (config?.Logo != null && configDir != null)
+            logo = FirstExisting(Path.Combine(configDir, config.Logo), Path.Combine(gameDir, "Content", config.Logo));
+
+        return new GameEntry(
+            Id: "xbox:" + gameDir,
+            Name: string.IsNullOrWhiteSpace(config?.DisplayName) ? folderName : config.DisplayName.Trim(),
+            Source: SourceXbox,
+            LaunchTarget: exe,
+            InstallDir: gameDir,
+            // the package logo from MicrosoftGame.config when present — a logo, not store cover art
+            CoverPath: logo,
+            IconPath: exe);
+    }
+
+    private static string? FindXboxExe(string gameDir)
+    {
+        // Content first (where Xbox installs put the game), then the whole folder; among the
+        // candidates the biggest exe is the game itself, helpers/crash reporters are filtered out
+        foreach (var searchRoot in new[] { Path.Combine(gameDir, "Content"), gameDir })
+        {
+            try
+            {
+                if (!Directory.Exists(searchRoot)) continue;
+                var walk = new EnumerationOptions
+                {
+                    RecurseSubdirectories = true,
+                    IgnoreInaccessible = true,
+                    AttributesToSkip = FileAttributes.ReparsePoint,
+                };
+                var candidates = Directory.EnumerateFiles(searchRoot, "*.exe", walk)
+                    .Select(p => (Path: p, Length: SafeLength(p)))
+                    .ToList();
+                var picked = PickGameExecutable(candidates);
+                if (picked != null) return picked;
+            }
+            catch (Exception ex)
+            {
+                Log.Write($"games: xbox exe search {searchRoot}: {ex.GetType().Name}: {ex.Message}");
+            }
+        }
+        return null;
+    }
+
+    private static long SafeLength(string path)
+    {
+        try { return new FileInfo(path).Length; }
+        catch { return 0; }
+    }
+
+    /// <summary>The game exe among candidates: helpers filtered by name, then the largest file.</summary>
+    internal static string? PickGameExecutable(IEnumerable<(string Path, long Length)> candidates)
+    {
+        string[] junk = ["uninstall", "unins", "crash", "setup", "redist", "vcredist", "dxsetup",
+                         "easyanticheat", "battleye", "report", "helper", "launcher"];
+        return candidates
+            .Where(c => !junk.Any(j => FileNameOf(c.Path).Contains(j, StringComparison.OrdinalIgnoreCase)))
+            .OrderByDescending(c => c.Length)
+            .Select(c => c.Path)
+            .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// AppModel Repository packages (what Get-AppxPackage reads, read here directly): only packages
+    /// installed under an XboxGames root count as Xbox games — everything else in there is ordinary
+    /// Store apps, and guessing games by publisher would list non-games. Launch goes through
+    /// shell:AppsFolder with the usual "!App" entry point.
+    /// </summary>
+    private static void AddXboxFromAppModel(List<GameEntry> games, RegistryHive hive)
+    {
+        const string packagesKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
+        try
+        {
+            using var baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
+            using var root = baseKey.OpenSubKey(packagesKey);
+            if (root == null) return;
+            foreach (var fullName in root.GetSubKeyNames())
+            {
+                try
+                {
+                    if (IsXboxAppPackage(fullName)) continue;
+                    using var key = root.OpenSubKey(fullName);
+                    if (key == null) continue;
+                    var rootFolder = key.GetValue("PackageRootFolder") as string;
+                    var displayName = key.GetValue("DisplayName") as string;
+                    if (string.IsNullOrWhiteSpace(rootFolder) || !IsXboxGamesPath(rootFolder)) continue;
+                    // "ms-resource:…" names need the package's resource loader; the folder scan
+                    // already covers those games with a real name, so skip instead of showing junk
+                    if (string.IsNullOrWhiteSpace(displayName) ||
+                        displayName.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase)) continue;
+                    var family = PackageFamilyName(fullName);
+                    if (family == null) continue;
+                    games.Add(new GameEntry(
+                        Id: "xbox:" + fullName,
+                        Name: displayName.Trim(),
+                        Source: SourceXbox,
+                        LaunchTarget: $@"shell:AppsFolder\{family}!App",
+                        InstallDir: rootFolder,
+                        CoverPath: null,
+                        IconPath: null));
+                }
+                catch (Exception ex)
+                {
+                    Log.Write($"games: xbox package {fullName}: {ex.GetType().Name}: {ex.Message}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"games: xbox appmodel registry {hive}: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    /// <summary>The Xbox app / Gaming Services themselves are not games.</summary>
+    internal static bool IsXboxAppPackage(string name) =>
+        name.Contains("Microsoft.GamingApp", StringComparison.OrdinalIgnoreCase) ||
+        name.Contains("Microsoft.GamingServices", StringComparison.OrdinalIgnoreCase) ||
+        name.Contains("Microsoft.Xbox", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>True when any folder segment of the path is an XboxGames root.</summary>
+    internal static bool IsXboxGamesPath(string path) =>
+        path.Split('\\', '/').Any(s => s.Equals("XboxGames", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Package full name → family name: "Name_1.2.3.4_x64__PublisherId" → "Name_PublisherId"
+    /// (the form shell:AppsFolder expects). Null when the shape does not match.
+    /// </summary>
+    internal static string? PackageFamilyName(string packageFullName)
+    {
+        var parts = packageFullName.Split('_');
+        if (parts.Length < 5 || parts[0].Length == 0 || parts[^1].Length == 0) return null;
+        return parts[0] + "_" + parts[^1];
+    }
+
+    internal sealed record XboxGameConfig(string? DisplayName, string? Executable, string? Logo);
+
+    /// <summary>
+    /// MicrosoftGame.config (XML): ShellVisuals DefaultDisplayName + logo, first Executable Name.
+    /// Parsed with plain attribute search — the file is small and a full XML reader would need
+    /// entity/DTD care for no gain here. Missing pieces stay null.
+    /// </summary>
+    internal static XboxGameConfig ParseMicrosoftGameConfig(string xml) => new(
+        DisplayName: XmlAttribute(xml, "DefaultDisplayName"),
+        Executable: XmlAttribute(xml, "Executable", "Name"),
+        Logo: XmlAttribute(xml, "Wide310x150Logo") ?? XmlAttribute(xml, "Square150x150Logo")
+              ?? XmlAttribute(xml, "Square480x480Logo") ?? XmlAttribute(xml, "StoreLogo"));
+
+    private static string? XmlAttribute(string xml, string attribute) =>
+        XmlAttribute(xml, null, attribute);
+
+    private static string? XmlAttribute(string xml, string? element, string attribute)
+    {
+        var searchFrom = 0;
+        if (element != null)
+        {
+            // "<Executable " / "<Executable>" — not "<ExecutableList", which contains the same prefix
+            var at = -1;
+            foreach (var open in new[] { "<" + element + " ", "<" + element + ">", "<" + element + "\t",
+                                         "<" + element + "\r", "<" + element + "\n", "<" + element + "/" })
+            {
+                at = xml.IndexOf(open, StringComparison.OrdinalIgnoreCase);
+                if (at >= 0) break;
+            }
+            if (at < 0) return null;
+            searchFrom = at;
+            var end = xml.IndexOf('>', at);
+            if (end < 0) return null;
+            xml = xml[..end];
+        }
+        var needle = attribute + "=\"";
+        var i = xml.IndexOf(needle, searchFrom, StringComparison.OrdinalIgnoreCase);
+        if (i < 0)
+        {
+            needle = attribute + "='";
+            i = xml.IndexOf(needle, searchFrom, StringComparison.OrdinalIgnoreCase);
+            if (i < 0) return null;
+        }
+        var start = i + needle.Length;
+        var close = xml.IndexOf(needle[^1], start);
+        if (close < 0) return null;
+        var value = xml[start..close].Trim();
+        return value.Length == 0 ? null : value;
+    }
+
+    // ---------- shortcuts in game folders ----------
+
+    private static List<GameEntry> DiscoverShortcuts()
+    {
+        var links = new List<string>();
+        foreach (var root in new[]
+                 {
+                     Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+                     Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory),
+                     Environment.GetFolderPath(Environment.SpecialFolder.Programs),
+                     Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),
+                 })
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) continue;
+                var walk = new EnumerationOptions
+                {
+                    RecurseSubdirectories = true,
+                    IgnoreInaccessible = true,
+                    AttributesToSkip = FileAttributes.ReparsePoint,
+                };
+                links.AddRange(Directory.EnumerateFiles(root, "*.lnk", walk).Where(IsInGamesFolder));
+            }
+            catch (Exception ex)
+            {
+                Log.Write($"games: shortcut scan {root}: {ex.GetType().Name}: {ex.Message}");
+            }
+        }
+        if (links.Count == 0) return [];
+
+        // WScript.Shell is COM: resolve on an STA thread, like the Start-menu scan in AppIndex
+        var games = new List<GameEntry>();
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var shellType = Type.GetTypeFromProgID("WScript.Shell");
+                if (shellType == null)
+                {
+                    Log.Write("games: shortcuts skipped, WScript.Shell is unavailable");
+                    return;
+                }
+                dynamic shell = Activator.CreateInstance(shellType)!;
+                foreach (var link in links)
+                {
+                    try
+                    {
+                        dynamic shortcut = shell.CreateShortcut(link);
+                        string target = shortcut.TargetPath ?? "";
+                        string iconLocation = shortcut.IconLocation ?? "";
+                        var name = Path.GetFileNameWithoutExtension(link);
+                        if (string.IsNullOrWhiteSpace(name) || IsSkippedShortcut(name, target)) continue;
+                        if (!File.Exists(target)) continue;
+                        lock (games) games.Add(new GameEntry(
+                            Id: "shortcut:" + link,
+                            Name: name.Trim(),
+                            Source: SourceShortcut,
+                            // launch the .lnk itself: it keeps the arguments and working folder
+                            LaunchTarget: link,
+                            InstallDir: Path.GetDirectoryName(target),
+                            CoverPath: null,
+                            IconPath: ShortcutIcon(iconLocation) ?? target));
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Write($"games: shortcut {link}: {ex.GetType().Name}: {ex.Message}");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Write($"games: shortcuts: {ex.GetType().Name}: {ex.Message}");
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.IsBackground = true;
+        thread.Start();
+        if (!thread.Join(TimeSpan.FromSeconds(15)))
+            Log.Write("games: shortcut resolving timed out, keeping what was found so far");
+        lock (games) return games.ToList();
+    }
+
+    /// <summary>
+    /// Only shortcuts that sit in a folder whose path says games (…\Games\, …\Игры\, …\Steam\…):
+    /// the whole Desktop/Start menu would drag in every program, not just games. The file name
+    /// itself does not count — "Games.lnk" in Programs is a folder shortcut, not a game.
+    /// </summary>
+    internal static bool IsInGamesFolder(string linkPath)
+    {
+        var cut = linkPath.LastIndexOfAny(['\\', '/']);
+        if (cut <= 0) return false;
+        var dir = linkPath[..cut];
+        foreach (var segment in dir.Split('\\', '/'))
+        {
+            if (segment.Contains("games", StringComparison.OrdinalIgnoreCase) ||
+                segment.Contains("игры", StringComparison.OrdinalIgnoreCase) ||
+                segment.Equals("Steam", StringComparison.OrdinalIgnoreCase) ||
+                segment.Equals("Epic", StringComparison.OrdinalIgnoreCase) ||
+                segment.Equals("GOG", StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
+    private static bool IsSkippedShortcut(string name, string target)
+    {
+        if (!target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return true;
+        if (name.Contains("uninstall", StringComparison.OrdinalIgnoreCase) ||
+            name.Contains("удал", StringComparison.OrdinalIgnoreCase)) return true;
+        // the launchers themselves often sit in the same folders; they are not games
+        var exe = Path.GetFileName(target);
+        return exe.Equals("Steam.exe", StringComparison.OrdinalIgnoreCase) ||
+               exe.Equals("EpicGamesLauncher.exe", StringComparison.OrdinalIgnoreCase) ||
+               exe.Equals("GalaxyClient.exe", StringComparison.OrdinalIgnoreCase) ||
+               exe.StartsWith("unins", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>"C:\…\game.ico,0" → the icon file, when it is really there.</summary>
+    private static string? ShortcutIcon(string iconLocation)
+    {
+        if (string.IsNullOrWhiteSpace(iconLocation)) return null;
+        var path = iconLocation.Trim().Trim('"');
+        var comma = path.LastIndexOf(',');
+        if (comma > 2 && int.TryParse(path[(comma + 1)..], out _)) path = path[..comma];
+        return File.Exists(path) ? path : null;
+    }
+
+    // ---------- small helpers ----------
+
+    private static string? RegistryString(RegistryHive hive, RegistryView view, string subKey, string valueName)
+    {
+        try
+        {
+            using var baseKey = RegistryKey.OpenBaseKey(hive, view);
+            using var key = baseKey.OpenSubKey(subKey);
+            return key?.GetValue(valueName) as string;
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"games: registry {hive}\\{subKey}: {ex.GetType().Name}: {ex.Message}");
+            return null;
+        }
+    }
+
+    private static string? FirstExisting(params string[] candidates) =>
+        candidates.FirstOrDefault(File.Exists);
+
+    /// <summary>Last path segment, by either separator (paths here are Windows paths by construction).</summary>
+    private static string FileNameOf(string path)
+    {
+        var trimmed = path.TrimEnd('\\', '/');
+        var cut = trimmed.LastIndexOfAny(['\\', '/']);
+        return cut >= 0 ? trimmed[(cut + 1)..] : trimmed;
+    }
+
+    // ---------- pure parsers (tested) ----------
+
+    internal sealed record SteamApp(string? AppId, string? Name, string? InstallDir);
+
+    /// <summary>appmanifest_*.acf (Valve KeyValues): appid, name, installdir. Missing fields stay null.</summary>
+    internal static SteamApp ParseAcf(string text)
+    {
+        string? appId = null, name = null, installDir = null;
+        var tokens = TokenizeKeyValues(text);
+        for (var i = 0; i + 1 < tokens.Count; i++)
+        {
+            var value = tokens[i + 1];
+            if (value is "{" or "}") continue;
+            // first occurrence wins: these sit at the top of AppState, before any nested sections
+            if (appId == null && tokens[i].Equals("appid", StringComparison.OrdinalIgnoreCase)) appId = value;
+            else if (name == null && tokens[i].Equals("name", StringComparison.OrdinalIgnoreCase)) name = value;
+            else if (installDir == null && tokens[i].Equals("installdir", StringComparison.OrdinalIgnoreCase)) installDir = value;
+        }
+        return new SteamApp(appId, name, installDir);
+    }
+
+    /// <summary>
+    /// libraryfolders.vdf → library root paths, de-duplicated. Handles the current shape
+    /// ("0" { "path" "D:\\SteamLibrary" … }) and the old flat one ("1" "D:\\SteamLibrary").
+    /// </summary>
+    internal static List<string> ParseLibraryFolders(string text)
+    {
+        var paths = new List<string>();
+        var tokens = TokenizeKeyValues(text);
+        for (var i = 0; i + 1 < tokens.Count; i++)
+        {
+            var value = tokens[i + 1];
+            if (value is "{" or "}") continue;
+            var isPathKey = tokens[i].Equals("path", StringComparison.OrdinalIgnoreCase);
+            var isOldStyle = tokens[i].Length > 0 && tokens[i].All(char.IsDigit) && LooksLikePath(value);
+            if ((isPathKey || isOldStyle) && !paths.Contains(value, StringComparer.OrdinalIgnoreCase))
+                paths.Add(value);
+        }
+        return paths;
+    }
+
+    private static bool LooksLikePath(string value) =>
+        value.Contains(":\\") || value.Contains(":/") || value.StartsWith(@"\\");
+
+    /// <summary>
+    /// Valve KeyValues → flat token list ("{" and "}" kept as tokens), quoted strings unescaped
+    /// ("D:\\SteamLibrary" → D:\SteamLibrary). Bare unquoted words are accepted too.
+    /// </summary>
+    private static List<string> TokenizeKeyValues(string text)
+    {
+        var tokens = new List<string>();
+        var i = 0;
+        while (i < text.Length)
+        {
+            var c = text[i];
+            if (char.IsWhiteSpace(c)) { i++; continue; }
+            if (c == '/' && i + 1 < text.Length && text[i + 1] == '/')
+            {
+                while (i < text.Length && text[i] != '\n') i++;
+                continue;
+            }
+            if (c is '{' or '}') { tokens.Add(c.ToString()); i++; continue; }
+            if (c == '"')
+            {
+                i++;
+                var start = i;
+                var value = new System.Text.StringBuilder();
+                while (i < text.Length && text[i] != '"')
+                {
+                    if (text[i] == '\\' && i + 1 < text.Length) { value.Append(text[i + 1]); i += 2; }
+                    else { value.Append(text[i]); i++; }
+                }
+                if (i > start || value.Length > 0 || i < text.Length) tokens.Add(value.ToString());
+                i++;   // closing quote (or past the end of a truncated file)
+                continue;
+            }
+            var from = i;
+            while (i < text.Length && !char.IsWhiteSpace(text[i]) && text[i] is not ('{' or '}')) i++;
+            tokens.Add(text[from..i]);
+        }
+        return tokens;
+    }
+
+    internal sealed record EpicApp(
+        string? DisplayName,
+        string? InstallLocation,
+        string? LaunchExecutable,
+        string? AppName,
+        string? CatalogItemId,
+        string? CatalogNamespace,
+        bool IsIncompleteInstall);
+
+    /// <summary>One Epic *.item manifest (JSON). Null when the file is not a JSON object at all.</summary>
+    internal static EpicApp? ParseEpicManifest(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) return null;
+            string? Get(string property)
+            {
+                foreach (var p in doc.RootElement.EnumerateObject())
+                    if (p.Name.Equals(property, StringComparison.OrdinalIgnoreCase) &&
+                        p.Value.ValueKind == JsonValueKind.String)
+                        return p.Value.GetString();
+                return null;
+            }
+            var incomplete = doc.RootElement.TryGetProperty("bIsIncompleteInstall", out var flag) &&
+                             flag.ValueKind == JsonValueKind.True;
+            return new EpicApp(
+                DisplayName: Get("DisplayName"),
+                InstallLocation: Get("InstallLocation"),
+                LaunchExecutable: Get("LaunchExecutable"),
+                AppName: Get("AppName"),
+                CatalogItemId: Get("CatalogItemId"),
+                CatalogNamespace: Get("CatalogNamespace"),
+                IsIncompleteInstall: incomplete);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+}

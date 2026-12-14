@@ -1,0 +1,70 @@
+namespace LagoonLauncher;
+
+/// <summary>Every user-visible string of the launcher, in one place. Russian UI, no emoji.</summary>
+public static class S
+{
+    public const string AppTitle = "Lagoon Launcher";
+    public const string LibraryTitle = "Библиотека игр";
+
+    // sidebar sections
+    public const string SectionAll = "Все игры";
+    public const string SectionRecent = "Недавние";
+    public const string SectionManual = "Вручную";
+    // Steam / Epic / Xbox / GOG keep their own names in the sidebar
+
+    // top bar
+    public const string SearchHint = "Поиск по играм";
+    public const string AddGame = "Добавить игру…";
+    public const string Refresh = "Обновить";
+    public const string SortRecent = "Сначала недавние";
+    public const string SortName = "По имени";
+    public const string SortPlayed = "По времени в игре";
+
+    // states
+    public const string Searching = "Ищу игры на этом ПК…";
+    public const string EmptyLibrary = "Игр не нашлось. Steam, Epic, GOG и установленные игры Xbox лаунчер ищет сам, а любую другую игру можно добавить кнопкой «Добавить игру…».";
+    public const string EmptySearch = "По этому запросу игр нет.";
+    public const string EmptyRecent = "Пока пусто: здесь появятся игры, которые запускали из Lagoon или из этого лаунчера.";
+    public const string EmptyXbox = "Установленных игр Xbox на этом ПК не нашлось. Библиотека Game Pass из облака недоступна — видны только игры, уже установленные локально.";
+    public const string EmptySection = "В этом разделе игр нет.";
+    public const string EmptyManual = "Игр, добавленных вручную, пока нет. Кнопка «Добавить игру…» выше добавит любую игру по её .exe.";
+
+    // cards and actions
+    public const string Play = "Играть";
+    public const string RemoveFromLibrary = "Убрать из библиотеки";
+    public const string OpenFolder = "Открыть папку игры";
+    public const string AddGameDialogTitle = "Добавить игру";
+    public const string AddGameDialogFilter = "Игра (*.exe)|*.exe";
+    public const string LaunchFailed = "Не удалось запустить игру";
+
+    public const string PlayTimeNote = "Время в игре считается только для сессий, запущенных из Lagoon или из этого лаунчера и дождавшихся конца игры.";
+
+    public static string GamesCount(int count) => count switch
+    {
+        0 => "игр нет",
+        1 => "1 игра",
+        _ when count % 10 is >= 2 and <= 4 && count % 100 is < 12 or > 14 => $"{count} игры",
+        _ => $"{count} игр",
+    };
+
+    public static string PlayedFor(double minutes) => minutes switch
+    {
+        >= 60 => $"{minutes / 60:0.#} ч в игре",
+        >= 1 => $"{minutes:0} мин в игре",
+        _ => "",
+    };
+
+    public static string LastPlayed(double unixSeconds)
+    {
+        if (unixSeconds <= 0) return "";
+        var when = DateTimeOffset.FromUnixTimeSeconds((long)unixSeconds).LocalDateTime;
+        var days = (DateTime.Today - when.Date).Days;
+        return days switch
+        {
+            <= 0 => "сегодня",
+            1 => "вчера",
+            < 7 => $"{days} дн. назад",
+            _ => when.ToString("d MMMM yyyy"),
+        };
+    }
+}

@@ -90,6 +90,7 @@ public partial class MainWindow
         }
 
         BuildLayoutPage();
+        BuildEventFxSettings();
         ApplyTabLayout();
         BuildCharacterGallery();
         BuildSettingsNav();

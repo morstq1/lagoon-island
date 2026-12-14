@@ -1,0 +1,326 @@
+using Lagoon.Services;
+using Xunit;
+
+namespace Lagoon.Tests;
+
+public class GameLibraryAcfTests
+{
+    private const string Acf = """
+        "AppState"
+        {
+            "appid"		"570"
+            "Universe"		"1"
+            "name"		"Dota 2"
+            "StateFlags"		"4"
+            "installdir"		"dota 2 beta"
+            "LastUpdated"		"1735689600"
+            "InstalledDepots"
+            {
+                "373301"
+                {
+                    "manifest"		"1234567890123456789"
+                    "size"		"12345"
+                }
+            }
+            "UserConfig"
+            {
+                "language"		"russian"
+            }
+        }
+        """;
+
+    [Fact]
+    public void ParsesAppIdNameAndInstallDir()
+    {
+        var app = GameLibrary.ParseAcf(Acf);
+        Assert.Equal("570", app.AppId);
+        Assert.Equal("Dota 2", app.Name);
+        Assert.Equal("dota 2 beta", app.InstallDir);
+    }
+
+    [Fact]
+    public void UnescapesQuotedValues()
+    {
+        var app = GameLibrary.ParseAcf("""
+            "AppState" { "appid" "42" "name" "Game \"Special\" Edition" "installdir" "C:\\Games\\Special" }
+            """);
+        Assert.Equal("42", app.AppId);
+        Assert.Equal("Game \"Special\" Edition", app.Name);
+        Assert.Equal(@"C:\Games\Special", app.InstallDir);
+    }
+
+    [Fact]
+    public void MissingFieldsStayNullAndGarbageDoesNotThrow()
+    {
+        var app = GameLibrary.ParseAcf("\"AppState\" { \"appid\" \"7\" }");
+        Assert.Equal("7", app.AppId);
+        Assert.Null(app.Name);
+        Assert.Null(app.InstallDir);
+
+        var empty = GameLibrary.ParseAcf("");
+        Assert.Null(empty.AppId);
+        Assert.Null(empty.Name);
+
+        var truncated = GameLibrary.ParseAcf("\"AppState\" { \"name\" \"Half");
+        Assert.Equal("Half", truncated.Name);
+    }
+
+    [Theory]
+    [InlineData("Steamworks Common Redistributables", true)]
+    [InlineData("Steam Linux Runtime 3.0 (sniper)", true)]
+    [InlineData("Some Game Redistributable Pack", true)]
+    [InlineData("Dota 2", false)]
+    [InlineData("Redistributable Tycoon", true)]   // by name, as specified — a real game so named would be skipped
+    public void SkipsSteamRuntimesByName(string name, bool skipped) =>
+        Assert.Equal(skipped, GameLibrary.IsSkippedSteamName(name));
+}
+
+public class GameLibraryFoldersTests
+{
+    [Fact]
+    public void ParsesCurrentLibraryFolders()
+    {
+        var paths = GameLibrary.ParseLibraryFolders("""
+            "libraryfolders"
+            {
+                "0"
+                {
+                    "path"		"C:\\Program Files (x86)\\Steam"
+                    "label"		""
+                    "contentid"		"123456789"
+                    "apps"
+                    {
+                        "570"		"987654321"
+                    }
+                }
+                "1"
+                {
+                    "path"		"D:\\SteamLibrary"
+                    "label"		"Games"
+                }
+            }
+            """);
+        Assert.Equal([@"C:\Program Files (x86)\Steam", @"D:\SteamLibrary"], paths);
+    }
+
+    [Fact]
+    public void ParsesOldFlatLibraryFoldersAndIgnoresNonPaths()
+    {
+        var paths = GameLibrary.ParseLibraryFolders("""
+            "LibraryFolders"
+            {
+                "TimeNextStatsReport"		"1735689600"
+                "ContentStatsID"		"-123456789"
+                "1"		"E:\\Steam Games"
+                "2"		"F:/SteamLibrary"
+            }
+            """);
+        Assert.Equal([@"E:\Steam Games", "F:/SteamLibrary"], paths);
+    }
+
+    [Fact]
+    public void DeduplicatesAndHandlesGarbage()
+    {
+        var paths = GameLibrary.ParseLibraryFolders("""
+            "libraryfolders" { "0" { "path" "D:\\SteamLibrary" } "1" { "path" "d:\\steamlibrary" } }
+            """);
+        Assert.Single(paths);
+        Assert.Empty(GameLibrary.ParseLibraryFolders(""));
+        Assert.Empty(GameLibrary.ParseLibraryFolders("not a vdf at all"));
+    }
+}
+
+public class GameLibraryEpicTests
+{
+    private const string Manifest = """
+        {
+          "FormatVersion": 0,
+          "bIsIncompleteInstall": false,
+          "AppName": "Fortnite",
+          "CatalogItemId": "4fe75bbc5a674f4f9b356b5c90567da5",
+          "CatalogNamespace": "fn",
+          "DisplayName": "Fortnite",
+          "InstallLocation": "C:\\Program Files\\Epic Games\\Fortnite",
+          "LaunchExecutable": "FortniteGame\\Binaries\\Win64\\FortniteClient-Win64-Shipping.exe"
+        }
+        """;
+
+    [Fact]
+    public void ParsesManifestFields()
+    {
+        var app = GameLibrary.ParseEpicManifest(Manifest);
+        Assert.NotNull(app);
+        Assert.Equal("Fortnite", app.DisplayName);
+        Assert.Equal(@"C:\Program Files\Epic Games\Fortnite", app.InstallLocation);
+        Assert.Equal(@"FortniteGame\Binaries\Win64\FortniteClient-Win64-Shipping.exe", app.LaunchExecutable);
+        Assert.Equal("Fortnite", app.AppName);
+        Assert.Equal("4fe75bbc5a674f4f9b356b5c90567da5", app.CatalogItemId);
+        Assert.Equal("fn", app.CatalogNamespace);
+        Assert.False(app.IsIncompleteInstall);
+    }
+
+    [Fact]
+    public void LaunchTargetIsTheFullLauncherUri()
+    {
+        var app = GameLibrary.ParseEpicManifest(Manifest)!;
+        Assert.Equal(
+            "com.epicgames.launcher://apps/fn%3A4fe75bbc5a674f4f9b356b5c90567da5%3AFortnite?action=launch&silent=true",
+            GameLibrary.EpicLaunchTarget(app));
+    }
+
+    [Fact]
+    public void LaunchTargetFallsBackToAppNameOnlyUri()
+    {
+        var app = GameLibrary.ParseEpicManifest(
+            """{ "DisplayName": "Some Game", "AppName": "SomeGame" }""")!;
+        Assert.Equal(
+            "com.epicgames.launcher://apps/SomeGame?action=launch&silent=true",
+            GameLibrary.EpicLaunchTarget(app));
+    }
+
+    [Fact]
+    public void IncompleteInstallAndBrokenJson()
+    {
+        var app = GameLibrary.ParseEpicManifest(
+            """{ "DisplayName": "Half Downloaded", "bIsIncompleteInstall": true }""");
+        Assert.NotNull(app);
+        Assert.True(app.IsIncompleteInstall);
+        Assert.Null(app.AppName);
+
+        Assert.Null(GameLibrary.ParseEpicManifest("{ not json"));
+        Assert.Null(GameLibrary.ParseEpicManifest("[1,2,3]"));
+        Assert.Null(GameLibrary.ParseEpicManifest(""));
+    }
+}
+
+public class GameLibraryDedupeTests
+{
+    private static GameEntry Entry(string name, string source, string? cover = null) =>
+        new(Id: source + ":" + name, Name: name, Source: source,
+            LaunchTarget: "target:" + name, CoverPath: cover);
+
+    [Fact]
+    public void DedupesByNameAndSourceCaseInsensitivelyAndSortsByName()
+    {
+        var result = GameLibrary.DedupeAndSort([
+            Entry("Witcher 3", GameLibrary.SourceGog),
+            Entry("dota 2", GameLibrary.SourceSteam),
+            Entry("Dota 2", GameLibrary.SourceSteam),
+            Entry("Dota 2", GameLibrary.SourceShortcut),   // same name, other source: kept
+            Entry("Alan Wake", GameLibrary.SourceEpic),
+        ]);
+        Assert.Equal(
+            ["Alan Wake", "dota 2", "Dota 2", "Witcher 3"],
+            result.Select(e => e.Name).ToArray());
+        Assert.Equal(
+            [GameLibrary.SourceEpic, GameLibrary.SourceSteam, GameLibrary.SourceShortcut, GameLibrary.SourceGog],
+            result.Select(e => e.Source).ToArray());
+    }
+
+    [Fact]
+    public void PrefersTheCopyWithACoverAndDropsEmptyEntries()
+    {
+        var result = GameLibrary.DedupeAndSort([
+            Entry("Hades", GameLibrary.SourceSteam),
+            Entry("Hades", GameLibrary.SourceSteam, cover: @"C:\cache\1145360_library_600x900.jpg"),
+            Entry("", GameLibrary.SourceSteam),
+            new GameEntry("x", "No Target", GameLibrary.SourceManual, ""),
+        ]);
+        var only = Assert.Single(result);
+        Assert.Equal(@"C:\cache\1145360_library_600x900.jpg", only.CoverPath);
+    }
+}
+
+public class GameLibraryShortcutFolderTests
+{
+    [Theory]
+    [InlineData(@"C:\Users\me\Desktop\Games\Hades.lnk", true)]
+    [InlineData(@"C:\Users\me\Desktop\Игры\Hades.lnk", true)]
+    [InlineData(@"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Steam\Dota 2.lnk", true)]
+    [InlineData(@"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Epic Games\Fortnite.lnk", true)]
+    [InlineData(@"C:\Users\me\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\GOG Galaxy\Witcher.lnk", true)]
+    [InlineData(@"C:\Users\me\Desktop\Hades.lnk", false)]                    // loose on the desktop: not taken
+    [InlineData(@"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Notepad.lnk", false)]
+    [InlineData(@"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Games.lnk", false)]  // file name does not count
+    public void OnlyGameFoldersCount(string path, bool expected) =>
+        Assert.Equal(expected, GameLibrary.IsInGamesFolder(path));
+}
+
+public class GameLibraryXboxTests
+{
+    [Fact]
+    public void ParsesMicrosoftGameConfig()
+    {
+        var config = GameLibrary.ParseMicrosoftGameConfig("""
+            <?xml version="1.0" encoding="utf-8"?>
+            <Game configVersion="1">
+              <Identity Name="Microsoft.HaloInfinite" Publisher="CN=Microsoft" Version="1.0.0.0" />
+              <ExecutableList>
+                <Executable Name="HaloInfinite.exe" OverrideDisplayName="Halo Infinite" TargetDeviceFamily="PC" />
+              </ExecutableList>
+              <ShellVisuals DefaultDisplayName="Halo Infinite" PublisherDisplayName="Xbox Game Studios"
+                            Square150x150Logo="Assets\Logo.png" Wide310x150Logo="Assets\WideLogo.png" />
+            </Game>
+            """);
+        Assert.Equal("Halo Infinite", config.DisplayName);
+        Assert.Equal("HaloInfinite.exe", config.Executable);   // not Identity's Name
+        Assert.Equal(@"Assets\WideLogo.png", config.Logo);      // wide logo preferred
+    }
+
+    [Fact]
+    public void MicrosoftGameConfigMissingPiecesStayNull()
+    {
+        var config = GameLibrary.ParseMicrosoftGameConfig("<Game><Identity Name=\"X\" /></Game>");
+        Assert.Null(config.DisplayName);
+        Assert.Null(config.Executable);
+        Assert.Null(config.Logo);
+        Assert.Null(GameLibrary.ParseMicrosoftGameConfig("").DisplayName);
+    }
+
+    [Theory]
+    [InlineData("XboxGames", @"D:\", @"D:\XboxGames")]
+    [InlineData("XboxGames\r\n", @"C:\", @"C:\XboxGames")]
+    [InlineData(@"E:\My Games\Xbox", @"C:\", @"E:\My Games\Xbox")]
+    [InlineData("", @"C:\", null)]
+    [InlineData("  \n ", @"C:\", null)]
+    public void GamingRootPointsAtTheGamesFolder(string content, string driveRoot, string? expected) =>
+        Assert.Equal(expected, GameLibrary.ParseGamingRoot(content, driveRoot));
+
+    [Theory]
+    [InlineData(@"C:\XboxGames\Halo Infinite\Content", true)]
+    [InlineData(@"d:\xboxgames\Forza Horizon 5", true)]
+    [InlineData(@"C:\Program Files\WindowsApps\Microsoft.GamingApp_1.0_x64__8wekyb3d8bbwe", false)]
+    [InlineData(@"C:\Games\XboxGamesBackup\Halo", false)]
+    public void OnlyXboxGamesRootsCountAsXboxInstalls(string path, bool expected) =>
+        Assert.Equal(expected, GameLibrary.IsXboxGamesPath(path));
+
+    [Theory]
+    [InlineData("Microsoft.HaloInfinite_1.0.0.0_x64__8wekyb3d8bbwe", "Microsoft.HaloInfinite_8wekyb3d8bbwe")]
+    [InlineData("SomeGame_2.1_neutral_~_abc123publisher", "SomeGame_abc123publisher")]
+    [InlineData("NotAPackageName", null)]
+    [InlineData("", null)]
+    public void PackageFamilyNameFromFullName(string fullName, string? expected) =>
+        Assert.Equal(expected, GameLibrary.PackageFamilyName(fullName));
+
+    [Fact]
+    public void XboxAppItselfIsNotAGame()
+    {
+        Assert.True(GameLibrary.IsXboxAppPackage("Microsoft.GamingApp_2401.1001.0.0_x64__8wekyb3d8bbwe"));
+        Assert.True(GameLibrary.IsXboxAppPackage("Microsoft.GamingServices_1.0_x64__8wekyb3d8bbwe"));
+        Assert.False(GameLibrary.IsXboxAppPackage("Microsoft.HaloInfinite_1.0_x64__8wekyb3d8bbwe"));
+    }
+
+    [Fact]
+    public void PicksTheBiggestRealExeAndSkipsHelpers()
+    {
+        var picked = GameLibrary.PickGameExecutable([
+            (@"C:\XboxGames\Game\Content\CrashReporter.exe", 900_000_000),
+            (@"C:\XboxGames\Game\Content\unins000.exe", 800_000_000),
+            (@"C:\XboxGames\Game\Content\Game.exe", 50_000_000),
+            (@"C:\XboxGames\Game\Content\Engine\EditorHelper.exe", 60_000_000),
+        ]);
+        Assert.Equal(@"C:\XboxGames\Game\Content\Game.exe", picked);
+        Assert.Null(GameLibrary.PickGameExecutable([]));
+        Assert.Null(GameLibrary.PickGameExecutable([(@"C:\x\setup.exe", 10)]));
+    }
+}

@@ -132,6 +132,7 @@ public partial class MainWindow
         Log.Write("taskbar blink: " + name);
         if (FocusMode.IsOn || verdict == NotifyVerdict.Quiet) return;   // quiet: only the counter grows
         FlashEdge(app);
+        FireEventFx(IslandEvent.Notification);
         WhenNotTyping(() => ShowToast("", app, L.T("Новое сообщение"), () => Native.SetForegroundWindow(window),
             new SolidColorBrush(Theme.Parse(NotificationRules.AppColorHex(app)) ?? Color.FromRgb(0x2A, 0xAB, 0xEE)), ms: 4500, keep: true));
     }

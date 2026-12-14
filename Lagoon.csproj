@@ -21,7 +21,7 @@
          instead of JIT-compiling the whole app on every login (a bigger download, a faster pill) -->
     <PublishReadyToRun Condition="'$(RuntimeIdentifier)' == 'win-x64'">true</PublishReadyToRun>
 
-    <Version>2.16.0</Version>
+    <Version>2.17.0</Version>
     <Product>Lagoon</Product>
     <AssemblyTitle>Lagoon</AssemblyTitle>
     <Description>Lagoon, a Lagoon-style island for Windows: music, lyrics, weather, timers, screenshots, chat and more at the top of the screen.</Description>
@@ -52,6 +52,11 @@
     <Compile Remove="tests\**" />
     <None Remove="tests\**" />
     <Page Remove="tests\**" />
+    <!-- Lagoon Launcher is a separate app in this repo (launcher/), sharing Services/GameLibrary.cs -->
+    <Compile Remove="launcher\**" />
+    <None Remove="launcher\**" />
+    <Page Remove="launcher\**" />
+    <ApplicationDefinition Remove="launcher\**" />
   </ItemGroup>
 
   <ItemGroup>

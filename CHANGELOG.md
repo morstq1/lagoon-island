@@ -2,6 +2,17 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.17.0 — 2026-12-15
+
+- **Game launcher:** a "Games" tab with your library from Steam, Epic Games, Xbox, GOG, shortcuts and manual adds — covers, search, launch in one click. The same library engine powers the standalone **Lagoon Launcher** app, shipped as a separate `LagoonLauncher.exe` file in the release.
+- **Mail tab:** sign in to your own mailbox (IMAP/SMTP, app password stored DPAPI-encrypted on your PC), read and reply right inside the island, in the island's own interface. No middleman servers.
+- **Your sounds and animations for events:** charging full, download ready, call, notification, timer done, update ready and more — pick a sound and a pill animation per event, or turn it off.
+- **Ping monitor:** a live ping graph right in the pill, handy in games, with your own host setting.
+- **Лаунчер игр:** вкладка «Игры» с библиотекой из Steam, Epic Games, Xbox, GOG, ярлыков и ручного добавления — обложки, поиск, запуск в один клик. Тот же движок библиотеки работает в отдельном приложении **Lagoon Launcher** — оно лежит в релизе отдельным файлом `LagoonLauncher.exe`.
+- **Вкладка «Почта»:** вход в свою почту (IMAP/SMTP, пароль приложения хранится зашифрованным DPAPI на твоём ПК), чтение и ответы прямо в острове, в интерфейсе острова. Никаких серверов-посредников.
+- **Свои звуки и анимации на события:** зарядка полная, загрузка готова, звонок, уведомление, таймер закончился, обновление готово и другие — на каждое событие свой звук и анимация пилюли, можно выключить.
+- **Монитор пинга:** живой график пинга прямо в пилюле, удобно в играх, хост настраивается.
+
 ## 2.16.0 — 2026-12-15
 
 Everything promised for December 16 and 18, out early.

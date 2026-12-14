@@ -598,6 +598,62 @@ public sealed class Settings
     /// <summary>Password vault auto-lock after this many idle minutes (0 = never). Only the timeout is a setting — never any password.</summary>
     public int VaultAutoLockMinutes { get; set; } = 5;
 
+    // games launcher: games added by hand ("name|path"), play time the island itself counted
+    // (game id -> [minutes, last played as Unix seconds]; only sessions launched from the island
+    // and watched to their end are counted, never invented), and the library order.
+    public List<string> ManualGames { get; set; } = [];
+    public Dictionary<string, double[]> GamePlay { get; set; } = [];
+    public string GameSort { get; set; } = "recent";
+
+    // mail: the account and its servers; the password (an app password) is DPAPI-sealed below,
+    // sent only to the user's own mail server, never anywhere else.
+    public string MailEmail { get; set; } = "";
+    public string MailImapHost { get; set; } = "";
+    public int MailImapPort { get; set; } = 993;
+    public string MailSmtpHost { get; set; } = "";
+    public int MailSmtpPort { get; set; } = 587;
+    /// <summary>Check for new mail in the background and badge the pill.</summary>
+    public bool MailBadge { get; set; } = true;
+
+    private string _mailPassword = "", _mailPasswordSealed = "";
+
+    /// <summary>The mail app password itself: kept in memory only, never written as text.</summary>
+    [JsonIgnore]
+    public string MailPassword
+    {
+        get => _mailPassword;
+        set
+        {
+            value ??= "";
+            if (value == _mailPassword) return;
+            _mailPassword = value;
+            _mailPasswordSealed = Seal(value);
+            Log.Hide(value);
+        }
+    }
+
+    /// <summary>The mail app password as written to the file: encrypted for this Windows user (DPAPI), base64.</summary>
+    public string MailPasswordSealed
+    {
+        get => _mailPasswordSealed;
+        set
+        {
+            _mailPasswordSealed = value ?? "";
+            _mailPassword = Unseal(_mailPasswordSealed);
+            Log.Hide(_mailPassword);
+        }
+    }
+
+    // ping monitor: a live graph and number in the pill (off by default; one small probe a second)
+    public bool PingEnabled { get; set; }
+    /// <summary>Host to ping ("" = the default gateway).</summary>
+    public string PingHost { get; set; } = "";
+    /// <summary>Show the ping in the folded pill always, or only while a game is in front.</summary>
+    public bool PingAlways { get; set; }
+
+    /// <summary>Own sound and pill animation per island event (see EventFx); missing = the default.</summary>
+    public Dictionary<string, EventFxChoice> EventFx { get; set; } = [];
+
     private string _lagoonFilesSecret = "", _lagoonFilesSecretSealed = "";
 
     /// <summary>The relay secret itself: kept in memory only, never written as text (see <see cref="LagoonFilesSecretSealed"/>).</summary>
@@ -705,6 +761,12 @@ public sealed class Settings
         s.EveningCardOn ??= "";
         s.NotifyMutedApps = (s.NotifyMutedApps ?? []).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         s.NotifySeenApps = (s.NotifySeenApps ?? []).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Take(24).ToList();
+        s.ManualGames = (s.ManualGames ?? []).Where(g => !string.IsNullOrWhiteSpace(g)).ToList();
+        s.GamePlay ??= [];
+        s.GameSort ??= "recent";
+        s.MailEmail ??= ""; s.MailImapHost ??= ""; s.MailSmtpHost ??= "";
+        s.PingHost ??= "";
+        s.EventFx ??= [];
         s.NotifyQuietFrom = ((s.NotifyQuietFrom % 24) + 24) % 24;
         s.NotifyQuietTo = ((s.NotifyQuietTo % 24) + 24) % 24;
         if (existed) s.Onboarded = true;   // people who already use it never get the welcome steps

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>LagoonLauncher</RootNamespace>
+    <AssemblyName>LagoonLauncher</AssemblyName>
+    <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
+
+    <Version>1.0.0</Version>
+    <Product>Lagoon Launcher</Product>
+    <AssemblyTitle>Lagoon Launcher</AssemblyTitle>
+    <Description>Lagoon Launcher: библиотека игр этого ПК (Steam, Epic, GOG, Xbox, вручную) в одном окне. Движок библиотеки и данные общие с островом Lagoon.</Description>
+    <Copyright>Copyright (c) 2026 morstq, MIT License</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- the game-library engine is shared with the island: one source file, linked, not copied,
+         so the launcher tab in Lagoon and this app always find exactly the same games -->
+    <Compile Include="..\Services\GameLibrary.cs" Link="GameLibrary.cs" />
+    <Resource Include="Assets\icon.ico" />
+  </ItemGroup>
+
+</Project>

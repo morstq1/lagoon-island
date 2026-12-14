@@ -92,6 +92,14 @@ jobs:
           name: Lagoon-setup
           path: dist/*-setup.exe
 
+      - name: Publish Lagoon Launcher (single-file exe)
+        run: dotnet publish launcher/LagoonLauncher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish/launcher
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LagoonLauncher
+          path: publish/launcher/LagoonLauncher.exe
+
       - name: Release
         if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
@@ -99,4 +107,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $setup = (Get-ChildItem dist/*-setup.exe).FullName
-          gh release create $env:GITHUB_REF_NAME $setup Lagoon-win-x64.zip --title "Lagoon $env:GITHUB_REF_NAME" --generate-notes
+          gh release create $env:GITHUB_REF_NAME $setup Lagoon-win-x64.zip publish/launcher/LagoonLauncher.exe --title "Lagoon $env:GITHUB_REF_NAME" --generate-notes
