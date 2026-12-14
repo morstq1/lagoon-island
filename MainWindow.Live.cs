@@ -253,6 +253,7 @@ public partial class MainWindow
 
     private async Task SlowTick()
     {
+        AtmosphereTick();   // season turn, New Year fireworks, morning / evening card
         CheckAlarms();
         SampleScreenTime();   // every 5 s inside; cheap, and only while the island runs
         UpdateWidgetPause();
@@ -278,6 +279,7 @@ public partial class MainWindow
         }
         if (_slowCount % 4 == 1) Measure("volume device", WatchVolumeDevice);
         WatchMonitor();
+        WatchAnchor();   // the taskbar or the monitors changed under an anchored island
         if (_slowCount % 2 == 1) WatchMessengerTitles();
         if (_demoMedia != null) _privacy = new([], []); // demo shows nothing real
         else if (_slowCount % 5 == 0 && !_privacyBusy)
@@ -371,10 +373,14 @@ public partial class MainWindow
         var messages = await Task.Run(() => _notifications.PollAsync(all));
         foreach (var m in messages)
         {
+            RememberSeenApp(m.App);
+            var verdict = NotifyVerdictFor(m.App);
+            if (verdict == NotifyVerdict.Muted) continue;   // a muted app: ignored altogether
             _unread++;
-            if (FocusMode.IsOn) continue; // quiet, only the counter grows
+            if (FocusMode.IsOn || verdict == NotifyVerdict.Quiet) continue; // quiet: only the counter grows
             Brush? badge = m.Logo != null ? new ImageBrush(m.Logo) { Stretch = Stretch.UniformToFill } : null;
             var msg = m;
+            FlashEdge(msg.App, msg.Logo);
             // the smart island holds messages while you type and shows them at the first pause
             WhenNotTyping(() => ShowToast(msg.Logo != null ? "" : "", msg.Title, string.IsNullOrEmpty(msg.Body) ? msg.App : msg.Body,
                 () => FocusApp(msg.App), badge, ms: 5000, keep: true));
@@ -480,6 +486,8 @@ public partial class MainWindow
         }
 
         RefreshMixer();
+        RefreshAudioOutput();   // render devices only; throttled and in the background inside
+        RefreshSensors();       // temperatures/fans: polled only while this page is open
         DiscordStatus.Text = _discordInCall ? (_discordSpeaking ? L.T("В канале · кто-то говорит") : L.T("В голосовом канале")) : L.T("Не в голосовом канале");
         DiscordBadge.Opacity = _discordInCall ? 1 : 0.5;
         var mic = _audio.MicMuted;   // pure cache: viewing this page must not touch the microphone

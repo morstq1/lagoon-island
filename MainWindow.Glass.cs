@@ -26,7 +26,7 @@ public partial class MainWindow
     /// strength). The glass's picture reaches that much lower: cut at the island's own bottom, its blur faded to
     /// 0.81 at the tip of a drip and the dripping part looked thinner than the rest.
     /// </summary>
-    private double DripRoom => Liquid && MusicWavesOn && !_settings.Docked ? Math.Ceiling(10.2 * LiquidK) : 0;
+    private double DripRoom => Liquid && MusicWavesOn && !DockedNow ? Math.Ceiling(10.2 * LiquidK) : 0;
     private double _frostHalf = 200, _frostHeight = 80;
     private byte[]? _frostPixels;
     private long _frostSig;
@@ -117,7 +117,7 @@ public partial class MainWindow
 
         Color A(double a) => Color.FromArgb((byte)Math.Round(Math.Clamp(a, 0, 1) * 255), c.R, c.G, c.B);
         var fill = new LinearGradientBrush { StartPoint = new Point(0.5, 0), EndPoint = new Point(0.5, 1) };
-        fill.GradientStops.Add(new GradientStop(A((liquid || pane) && !_settings.Docked ? body : 1), 0));          // the top meets the screen edge: solid
+        fill.GradientStops.Add(new GradientStop(A((liquid || pane) && !DockedNow ? body : 1), 0));          // the top meets the screen edge: solid
         fill.GradientStops.Add(new GradientStop(A(body), 0.14));
         fill.GradientStops.Add(new GradientStop(A(body), 0.5));
         fill.GradientStops.Add(new GradientStop(A(bottom), 1));
@@ -366,8 +366,16 @@ public partial class MainWindow
         if (!IslandGlass || Lite || !FrostCanGrab || _hidden || _fullscreenHidden || _gameFront || !IsLoaded || !Island.IsVisible || _dragging || _posActive) return false;
         double iw = Math.Max(coming.Width, Island.ActualWidth), ih = Math.Max(coming.Height, Island.ActualHeight);
         if (_frostCovers && iw / 2 + FrostMargin <= _frostHalf + 0.5 && ih + FrostMargin + DripRoom <= _frostHeight + 0.5) return true;   // already big enough
+        // anchored to an edge, the island's top centre moves as it grows: take the picture where
+        // it will be, not where the pill is, or the glass goes solid halfway through opening
+        Point? at = null;
+        if (EdgeAnchored)
+        {
+            var rect = AnchorIslandRect(coming.Width * UiScale, coming.Height * UiScale);
+            at = new Point(rect.CenterX * Dpi, rect.Top * Dpi);
+        }
         // waits briefly for the picture: opening without it would show the island solid (grey) for a moment
-        return GrabFrost(iw, ih, waitMs: 40);
+        return GrabFrost(iw, ih, waitMs: 40, at: at);
     }
 
     /// <summary>A grab is on its way (one at a time; its buffer is _frostPixels).</summary>
@@ -378,9 +386,9 @@ public partial class MainWindow
     /// runs off the UI thread; with waitMs the picture is shown at once if it comes in time, otherwise
     /// whenever it arrives. True: the picture is shown now.
     /// </summary>
-    private bool GrabFrost(double islandW, double islandH, int waitMs = 0) => Measure("frost grab", () => GrabFrostNow(islandW, islandH, waitMs));
+    private bool GrabFrost(double islandW, double islandH, int waitMs = 0, Point? at = null) => Measure("frost grab", () => GrabFrostNow(islandW, islandH, waitMs, at));
 
-    private bool GrabFrostNow(double islandW, double islandH, int waitMs)
+    private bool GrabFrostNow(double islandW, double islandH, int waitMs, Point? at = null)
     {
         UiStep("glass");
         try
@@ -388,7 +396,7 @@ public partial class MainWindow
             // only the island and a thin margin, at a quarter of the resolution (it is blurred anyway),
             // into one reused bitmap - no new image (and no garbage) every time
             double half = islandW / 2 + FrostMargin, height = islandH + FrostMargin + DripRoom;
-            var top = Island.PointToScreen(new Point(Island.ActualWidth / 2, 0));
+            var top = at ?? Island.PointToScreen(new Point(Island.ActualWidth / 2, 0));
             double dpi = Dpi;
             double k = dpi * UiScale;
             var rect = new Drawing.Rectangle((int)(top.X - half * k), (int)top.Y, (int)(half * 2 * k), (int)(height * k));
@@ -563,6 +571,9 @@ public partial class MainWindow
         AuraFill.Height = Island.Height + 12;
         AuraLine.Data = g;
         AuraLine.Clip = g;   // only the inner half of the edge line shows: it's part of the island
+        EdgeFlashLayer.Outline = g;
+        EdgeFlashLayer.Clip = g;
+        if (EdgeFlashLayer.Flashing) EdgeFlashLayer.InvalidateVisual();
     }
 
     // ================================================================ aura

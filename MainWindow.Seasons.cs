@@ -30,6 +30,7 @@ public partial class MainWindow
         _seasonLast = DateTime.UtcNow;
         if (kind.Length > 0) _seasonTimer.Start(); else _seasonTimer.Stop();
         SeasonTick();
+        ApplyAtmosphere();   // light graphics / battery changes still the garland too
     }
 
     private void SeasonTick()

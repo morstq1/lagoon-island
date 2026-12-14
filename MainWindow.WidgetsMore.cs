@@ -592,7 +592,8 @@ public partial class MainWindow
 
     private Action LauncherWidget(Grid body, int max)
     {
-        bool big = max > 8;
+        // names under the icons only where there is height for them (a wide-short card keeps one row more)
+        bool big = _buildTall;
         var wrap = new WrapPanel();
         var empty = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
         var hint = W(L.T("Добавьте приложения в док острова — они появятся здесь"), 13, null, Dim); hint.TextWrapping = TextWrapping.Wrap;

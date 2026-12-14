@@ -17,7 +17,7 @@ using Lagoon.Views;
 namespace Lagoon;
 
 /// <summary>
-/// Desktop widgets, in the spirit of iPhone / Mac widgets: rounded cards of live glass in three sizes, a big
+/// Desktop widgets, in the spirit of iPhone / Mac widgets: rounded cards of live glass in six sizes, a big
 /// clear number or picture first and a small label second. They sit on the desktop under every window and are
 /// fed by what the island already knows. A click opens a widget into a bigger, fully interactive card; a right
 /// click gives its themes and settings. "Edit widgets" opens the gallery at the side of the screen (click or drag
@@ -25,19 +25,18 @@ namespace Lagoon;
 /// </summary>
 public partial class MainWindow
 {
-    private enum WidgetSize { Small, Medium, Large }
+    /// <summary>The six card sizes in grid cells: 2×2, 4×2, 2×4, 4×4, 6×2, 6×4 (see WidgetSizes).</summary>
+    private enum WidgetSize { Small, Medium, Tall, Large, Wide, ExtraLarge }
 
     private sealed record WidgetKind(string Id, string Name, string About, WidgetSize Size, string Group, string Icon, bool Expands = true);
 
-    /// <summary>A small widget is 2×2 cells; the gap between widgets is the grid's gutter.</summary>
+    /// <summary>A small widget is 2×2 cells; every size is whole cells, the gap is the grid's gutter.</summary>
     private static double SmallSide => Spec.Span(2);
-    private static double Gap => Spec.Gutter;
-    private static (double W, double H) SizeOf(WidgetSize s) => s switch
+    private static (double W, double H) SizeOf(WidgetSize s)
     {
-        WidgetSize.Small => (SmallSide, SmallSide),
-        WidgetSize.Medium => (SmallSide * 2 + Gap, SmallSide),
-        _ => (SmallSide * 2 + Gap, SmallSide * 2 + Gap),
-    };
+        var (cols, rows) = CellsOf(s);
+        return (Spec.Span(cols), Spec.Span(rows));
+    }
 
     private static readonly string GMain = L.T("Главное"), GDo = L.T("Дела"), GTools = L.T("Инструменты"), GPc = L.T("Компьютер"), GCalm = L.T("Для души");
 
@@ -65,6 +64,7 @@ public partial class MainWindow
         new("launcher", L.T("Приложения"), L.T("Ваши приложения из дока острова"), WidgetSize.Medium, GTools, ""),
         new("clipboard", L.T("Буфер обмена"), L.T("Последнее скопированное — клик копирует снова"), WidgetSize.Medium, GTools, ""),
         new("actions", L.T("Быстрые действия"), L.T("Скриншот, запись, текст с экрана, пипетка"), WidgetSize.Small, GTools, ""),
+        new("folder", L.T("Папка"), L.T("Файлы из выбранной папки, клик открывает файл"), WidgetSize.Medium, GTools, "\uE8B7"),
 
         new("system", L.T("Система"), L.T("Процессор, видеокарта и память кольцами"), WidgetSize.Medium, GPc, ""),
         new("top", L.T("Процессы"), L.T("Кто занимает больше всего памяти"), WidgetSize.Medium, GPc, ""),
@@ -75,6 +75,7 @@ public partial class MainWindow
         new("net", L.T("Сеть"), L.T("Скорость загрузки и отдачи"), WidgetSize.Small, GPc, ""),
         new("battery", L.T("Батарея"), L.T("Заряд ноутбука"), WidgetSize.Small, GPc, ""),
 
+        new("tree", L.T("Ёлка"), L.T("Наряжаемая ёлка и дни до Нового года"), WidgetSize.Tall, GCalm, "\uE734"),
         new("water", L.T("Вода"), L.T("Стаканы за день: нажмите, когда выпили"), WidgetSize.Small, GCalm, ""),
         new("breathe", L.T("Дыхание"), L.T("Минута спокойного дыхания"), WidgetSize.Small, GCalm, ""),
         new("moon", L.T("Луна"), L.T("Фаза луны и до полнолуния"), WidgetSize.Small, GCalm, ""),
@@ -442,7 +443,7 @@ public partial class MainWindow
         card.Apply(WidgetThemeOf(k.Id), glass ? GlassKind.Live : GlassKind.Solid, GlassOf(k.Id));
         var (view, content, wash) = NewWidgetView();
         card.Body.Children.Add(view);
-        _buildSize = k.Size; _buildAccent = AccentOf(k.Id);
+        SetBuildSize(k.Size); _buildAccent = AccentOf(k.Id);
         try { _galleryUpdaters.Add(BuildWidget(k.Id, content, wash)); }
         catch (Exception e) { Log.Write($"widget preview {k.Id}: {e}"); }
         finally { _buildAccent = null; }
@@ -671,7 +672,7 @@ public partial class MainWindow
         view.Width = cw; view.Height = ch;
         view.HorizontalAlignment = HorizontalAlignment.Left; view.VerticalAlignment = VerticalAlignment.Top;
         w.Host.Children.Add(view);
-        _buildSize = size; _buildAccent = AccentOf(id);
+        SetBuildSize(size); _buildAccent = AccentOf(id);
         try { _widgetUpdaters[id] = BuildWidget(id, content, wash); }
         catch (Exception e)
         {
@@ -727,6 +728,11 @@ public partial class MainWindow
         if (kind.Expands)
             menu.Items.Add(_openWidgets.ContainsKey(id) ? Item(L.T("Свернуть"), "\uE73F", () => CollapseWidget(id)) : Item(L.T("Открыть"), "\uE740", () => ExpandWidget(id)));
         menu.Items.Add(Item(L.T("Настроить виджет…"), "\uE790", () => ShowWidgetEditor(id)));
+        if (id == "folder")
+        {
+            menu.Items.Add(Item(L.T("Открыть папку"), "\uE838", OpenWidgetFolder));
+            menu.Items.Add(Item(L.T("Сменить папку…"), "\uE8B7", () => ChooseWidgetFolder()));
+        }
         var sizes = SizesOf(kind);
         if (sizes.Length > 1)
         {
@@ -735,7 +741,7 @@ public partial class MainWindow
             foreach (var ch in sizes)
             {
                 var size = FromLetter(ch);
-                var mi = new MenuItem { Header = size switch { WidgetSize.Small => L.T("Маленький"), WidgetSize.Medium => L.T("Средний"), _ => L.T("Большой") }, IsChecked = size == now };
+                var mi = new MenuItem { Header = SizeLabel(size), IsChecked = size == now };
                 var letter = ch.ToString();
                 mi.Click += (_, _) => { _settings.WidgetSizeOf[id] = letter; _settings.Save(); RebuildWidget(id); };
                 menu.Items.Add(mi);
@@ -788,7 +794,9 @@ public partial class MainWindow
         "worldclock" => (380, 400),
         "photos" => (560, 400),
         "launcher" => (400, 320),
+        "folder" => (512, 520),
         "countdown" => (338, 360),
+        "tree" => (360, 470),
         _ => SizeOf(WidgetSize.Large),
     };
 
@@ -820,7 +828,7 @@ public partial class MainWindow
         view.VerticalAlignment = fromBottom ? VerticalAlignment.Bottom : VerticalAlignment.Top;
         view.Opacity = 0;
         Action update;
-        _buildSize = WidgetSize.Large; _buildAccent = AccentOf(id);
+        SetBuildSize(WidgetSize.Large); _buildAccent = AccentOf(id);
         try { update = BuildExpanded(id, content, wash); }
         catch (Exception e) { Log.Write($"widget {id} open: {e}"); return; }
         finally { _buildAccent = null; }
@@ -1059,12 +1067,14 @@ public partial class MainWindow
         "todo" => TodoWidget(body, compact: true),
         "countdown" => CountdownWidget(body, wash),
         "volume" => VolumeWidget(body, wash),
-        "launcher" => LauncherWidget(body, _buildSize == WidgetSize.Large ? 16 : 8),
+        "folder" => FolderWidget(body, _buildCells.Cols, _buildCells.Rows),
+        "launcher" => LauncherWidget(body, LauncherCount()),
         "photos" => PhotosWidget(body, wash, big: false),
         "moon" => MoonWidget(body),
         "month" => MonthWidget(body),
-        "top" => TopWidget(body, _buildSize == WidgetSize.Large ? 8 : 4),
+        "top" => TopWidget(body, _buildTall ? 8 : 4),
         "breathe" => BreatheWidget(body, wash),
+        "tree" => TreeWidget(body),
         _ => LevelWidget(id, body, wash),
     };
 
@@ -1201,7 +1211,16 @@ public partial class MainWindow
         };
     }
 
-    private bool _buildBig => _buildSize == WidgetSize.Large;
+    private bool _buildBig => _buildSize == WidgetSize.Large || _buildTall;
+
+    /// <summary>How many app tiles fit the card being built (tall cards carry names: bigger tiles, a caption).</summary>
+    private int LauncherCount()
+    {
+        var (w, h) = SizeOf(_buildSpan);
+        int perRow = Math.Max(1, (int)((w - 32) / (_buildTall ? 70 : 77)));
+        int rows = Math.Max(1, (int)((h - 28 - (_buildTall ? 30 : 0)) / (_buildTall ? 90 : 62)));
+        return Math.Clamp(perRow * rows, 4, 30);
+    }
 
     private Action RemindersWidget(Grid body)
     {
@@ -1238,7 +1257,7 @@ public partial class MainWindow
 
     private Action ClipboardWidget(Grid body)
     {
-        bool big = _buildSize == WidgetSize.Large;
+        bool big = _buildBig;
         var accent = Solid(0x64, 0xD2, 0xFF);
         var head = Caption("", L.T("Буфер обмена"), accent);
         var list = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };

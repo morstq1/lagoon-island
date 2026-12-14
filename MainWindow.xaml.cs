@@ -18,7 +18,9 @@ public partial class MainWindow : Window
     private enum Mode { Compact, Expanded, Toast, Claude, Drop, Command }
 
     /// <summary>Floating pill keeps a small gap; docked it grows straight out of the screen edge.</summary>
-    private double IslandTopMargin => _settings.Docked ? 0 : 8;
+    private double IslandTopMargin => (DockedNow ? 0 : 8) + _editTopRoom;
+    /// <summary>Extra room over the pill while its size is edited on the taskbar (grip and bar above it).</summary>
+    private double _editTopRoom;
     private const double CompactHeight = 36;
 
     private readonly Settings _settings = Settings.Current;
@@ -28,6 +30,8 @@ public partial class MainWindow : Window
     private readonly Spring _w = new(200) { Stiffness = 340, Damping = 31 };
     private readonly Spring _h = new(CompactHeight) { Stiffness = 340, Damping = 31 };
     private readonly Spring _y = new(0) { Stiffness = 300, Damping = 24 };
+    /// <summary>The same slide sideways, for an island anchored to a side edge (hide/show).</summary>
+    private readonly Spring _x = new(0) { Stiffness = 300, Damping = 24 };
     /// <summary>
     /// The press (Morph island: 520 / 18). In hundredths — 100 is full size — because Spring settles within
     /// 0.15 of its target, which on a plain 0…1 scale would end the dip before it is seen.
@@ -164,6 +168,7 @@ public partial class MainWindow : Window
         Safely("start tab", () => { var t = StartTabButton(); if (t != TabHome) t.IsChecked = true; });
         Safely("photo", ApplyPhoto);
         Safely("scene", ApplyScene);
+        Safely("atmosphere", InitAtmosphere);
         Safely("look", ApplyLook);
         Safely("island size", ApplyIslandScale);
 
@@ -3429,11 +3434,20 @@ public partial class MainWindow : Window
 
     private void PlaceWindow()
     {
+        if (EdgeAnchored)
+        {
+            var pos = AnchorWindowPos(_w.Target * UiScale, _h.Target * UiScale);
+            MoveWindow(pos.X, pos.Y);
+            ApplyDock(animate: false);
+            UpdateHideMenuLabel();
+            return;
+        }
         double cx = _settings.CenterX ?? SystemParameters.PrimaryScreenWidth / 2;
         double top = _settings.Top ?? 0;
         MoveWindow(cx - Width / 2, top);
         ClampPosition();
         ApplyDock(animate: false);
+        UpdateHideMenuLabel();
     }
 
     /// <summary>Switch between the floating pill and the notch attached to the top edge.</summary>
@@ -3441,7 +3455,7 @@ public partial class MainWindow : Window
     {
         Island.Margin = new Thickness(0, IslandTopMargin, 0, 0);
         ShadowHost.Margin = Island.Margin;
-        if (_settings.Docked && !_hidden) MoveWindow(Left, MonitorTop());
+        if (DockedNow && !_hidden) MoveWindow(Left, MonitorTop());
         if (Island.ActualWidth > 0) Island_SizeChanged(this, null!);
         UpdateShape(false);
         if (animate && _mode != Mode.Compact) MorphTo(TargetSize(_mode));
@@ -3459,6 +3473,16 @@ public partial class MainWindow : Window
 
     private void ClampPosition()
     {
+        if (EdgeAnchored)
+        {
+            // anchored: the clamp is the anchor itself (already inside the work area)
+            if (!_dragging && !_hidden)
+            {
+                var pos = AnchorWindowPos(_w.Value * UiScale, _h.Value * UiScale);
+                MoveWindow(pos.X, pos.Y);
+            }
+            return;
+        }
         double minX = SystemParameters.VirtualScreenLeft, maxX = minX + SystemParameters.VirtualScreenWidth;
         double minY = SystemParameters.VirtualScreenTop, maxY = minY + SystemParameters.VirtualScreenHeight;
         double cx = Math.Clamp(Left + Width / 2, minX + 110, maxX - 110);
@@ -3467,6 +3491,9 @@ public partial class MainWindow : Window
 
     private void SavePosition()
     {
+        // anchored to an edge, the place is the edge, the offset along it and the monitor —
+        // all stored when they change; CenterX/Top keep the free top place for the return
+        if (EdgeAnchored) { _settings.Save(); return; }
         // moved while a program with its own place was in front (or floated to that place): it is that program's place
         if (_placeOwner != null) _settings.AppPlaces[_placeOwner] = [Left + Width / 2, Top];
         else
@@ -3474,6 +3501,7 @@ public partial class MainWindow : Window
             _settings.CenterX = Left + Width / 2;
             _settings.Top = Top;
         }
+        RememberIslandScreen();
         _settings.Save();
     }
 
@@ -3484,6 +3512,16 @@ public partial class MainWindow : Window
 
     private void AlignIsland(bool forgetAppPlace)
     {
+        if (EdgeAnchored)
+        {
+            // anchored: "align" is the middle of its edge
+            if (_hidden) ShowIsland();
+            _settings.IslandEdgeOffset = 0.5;
+            _settings.Save();
+            GlideToAnchor(fromCurrent: true);
+            Kick(3);
+            return;
+        }
         if (_hidden) ShowIsland();
         if (forgetAppPlace && _settings.PlacePerApp && ForgetAppPlace()) return;
         var screen = Forms.Screen.FromPoint(new System.Drawing.Point((int)(Left + Width / 2), (int)(Top + 20)));
@@ -3496,7 +3534,7 @@ public partial class MainWindow : Window
         _px.Snap(Left);
         _py.Snap(Top);
         _px.Target = cx - Width / 2;
-        _py.Target = _settings.Docked ? MonitorTop() : top;
+        _py.Target = DockedNow ? MonitorTop() : top;
         _posActive = true;
         StartRendering();
         Kick(3);
@@ -3524,6 +3562,7 @@ public partial class MainWindow : Window
         if (!_w.IsSettled || !_h.IsSettled) { CountAnimationFrame(dt); RecordPerf(dt); }
         _w.Step(dt);
         _h.Step(dt);
+        _x.Step(dt);
         _y.Step(dt);
         // volume (Morph island): while the height moves fast the width gives back a little, up to 5 %
         Island.Width = Math.Max(20, _w.Value * (1 + Math.Clamp(-_h.Velocity / 7000, -0.05, 0.05)));
@@ -3534,6 +3573,7 @@ public partial class MainWindow : Window
         if (_hShrinking && shownH < _h.Target) shownH = _h.Target - 8 * Math.Tanh((_h.Target - shownH) / 8);
         Island.Height = Math.Max(20, shownH);
         IslandShift.Y = _y.Value + _bodyY.Value;
+        SyncAnchorToSize();   // anchored: the edge stays put while the size morphs
 
         bool liquid = StepLiquid(dt);
 
@@ -3545,7 +3585,7 @@ public partial class MainWindow : Window
             Dispatcher.InvokeAsync(CaptureFrost, System.Windows.Threading.DispatcherPriority.Background);
         }
 
-        if (_w.IsSettled && _h.IsSettled && _y.IsSettled && !liquid)
+        if (_w.IsSettled && _h.IsSettled && _x.IsSettled && _y.IsSettled && !liquid)
         {
             CompositionTarget.Rendering -= OnRendering;
             _rendering = false;
@@ -3582,6 +3622,7 @@ public partial class MainWindow : Window
         }
         GrowWindow();
         ShrinkWindowToPill();
+        SyncAnchorToSize();
     }
 
     private bool _windowFitted;
@@ -3728,6 +3769,7 @@ public partial class MainWindow : Window
             _hShrinking = false;
             Island.Width = size.Width;
             Island.Height = size.Height;
+            SyncAnchorToSize();
             UpdateShape(false);
             ShrinkWindowToPill();
             return;
@@ -3736,6 +3778,7 @@ public partial class MainWindow : Window
         _w.Target = size.Width;
         _hShrinking = size.Height < _h.Value;
         _h.Target = size.Height;
+        SyncAnchorToSize();   // a glide in flight re-aims at the anchor for the coming size
         StartRendering();
     }
 
@@ -3764,9 +3807,11 @@ public partial class MainWindow : Window
     {
         double r = Radius(Island.ActualHeight);
         // docked: square at the top (flush with the screen edge), round only at the bottom
-        IslandContent.Clip = _settings.Docked
+        IslandContent.Clip = DockedNow
             ? new RectangleGeometry(new Rect(0, -r, Island.ActualWidth, Island.ActualHeight + r), r, r)
             : new RectangleGeometry(new Rect(0, 0, Island.ActualWidth, Island.ActualHeight), r, r);
+        NewYearLayer.Radius = r;   // the garland follows the outline while it morphs
+        if (NewYearLayer.IsVisible) NewYearLayer.InvalidateVisual();
         if (!_rendering) UpdateShape(false);
     }
 
@@ -3851,6 +3896,7 @@ public partial class MainWindow : Window
     {
         var old = _mode;
         _mode = mode;
+        ApplyAtmosphere();   // the garland follows the pill / the open island
         NoteModeForMemoryTrim(mode);
         if (mode == Mode.Expanded && old != Mode.Expanded) HomeMissed.Refresh(fold: true);
 
@@ -4027,7 +4073,7 @@ public partial class MainWindow : Window
     private (double X, double Y) DragTarget(Point c)
     {
         var d = c - _pressCursor;
-        return (_pressWindow.X + d.X, _pressWindow.Y + (_settings.Docked ? Math.Min(0, d.Y) : d.Y));
+        return (_pressWindow.X + d.X, _pressWindow.Y + (DockedNow ? Math.Min(0, d.Y) : d.Y));
     }
 
     private Point CursorDip()
@@ -4152,6 +4198,16 @@ public partial class MainWindow : Window
             _sx.Target = _sy.Target = 1; // ...and wobbles back into shape
             Kick(Math.Min(5, 1.5 + v.Length * 0.002));
 
+            if (EdgeAnchored)
+            {
+                // let go anywhere: it glides back to its edge at that spot along it —
+                // unless it was flicked out through the edge, which hides it
+                if (!LandOnEdge(v)) { HideIsland(animate: true); return; }
+                StartRendering();
+                if (!Island.IsMouseOver && _mode == Mode.Expanded) _collapseDelay.Start();
+                return;
+            }
+
             // upward flick, or dragged above the screen edge → hide
             double screenTop = SystemParameters.VirtualScreenTop;
             if (_py.Target + IslandTopMargin < screenTop - 12 || (v.Y < -900 && _py.Target < _pressWindow.Y - 15))
@@ -4164,7 +4220,7 @@ public partial class MainWindow : Window
             double minX = SystemParameters.VirtualScreenLeft, maxX = minX + SystemParameters.VirtualScreenWidth;
             double cx = Math.Clamp(_px.Target + Width / 2 + v.X * 0.07, minX + 110, maxX - 110);
             _px.Target = cx - Width / 2;
-            _py.Target = _settings.Docked
+            _py.Target = DockedNow
                 ? MonitorTop()
                 : Math.Clamp(_py.Target + v.Y * 0.05, screenTop, screenTop + SystemParameters.VirtualScreenHeight - 80);
             StartRendering();
@@ -4191,13 +4247,14 @@ public partial class MainWindow : Window
     private void HideIsland(bool animate)
     {
         if (_hidden && animate) return;
+        if (_editMode) ExitEditMode();
         if (_mode != Mode.Compact && _mode != Mode.Claude) SetMode(Mode.Compact);
         _hidden = true;
         if (_yield.Reset()) StopYield(reopen: false);   // the gaze loop rests while hidden: the handle would stay see-through
         UpdateAuraVisibility();
         _posActive = false;
         _settings.Hidden = true;
-        if (_placeOwner == null)   // at a program's place: that one is kept already, the usual one stays
+        if (!EdgeAnchored && _placeOwner == null)   // at a program's place: that one is kept already, the usual one stays
         {
             if (Top > SystemParameters.VirtualScreenTop + 1) _settings.Top = Top; // remember where it was
             _settings.CenterX = Left + Width / 2;
@@ -4207,21 +4264,24 @@ public partial class MainWindow : Window
         void Finish()
         {
             Island.Visibility = Visibility.Hidden;
-            MoveWindow(Left, MonitorTop());
+            PlaceHandle();   // the handle on the island's own edge (the top, as always, in the classic place)
             Handle.Visibility = Visibility.Visible;
             Reveal(Handle, 0.6, 0);
         }
 
         if (!animate) { Finish(); return; }
 
-        // a drop being pulled up: stretch thin, then zip away
+        // a drop being pulled out through its edge: stretch thin, then zip away
+        var (hideX, hideY) = HideDir();
         if (Liquid)
         {
-            _sx.Target = 0.8;
-            _sy.Target = 1.25;
+            _sx.Target = hideX != 0 ? 1.25 : 0.8;
+            _sy.Target = hideX != 0 ? 0.8 : 1.25;
         }
-        _y.Target = -(Island.ActualHeight + IslandTopMargin + 40);
-        _y.Velocity = -900;
+        _x.Target = hideX * (Island.ActualWidth + 40);
+        _x.Velocity = hideX * 900;
+        _y.Target = hideY * (Island.ActualHeight + IslandTopMargin + 40);
+        _y.Velocity = hideY * 900;
         Kick(4);
         StartRendering();
         Fade(Island, 0, 260, 60, () => { if (_hidden) Finish(); });
@@ -4236,7 +4296,12 @@ public partial class MainWindow : Window
         _settings.Save();
 
         Handle.Visibility = Visibility.Collapsed;
-        if (_settings.PlacePerApp)   // another program may have come to the front meanwhile
+        if (EdgeAnchored)
+        {
+            var pos = AnchorWindowPos(_w.Target * UiScale, _h.Target * UiScale);
+            MoveWindow(pos.X, pos.Y);
+        }
+        else if (_settings.PlacePerApp)   // another program may have come to the front meanwhile
         {
             _placeOwner = _frontApp != null && _settings.AppPlaces.ContainsKey(_frontApp) ? _frontApp : null;
             var (cx, top) = PlaceOf(_placeOwner);
@@ -4245,16 +4310,21 @@ public partial class MainWindow : Window
         else MoveWindow(Left, _settings.Top ?? MonitorTop());
         ClampPosition();
         Island.Visibility = Visibility.Visible;
-        _y.Snap(-(Island.ActualHeight + IslandTopMargin + 30));
+        // slides back in from its edge (the top, as always, in the classic place)
+        var (hideX, hideY) = HideDir();
+        _x.Snap(hideX * (Island.ActualWidth + 30));
+        _x.Target = 0;
+        _y.Snap(hideY * (Island.ActualHeight + IslandTopMargin + 30));
         _y.Target = 0;
         // drops back in (with waves on: squashes on "landing" and wobbles)
-        _sx.Snap(Liquid ? 0.85 : 1);
-        _sy.Snap(Liquid ? 1.2 : 1);
+        _sx.Snap(Liquid ? (hideX != 0 ? 1.2 : 0.85) : 1);
+        _sy.Snap(Liquid ? (hideX != 0 ? 0.85 : 1.2) : 1);
         _sx.Target = _sy.Target = 1;
         Kick(5);
         StartRendering();
         Fade(Island, 1, 220, 0);
         HandlePill.BeginAnimation(WidthProperty, null);
+        HandlePill.BeginAnimation(HeightProperty, null);
     }
 
     private double MonitorTop()
@@ -4264,13 +4334,14 @@ public partial class MainWindow : Window
     }
 
     private bool _handlePressed;
-    private double _handlePressY;
+    private Point _handlePress;
 
     private void Handle_MouseEnter(object sender, MouseEventArgs e)
     {
         var ease = new SpringEase { DampingRatio = 0.55 };
-        HandlePill.BeginAnimation(WidthProperty, new DoubleAnimation(84, TimeSpan.FromMilliseconds(420)) { EasingFunction = ease });
-        HandlePill.BeginAnimation(HeightProperty, new DoubleAnimation(9, TimeSpan.FromMilliseconds(420)) { EasingFunction = ease });
+        // the pill grows along its edge, whichever edge that is
+        HandlePill.BeginAnimation(WidthProperty, new DoubleAnimation(HandleVertical ? 9 : 84, TimeSpan.FromMilliseconds(420)) { EasingFunction = ease });
+        HandlePill.BeginAnimation(HeightProperty, new DoubleAnimation(HandleVertical ? 84 : 9, TimeSpan.FromMilliseconds(420)) { EasingFunction = ease });
         HandlePill.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(200)));
     }
 
@@ -4278,15 +4349,15 @@ public partial class MainWindow : Window
     {
         _handlePressed = false;
         var ease = new SpringEase { DampingRatio = 0.6 };
-        HandlePill.BeginAnimation(WidthProperty, new DoubleAnimation(56, TimeSpan.FromMilliseconds(420)) { EasingFunction = ease });
-        HandlePill.BeginAnimation(HeightProperty, new DoubleAnimation(6, TimeSpan.FromMilliseconds(420)) { EasingFunction = ease });
+        HandlePill.BeginAnimation(WidthProperty, new DoubleAnimation(HandleVertical ? 6 : 56, TimeSpan.FromMilliseconds(420)) { EasingFunction = ease });
+        HandlePill.BeginAnimation(HeightProperty, new DoubleAnimation(HandleVertical ? 56 : 6, TimeSpan.FromMilliseconds(420)) { EasingFunction = ease });
         HandlePill.BeginAnimation(OpacityProperty, new DoubleAnimation(0.85, TimeSpan.FromMilliseconds(220)));
     }
 
     private void Handle_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         _handlePressed = true;
-        _handlePressY = CursorDip().Y;
+        _handlePress = CursorDip();
         Handle.CaptureMouse();
         Handle.MouseLeftButtonUp += HandleUp;
 
@@ -4300,8 +4371,10 @@ public partial class MainWindow : Window
 
     private void Handle_MouseMove(object sender, MouseEventArgs e)
     {
-        // pull down to open
-        if (_handlePressed && CursorDip().Y - _handlePressY > 14)
+        // pull in from its edge to open (down from the top, as always, in the classic place)
+        var (hideX, hideY) = HideDir();
+        var pulled = CursorDip() - _handlePress;
+        if (_handlePressed && -(pulled.X * hideX + pulled.Y * hideY) > 14)
         {
             _handlePressed = false;
             Handle.ReleaseMouseCapture();

@@ -113,15 +113,27 @@ public partial class MainWindow
         if (accent is Color a) { _keyBadge!.Background = new SolidColorBrush(a); _keyBadge.Background.Freeze(); }
         else _keyBadge!.SetResourceReference(Border.BackgroundProperty, "ChipBg");
 
-        // where: to the right of the folded pill, under the open island
+        // where: beside the folded pill (on the side away from its edge), under the open island
         _keyPill!.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         var size = _keyPill.DesiredSize;
         var islandTl = Island.TranslatePoint(new Point(0, 0), Root);
         double iw = Island.ActualWidth * UiScale, ih = Island.ActualHeight * UiScale;
         double x, y;
-        bool side = _mode != Mode.Expanded && islandTl.X + iw + 12 + SideTaken + size.Width <= Root.ActualWidth;
-        if (side) { x = islandTl.X + iw + 10 + SideTaken; y = islandTl.Y + Math.Max(0, (Math.Min(ih, 44) - size.Height) / 2); }
+        bool leftSide = Place == IslandPlace.Right;
+        bool side = _mode != Mode.Expanded && (leftSide
+            ? islandTl.X - 12 - SideTaken - size.Width >= 0
+            : islandTl.X + iw + 12 + SideTaken + size.Width <= Root.ActualWidth);
+        if (side)
+        {
+            x = leftSide ? islandTl.X - 10 - SideTaken - size.Width : islandTl.X + iw + 10 + SideTaken;
+            y = islandTl.Y + Math.Max(0, (Math.Min(ih, 44) - size.Height) / 2);
+        }
         else { x = islandTl.X + (iw - size.Width) / 2; y = islandTl.Y + ih + 10; }
+        // never off the screen: on the taskbar "under the island" is past the bottom edge,
+        // so there it lands over the island's lower part instead, still in sight
+        var (bounds, _) = AnchorRects();
+        y = Math.Min(y, bounds.Bottom - 8 - size.Height - Top);
+        x = Math.Clamp(x, bounds.Left + 8 - Left, Math.Max(bounds.Left + 8 - Left, bounds.Right - 8 - size.Width - Left));
         if (y + size.Height > Root.ActualHeight) GrowWindow(y + size.Height + 4);
         Canvas.SetLeft(_keyPill, Math.Max(0, x));
         Canvas.SetTop(_keyPill, y);

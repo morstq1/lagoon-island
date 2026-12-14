@@ -69,11 +69,25 @@ public sealed class OverheatWatch
 }
 
 /// <summary>
-/// The GPU's temperature as Task Manager reads it (the driver's performance data, WDDM 2.7+): no administrator
-/// rights, no extra driver. Null when no adapter reports it (integrated graphics often don't).
+/// The GPU's temperature and fan speed as Task Manager reads them (the driver's performance data,
+/// WDDM 2.7+): no administrator rights, no extra driver. Either is null when no adapter reports
+/// it (integrated graphics often don't, and a stopped 0-RPM fan is indistinguishable from no
+/// fan sensor — so 0 is reported as "not told", never shown as a real zero).
 /// </summary>
 public static class GpuSensor
 {
+    public sealed record Reading(double? Temperature, int? FanRpm);
+
+    /// <summary>Pure: is this fan value a real reading, or the driver's "nothing to say"?</summary>
+    public static int? PlausibleFan(uint rpm) => rpm is > 0 and < 30000 ? (int)rpm : null;
+
+    /// <summary>Pure: is this temperature (tenths of a degree) a real reading?</summary>
+    public static double? PlausibleTemperature(uint tenths)
+    {
+        double t = tenths / 10.0;
+        return t is > 5 and < 150 ? t : null;
+    }
+
     [StructLayout(LayoutKind.Sequential)] private struct LUID { public uint Low; public int High; }
     [StructLayout(LayoutKind.Sequential)] private struct ADAPTERINFO { public uint hAdapter; public LUID Luid; public uint NumOfSources; public int PreciseRegions; }
     [StructLayout(LayoutKind.Sequential)] private struct ENUMADAPTERS2 { public uint NumAdapters; public IntPtr pAdapters; }
@@ -95,20 +109,25 @@ public static class GpuSensor
 
     private static bool _unsupported;
 
-    public static double? Temperature()
+    public static double? Temperature() => Read().Temperature;
+
+    /// <summary>The hottest adapter's temperature, with that same adapter's fan. When no adapter
+    /// reports a temperature, a fan reported by any adapter is still returned on its own.</summary>
+    public static Reading Read()
     {
-        if (_unsupported) return null;
+        if (_unsupported) return new Reading(null, null);
         try
         {
             var e = new ENUMADAPTERS2();
-            if (D3DKMTEnumAdapters2(ref e) != 0 || e.NumAdapters == 0) { _unsupported = true; return null; }
+            if (D3DKMTEnumAdapters2(ref e) != 0 || e.NumAdapters == 0) { _unsupported = true; return new Reading(null, null); }
             int size = Marshal.SizeOf<ADAPTERINFO>();
             var buf = Marshal.AllocHGlobal(size * (int)e.NumAdapters);
             try
             {
                 e.pAdapters = buf;
-                if (D3DKMTEnumAdapters2(ref e) != 0) return null;
+                if (D3DKMTEnumAdapters2(ref e) != 0) return new Reading(null, null);
                 double? hottest = null;
+                int? hottestFan = null, anyFan = null;
                 for (int i = 0; i < e.NumAdapters; i++)
                 {
                     var a = Marshal.PtrToStructure<ADAPTERINFO>(buf + i * size);
@@ -121,8 +140,12 @@ public static class GpuSensor
                         if (D3DKMTQueryAdapterInfo(ref q) == 0)
                         {
                             perf = Marshal.PtrToStructure<PERFDATA>(p);
-                            double t = perf.Temperature / 10.0;
-                            if (t is > 5 and < 150) hottest = Math.Max(hottest ?? 0, t);
+                            anyFan ??= PlausibleFan(perf.FanRPM);
+                            if (PlausibleTemperature(perf.Temperature) is { } t && (hottest == null || t > hottest))
+                            {
+                                hottest = t;
+                                hottestFan = PlausibleFan(perf.FanRPM);
+                            }
                         }
                     }
                     finally
@@ -132,11 +155,11 @@ public static class GpuSensor
                         D3DKMTCloseAdapter(ref c);
                     }
                 }
-                return hottest;
+                return new Reading(hottest, hottest != null ? hottestFan : anyFan);
             }
             finally { Marshal.FreeHGlobal(buf); }
         }
-        catch (Exception ex) { _unsupported = true; Log.Write("gpu temperature: " + ex.Message); return null; }
+        catch (Exception ex) { _unsupported = true; Log.Write("gpu temperature: " + ex.Message); return new Reading(null, null); }
     }
 }
 

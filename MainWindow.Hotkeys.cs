@@ -279,14 +279,7 @@ public partial class MainWindow
             _trayThemeItem.Text = HotkeyOn("theme") ? L.F("Сменить тему  ({0})", DisplayHotkey("theme")) : L.T("Сменить тему");
         if (ThemeMenuItem != null) ThemeMenuItem.InputGestureText = HotkeyOn("theme") ? DisplayHotkey("theme") : "";
         if (HideMenuItem != null) HideMenuItem.InputGestureText = HotkeyOn("hide") ? DisplayHotkey("hide") : "";
-        if (HideIslandHint != null)
-            HideIslandHint.Text = HotkeyOn("hide")
-                ? L.F("Остров спрячется, сверху останется тонкая полоска. Вернуть его можно клавишами {0}, кликом по полоске или из значка в трее.", DisplayHotkey("hide"))
-                : L.T("Остров спрячется, сверху останется тонкая полоска. Вернуть его можно кликом по полоске или из значка в трее.");
-        if (HideIslandButton != null)
-            HideIslandButton.ToolTip = HotkeyOn("hide")
-                ? L.F("Скрыть остров с экрана. Вернуть — {0}, клик по полоске сверху или из трея", DisplayHotkey("hide"))
-                : L.T("Скрыть остров с экрана. Вернуть — клик по полоске сверху или из трея");
+        UpdateHideHint();   // the hint and tooltip follow the hotkey and the island's place
         if (ActionsHotkeyHint != null)
             ActionsHotkeyHint.Text = L.F("{0} — скриншот области · {1} — запись · {2} — показать/спрятать · {3} — командная строка",
                 DisplayHotkey("screenshot"), DisplayHotkey("record"), DisplayHotkey("hide"), DisplayHotkey("command"));

@@ -100,8 +100,10 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Put a little island to the right of the main one, level with its top (the folded pill's height).
-    /// skip: room already taken by other side islands. False when there's no room (a wide open island).
+    /// Put a little island beside the main one, level with its top (the folded pill's height) —
+    /// to the right, or to the left when the island is anchored to the right edge, where the
+    /// right side is off the screen. skip: room already taken by other side islands.
+    /// False when there's no room (a wide open island).
     /// </summary>
     private bool PlaceBeside(FrameworkElement e, double skip)
     {
@@ -117,8 +119,12 @@ public partial class MainWindow
         // (the island is centred in its window, and the window's width doesn't change: nothing here moves by a
         // fraction of a pixel from frame to frame, so "is there room" gets one answer for the whole opening)
         double final = (_mode == Mode.Compact ? Island.ActualWidth : Math.Max(_w.Target, 1)) * UiScale;
-        double x = Math.Round(Root.ActualWidth / 2 + final / 2) + 10 + skip;
-        if (x + size.Width > Root.ActualWidth - 4) return false;
+        bool leftSide = Place == IslandPlace.Right;
+        double x = leftSide
+            ? Math.Round(Root.ActualWidth / 2 - final / 2) - 10 - skip - size.Width
+            : Math.Round(Root.ActualWidth / 2 + final / 2) + 10 + skip;
+        if (x < 4 || x + size.Width > Root.ActualWidth - 4) return false;
+        e.RenderTransformOrigin = new Point(leftSide ? 1 : 0, 0.5);   // it pops out of the island's side
         double pillH = 36 * UiScale;
         Canvas.SetLeft(e, x);
         Canvas.SetTop(e, tl.Y + Math.Max(0, (pillH - size.Height) / 2));

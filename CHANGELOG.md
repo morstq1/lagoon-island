@@ -2,6 +2,25 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.16.0 — 2026-12-15
+
+Everything promised for December 16 and 18, out early.
+
+- **Island position:** top center (as before), left edge, right edge or on the taskbar — pick in Behavior settings.
+- **Audio output in one click:** switch speakers/headphones right from the island.
+- **Folder widget and six widget sizes:** a folder with your files as a widget, and every widget in six sizes.
+- **Temperatures and fans, honestly:** GPU temperature and fan, ACPI zone where Windows exposes them; what Windows does not expose without admin/drivers is labelled as such, never faked.
+- **New Year mode:** garland on the island, snow that settles on the pill and shakes off, frost on the edges, fireworks on January 1, a Tree widget. Seasonal, with a toggle.
+- **Morning/evening:** the island greets the day with weather and plan, and sums up the evening. With a toggle.
+- **Notification rules:** quiet hours, a muted-apps list, and the island edge flashes in the app's color.
+- **Положение острова:** сверху по центру (как раньше), у левого края, у правого края или на панели задач — выбор в настройках поведения.
+- **Вывод звука в один клик:** переключение колонки/наушники прямо из острова.
+- **Виджет «Папка» и шесть размеров виджетов:** папка с файлами виджетом, все виджеты в шести размерах.
+- **Температуры и вентиляторы честно:** температура и вентилятор GPU, зона ACPI, где Windows отдаёт; что без админа/драйверов не отдаётся — так и подписано, без фейков.
+- **Новогодний режим:** гирлянда на острове, снег оседает на пилюле и осыпается, иней по краям, салют 1 января, виджет «Ёлка». Сезонно, с переключателем.
+- **Утро/вечер:** остров встречает день погодой и планом, вечером подводит итог. С переключателем.
+- **Правила уведомлений:** тихие часы, список заглушённых приложений, вспышка края острова цветом приложения.
+
 ## 2.15.2 — 2026-12-15
 
 - **Clawd's hat sits straight now:** the seasonal hat is anchored to the character frame, its brim rests on the top edge and it follows the walk and the hop. The same fit applies to Claude, the fish and the weather winter hat.

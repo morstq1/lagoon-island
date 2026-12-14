@@ -2,7 +2,7 @@ using System.Windows;
 
 namespace Lagoon.Services;
 
-/// <summary>A widget grid's measures: a cell and the gutter between cells (S = 2×2 cells, M = 4×2, L = 4×4).</summary>
+/// <summary>A widget grid's measures: a cell and the gutter between cells (the six sizes are 2×2 to 6×4 cells).</summary>
 public readonly record struct GridSpec(double Cell, double Gutter)
 {
     public double Step => Cell + Gutter;

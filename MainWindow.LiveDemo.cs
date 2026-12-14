@@ -13,7 +13,7 @@ namespace Lagoon;
 ///   idle on|off · music · timer &lt;min&gt; · timer off · download · discord on|off · message &lt;who&gt;|&lt;text&gt;
 ///   cmd &lt;text&gt; · cmd off · char &lt;id&gt; · emote &lt;name&gt; · typing on|off · claude-ask · claude-done
 ///   expand &lt;tab&gt; · compact · aura &lt;id&gt; · sketch on|off · dock on|off · hover on|off
-///   clock HH:mm|off · sleep on|off · game on|off · remind <text> · pomodoro · appsearch <text>|off · fps <n>|off · quit
+///   clock HH:mm|off · position top|left|right|taskbar · sleep on|off · game on|off · remind <text> · pomodoro · appsearch <text>|off · fps <n>|off · quit
 /// </summary>
 public partial class MainWindow
 {
@@ -157,6 +157,9 @@ public partial class MainWindow
             case "dock":
                 _settings.Docked = arg == "on";
                 UpdateShape(false);
+                break;
+            case "position":   // position top|left|right|taskbar
+                SetIslandPosition(arg);
                 break;
             case "clock":   // clock 08:00 · clock off
                 _demoClock = arg == "off" ? null : arg;

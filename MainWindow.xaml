@@ -312,7 +312,7 @@
             </Button>
             <TextBlock x:Name="ExpandedTime" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"/>
             <RadioButton x:Name="TabSettings" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Настройки" ToolTip="Настройки" Tag="&#xE713;" Checked="Tab_Checked"/>
-            <Button Style="{StaticResource IconButton}" Width="30" Height="30" FontSize="12" Content="&#xE70E;"
+            <Button x:Name="HideHeaderButton" Style="{StaticResource IconButton}" Width="30" Height="30" FontSize="12" Content="&#xE70E;"
                     ToolTip="Спрятать (или смахните вверх)" Click="HideIsland_Click"/>
           </StackPanel>
 
@@ -1042,6 +1042,15 @@
                   </StackPanel>
                 </Border>
                 </UniformGrid>
+                <!-- sound output: speakers / headphones / monitor, one click switches the Windows default -->
+                <Border x:Name="OutputTile" Style="{StaticResource Tile}" Margin="0,0,0,8">
+                  <StackPanel>
+                    <TextBlock Style="{StaticResource Caption}" Text="ВЫВОД ЗВУКА"/>
+                    <WrapPanel x:Name="OutputDevices" Margin="0,8,0,0"/>
+                    <TextBlock x:Name="OutputStatus" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,4,0,0"
+                               TextWrapping="Wrap"/>
+                  </StackPanel>
+                </Border>
                 <Border x:Name="MixerTile" Style="{StaticResource Tile}" Margin="0,0,0,8" Visibility="Collapsed">
                   <StackPanel>
                     <TextBlock Style="{StaticResource Caption}" Text="ГРОМКОСТЬ ПРОГРАММ"/>
@@ -1056,6 +1065,7 @@
                       <Grid Height="5"><Border Background="{DynamicResource TrackBg}" CornerRadius="2.5"/>
                         <Border Background="{DynamicResource AccentBlue}" CornerRadius="2.5" RenderTransformOrigin="0,0.5">
                           <Border.RenderTransform><ScaleTransform x:Name="CpuBar" ScaleX="0"/></Border.RenderTransform></Border></Grid>
+                      <TextBlock x:Name="CpuSensorText" Style="{StaticResource Muted}" FontSize="10.5" Margin="0,6,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
                   </Border>
                   <Border Style="{StaticResource Tile}" Margin="5,0,5,0">
@@ -1065,6 +1075,7 @@
                       <Grid Height="5"><Border Background="{DynamicResource TrackBg}" CornerRadius="2.5"/>
                         <Border Background="{DynamicResource Accent}" CornerRadius="2.5" RenderTransformOrigin="0,0.5">
                           <Border.RenderTransform><ScaleTransform x:Name="GpuBar" ScaleX="0"/></Border.RenderTransform></Border></Grid>
+                      <TextBlock x:Name="GpuSensorText" Style="{StaticResource Muted}" FontSize="10.5" Margin="0,6,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
                   </Border>
                   <Border Style="{StaticResource Tile}" Margin="5,0,0,0">
@@ -1077,6 +1088,8 @@
                     </StackPanel>
                   </Border>
                 </UniformGrid>
+                <TextBlock Style="{StaticResource Muted}" FontSize="10.5" Margin="2,6,0,0" TextWrapping="Wrap"
+                           Text="Обороты вентилятора процессора Windows не отдаёт без драйвера производителя."/>
                 <UniformGrid Columns="2" Margin="0,8,0,0">
                   <!-- Discord voice -->
                   <Border Style="{StaticResource Tile}" Margin="0,0,5,0">
@@ -1703,6 +1716,26 @@
                 <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
                   <StackPanel>
                     <DockPanel Margin="0,0,0,6">
+                      <TextBlock Text="Новогодний режим" FontSize="12.5" VerticalAlignment="Center"/>
+                      <Border Background="{DynamicResource TileBg}" CornerRadius="13" Padding="2" HorizontalAlignment="Right">
+                        <StackPanel Orientation="Horizontal">
+                          <RadioButton x:Name="NewYearAutoRadio" Style="{StaticResource Segment}" GroupName="NewYearMode" Content="По сезону" Checked="NewYearMode_Checked"/>
+                          <RadioButton x:Name="NewYearOnRadio" Style="{StaticResource Segment}" GroupName="NewYearMode" Content="Вкл" Checked="NewYearMode_Checked"/>
+                          <RadioButton x:Name="NewYearOffRadio" Style="{StaticResource Segment}" GroupName="NewYearMode" Content="Выкл" Checked="NewYearMode_Checked"/>
+                        </StackPanel>
+                      </Border>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"
+                               Text="Гирлянда по краю пилюли, снег оседает на ней и осыпается от клика или встряхивания, иней по углам. По сезону — с 1 декабря по 15 января. Салют — 1 января в полночь; со статичным островом и облегчённой графикой всё рисуется неподвижно."/>
+                    <Button Style="{StaticResource GhostPill}" HorizontalAlignment="Left" Padding="12,6"
+                            Content="Запустить салют" Click="Fireworks_Click"
+                            ToolTip="Тот самый, что будет 1 января в полночь, — проверить сейчас"/>
+                  </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Tile}" Margin="0,0,0,10">
+                  <StackPanel>
+                    <DockPanel Margin="0,0,0,6">
                       <TextBlock Text="Движение" FontSize="12.5" VerticalAlignment="Center"/>
                       <Border Background="{DynamicResource TileBg}" CornerRadius="13" Padding="2" HorizontalAlignment="Right">
                         <StackPanel Orientation="Horizontal">
@@ -1827,6 +1860,15 @@
                     <CheckBox x:Name="YieldSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Уступать курсору"/>
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,-4,0,6"
                                Text="Курсор пролетает по острову (в игре, по пути к вкладкам) — остров становится прозрачным и пропускает клики к окну под ним. Задержите на нём курсор или упритесь в верхний край — и он вернётся. В играх на весь экран не мешает совсем."/>
+                    <DockPanel Margin="0,0,0,6">
+                      <ComboBox x:Name="PositionBox" DockPanel.Dock="Right" Style="{StaticResource SoftCombo}" Width="220"
+                                SelectionChanged="PositionBox_Changed"/>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Положение острова" FontSize="13"/>
+                      </StackPanel>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,-4,0,6"
+                               Text="У края экрана остров раскрывается внутрь экрана, а на панели задач — вверх. Перетаскиванием он сдвигается вдоль края, броском за край прячется. «Своё место для каждой программы» и стиль «У края» работают только сверху и вернутся, когда выберете «Сверху по центру»."/>
                     <CheckBox x:Name="PlacePerAppSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Своё место для каждой программы"/>
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,-4,0,6"
                                Text="Передвиньте остров, пока программа впереди, — он запомнит это место и будет сам уезжать туда, когда она впереди. «Выровнять по центру» в меню острова возвращает этой программе обычное место."/>
@@ -2001,6 +2043,30 @@
                     <CheckBox x:Name="NotifySwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Сообщения Telegram, Discord, Viber… на острове"/>
                     <CheckBox x:Name="NotifyAllSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Уведомления всех приложений, не только мессенджеров"/>
                     <TextBlock x:Name="NotifyHint" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,-4,0,8" Visibility="Collapsed"/>
+                    <CheckBox x:Name="NotifyFlashSwitch" Style="{StaticResource Switch}" Click="NotifyRules_Click" Content="Вспышка края острова цветом приложения"
+                              ToolTip="Край острова вспыхивает цветом приложения, от которого пришло уведомление"/>
+                    <CheckBox x:Name="NotifyQuietSwitch" Style="{StaticResource Switch}" Click="NotifyRules_Click" Content="Тихие часы для уведомлений"
+                              ToolTip="В тихие часы остров не показывает уведомления — растёт только счётчик непрочитанных"/>
+                    <StackPanel x:Name="NotifyQuietRow" Orientation="Horizontal" Margin="18,0,0,8" Visibility="Collapsed">
+                      <TextBlock Text="с" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                      <Button Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="11" Content="&#xE738;" Tag="-" Click="NotifyQuietFrom_Click"/>
+                      <TextBlock x:Name="NotifyQuietFromLabel" Width="46" TextAlignment="Center" FontSize="12.5" VerticalAlignment="Center"/>
+                      <Button Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="11" Content="&#xE710;" Tag="+" Click="NotifyQuietFrom_Click"/>
+                      <TextBlock Text="до" FontSize="12.5" VerticalAlignment="Center" Margin="12,0,6,0"/>
+                      <Button Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="11" Content="&#xE738;" Tag="-" Click="NotifyQuietTo_Click"/>
+                      <TextBlock x:Name="NotifyQuietToLabel" Width="46" TextAlignment="Center" FontSize="12.5" VerticalAlignment="Center"/>
+                      <Button Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="11" Content="&#xE710;" Tag="+" Click="NotifyQuietTo_Click"/>
+                    </StackPanel>
+                    <TextBlock Text="Не показывать уведомления от" FontSize="13" Margin="0,6,0,2"/>
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,6"
+                               Text="Нажмите на приложение, чтобы остров совсем не показывал его уведомления. Здесь те, от которых уведомления уже приходили."/>
+                    <WrapPanel x:Name="NotifyMuteChips"/>
+                    <TextBlock x:Name="NotifyMuteEmpty" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"
+                               Text="Пока пусто: уведомлений ещё не приходило."/>
+                    <CheckBox x:Name="MorningCardSwitch" Style="{StaticResource Switch}" Click="NotifyRules_Click" Content="Утренняя карточка: погода и план дня"
+                              ToolTip="Один раз в день утром, при первом появлении острова"/>
+                    <CheckBox x:Name="EveningCardSwitch" Style="{StaticResource Switch}" Click="NotifyRules_Click" Content="Вечерняя карточка: итог дня"
+                              ToolTip="Один раз в день вечером: фокус-сессии, дела, завтрашний план"/>
                     <CheckBox x:Name="AutostartSwitch" Style="{StaticResource Switch}" Click="Autostart_Click" Content="Запускать вместе с Windows"/>
                     <CheckBox x:Name="CleanDesktopSwitch" Style="{StaticResource Switch}" Click="CleanDesktopSwitch_Click"
                               Content="Чистый рабочий стол: прятать значки"/>
@@ -2018,7 +2084,7 @@
                                 SelectionChanged="VpnProfileBox_SelectionChanged"/>
                       <TextBlock x:Name="VpnProfileHint" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,6"/>
                     </StackPanel>
-                    <Button Style="{StaticResource AccentPill}" HorizontalAlignment="Left" Margin="0,12,0,0" Padding="14,7"
+                    <Button x:Name="AlignButton" Style="{StaticResource AccentPill}" HorizontalAlignment="Left" Margin="0,12,0,0" Padding="14,7"
                             Click="ResetPosition_Click" ToolTip="Поставить остров ровно по центру вверху экрана">
                       <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE8E3;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0"/>
@@ -2192,6 +2258,11 @@
         <!-- ripples from clicks spread here (clipped to the island) -->
         <Canvas x:Name="RippleLayer" IsHitTestVisible="False"/>
       </Grid>
+      <!-- a notification flashes the island's edge in the app's colour -->
+      <v:EdgeFlashView x:Name="EdgeFlashLayer" IsHitTestVisible="False"/>
+      <!-- New Year mode: garland, settled snow, frost, fireworks (drawn in code, never takes clicks;
+           shed snow and sparks may fall past the pill, so this layer is not clipped to it) -->
+      <v:NewYearView x:Name="NewYearLayer" IsHitTestVisible="False" Visibility="Collapsed"/>
       </Grid>
     </Border>
   </Grid>

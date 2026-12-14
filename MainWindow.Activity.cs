@@ -124,12 +124,16 @@ public partial class MainWindow
         if (_flashAt.TryGetValue(name, out var at) && now - at < TimeSpan.FromSeconds(8)) return;   // one blink series = one notice
         _flashAt[name] = now;
 
+        var app = ProgressWatcher.Friendly(name);
+        RememberSeenApp(app);
+        var verdict = NotifyVerdictFor(app);
+        if (verdict == NotifyVerdict.Muted) return;   // a muted app: ignored altogether
         _unread++;
         Log.Write("taskbar blink: " + name);
-        if (FocusMode.IsOn) return;
-        var app = ProgressWatcher.Friendly(name);
+        if (FocusMode.IsOn || verdict == NotifyVerdict.Quiet) return;   // quiet: only the counter grows
+        FlashEdge(app);
         WhenNotTyping(() => ShowToast("", app, L.T("Новое сообщение"), () => Native.SetForegroundWindow(window),
-            new SolidColorBrush(Color.FromRgb(0x2A, 0xAB, 0xEE)), ms: 4500, keep: true));
+            new SolidColorBrush(Theme.Parse(NotificationRules.AppColorHex(app)) ?? Color.FromRgb(0x2A, 0xAB, 0xEE)), ms: 4500, keep: true));
     }
 
     // ------------------------------------------------------------------ the monitor the mouse is on
@@ -150,6 +154,16 @@ public partial class MainWindow
         if (_otherMonitor != cur.DeviceName) { _otherMonitor = cur.DeviceName; _otherMonitorSince = now; return; }
         if (now - _otherMonitorSince < TimeSpan.FromSeconds(1.2)) return;   // just passing through
         _otherMonitor = "";
+
+        if (EdgeAnchored)
+        {
+            // the same edge of the other screen, at the same spot along it: it floats over
+            _settings.IslandMonitor = cur.DeviceName;
+            _settings.Save();
+            GlideToAnchor(fromCurrent: true);
+            Kick(3);
+            return;
+        }
 
         // the same spot on the other screen: as far from its left edge (as a share of its width), as far from its top
         double share = ((Left + Width / 2) * dpi - mine.Bounds.Left) / Math.Max(1, mine.Bounds.Width);

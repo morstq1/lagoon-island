@@ -225,6 +225,10 @@ public partial class MainWindow
         NotifySwitch.IsChecked = _settings.MirrorNotifications;
         RefreshNotifyHint();
         NotifyAllSwitch.IsChecked = _settings.MirrorAllApps;
+        NewYearAutoRadio.IsChecked = _settings.NewYearMode is not ("on" or "off");
+        NewYearOnRadio.IsChecked = _settings.NewYearMode == "on";
+        NewYearOffRadio.IsChecked = _settings.NewYearMode == "off";
+        RefreshNotifyRulesUi();
         ColorBox.Text = _settings.IslandColor;
         HomeActionsChip.IsChecked = _settings.HomeActions;
         HomeMusicChip.IsChecked = _settings.HomeMusic;
@@ -232,6 +236,8 @@ public partial class MainWindow
         HomeAppsChip.IsChecked = _settings.HomeApps;
         HoverSwitch.IsChecked = _settings.ExpandOnHover;
         YieldSwitch.IsChecked = _settings.YieldToCursor;
+        FillPositionBox();
+        UpdateHideHint();
         PlacePerAppSwitch.IsChecked = _settings.PlacePerApp;
         FullscreenSwitch.IsChecked = _settings.HideInFullscreen;
         StaticSwitch.IsChecked = _settings.StaticIsland;
@@ -348,7 +354,7 @@ public partial class MainWindow
         if (_settings.PlacePerApp != (PlacePerAppSwitch.IsChecked == true))
         {
             _settings.PlacePerApp = PlacePerAppSwitch.IsChecked == true;
-            if (!_settings.PlacePerApp && _placeOwner != null) { _placeOwner = null; FloatToPlace(); }   // off: back to the usual place
+            if (!_settings.PlacePerApp && _placeOwner != null) { _placeOwner = null; if (!EdgeAnchored) FloatToPlace(); }   // off: back to the usual place
         }
         _settings.HideInFullscreen = FullscreenSwitch.IsChecked == true;
         if (_settings.StaticIsland != (StaticSwitch.IsChecked == true))
@@ -390,14 +396,81 @@ public partial class MainWindow
         RefreshNotifyHint();
         _settings.MirrorAllApps = NotifyAllSwitch.IsChecked == true;
         _settings.Save();
+        ApplyAtmosphere();   // the static island stills the garland at once
     }
 
-    /// <summary>"Pin at the top centre": float home to the exact top centre and lock it there.</summary>
+    /// <summary>Where the hidden handle lies, said plainly under the hide button (and in its tooltip):
+    /// at the top in the classic place, at the island's edge in the anchored ones.</summary>
+    private void UpdateHideHint()
+    {
+        if (HideIslandHint != null)
+            HideIslandHint.Text = (EdgeAnchored, HotkeyOn("hide")) switch
+            {
+                (true, true) => L.F("Остров спрячется, у края экрана останется тонкая полоска. Вернуть его можно клавишами {0}, кликом по полоске или из значка в трее.", DisplayHotkey("hide")),
+                (true, false) => L.T("Остров спрячется, у края экрана останется тонкая полоска. Вернуть его можно кликом по полоске или из значка в трее."),
+                (false, true) => L.F("Остров спрячется, сверху останется тонкая полоска. Вернуть его можно клавишами {0}, кликом по полоске или из значка в трее.", DisplayHotkey("hide")),
+                _ => L.T("Остров спрячется, сверху останется тонкая полоска. Вернуть его можно кликом по полоске или из значка в трее."),
+            };
+        if (HideIslandButton != null)
+            HideIslandButton.ToolTip = (EdgeAnchored, HotkeyOn("hide")) switch
+            {
+                (true, true) => L.F("Скрыть остров с экрана. Вернуть — {0}, клик по полоске у края или из трея", DisplayHotkey("hide")),
+                (true, false) => L.T("Скрыть остров с экрана. Вернуть — клик по полоске у края или из трея"),
+                (false, true) => L.F("Скрыть остров с экрана. Вернуть — {0}, клик по полоске сверху или из трея", DisplayHotkey("hide")),
+                _ => L.T("Скрыть остров с экрана. Вернуть — клик по полоске сверху или из трея"),
+            };
+    }
+
+    private bool _fillingPosition;
+
+    /// <summary>The island-position picker: the top centre, a side, the taskbar.</summary>
+    private void FillPositionBox()
+    {
+        _fillingPosition = true;
+        try
+        {
+            PositionBox.Items.Clear();
+            foreach (var (id, name) in new[]
+                     {
+                         ("top", "Сверху по центру"), ("left", "Слева сбоку"),
+                         ("right", "Справа сбоку"), ("taskbar", "На панели задач"),
+                     })
+                PositionBox.Items.Add(new ComboBoxItem { Content = L.T(name), Tag = id });
+            PositionBox.SelectedIndex = Place switch
+            {
+                IslandPlace.Left => 1,
+                IslandPlace.Right => 2,
+                IslandPlace.Taskbar => 3,
+                _ => 0,
+            };
+        }
+        finally { _fillingPosition = false; }
+    }
+
+    private void PositionBox_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_fillingPosition || _settingsLoading) return;
+        if (PositionBox.SelectedItem is ComboBoxItem { Tag: string id } && id != _settings.IslandPosition)
+        {
+            SetIslandPosition(id);
+            UpdateHideHint();   // the hint follows the place
+        }
+    }
+
+    /// <summary>"Pin at the top centre": the top place, float home to the exact top centre and lock it there.</summary>
     private void PinTopCenter_Click(object sender, RoutedEventArgs e)
     {
         _placeOwner = null;   // the top centre becomes the usual place, not some program's own
         _settings.LockPosition = true;
         LockSwitch.IsChecked = true;
+        if (EdgeAnchored)
+        {
+            // the button says "at the top": the place changes with it, then the align below takes it home
+            _settings.IslandPosition = "top";
+            ApplyDock(animate: false);
+            UpdateHideMenuLabel();
+            FillPositionBox();
+        }
         _settings.Save();
         AlignIsland(forgetAppPlace: false);
     }

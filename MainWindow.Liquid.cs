@@ -47,6 +47,7 @@ public partial class MainWindow
         _skew.Snap(0); _sx.Snap(1); _sy.Snap(1);
         _reach.Snap(0); _lean.Snap(0);
         _leadX.Snap(0); _leadY.Snap(0); _bodyX.Snap(0); _bodyY.Snap(0);
+        _x.Snap(0);
         IslandShift.X = 0;
         IslandShift.Y = _y.Value;
         UpdateShape(false);
@@ -145,7 +146,7 @@ public partial class MainWindow
         }
         // the body goes part of the way; attached to the screen edge it stays put, and floating it never
         // climbs higher than the gap above it
-        double follow = _settings.Docked ? 0 : 0.42;
+        double follow = DockedNow ? 0 : 0.42;
         double bx = vx * follow, by = Math.Max(-Math.Max(0, IslandTopMargin - 2), vy * follow);
         bool changed = Math.Abs(_leadX.Target - vx) + Math.Abs(_leadY.Target - vy) > 0.3 || Math.Abs(_reach.Target - bump) > 0.05;
         _reach.Target = bump;
@@ -352,7 +353,7 @@ public partial class MainWindow
         _reach.Step(dt);
         _lean.Step(dt);
         _leadX.Step(dt); _leadY.Step(dt); _bodyX.Step(dt); _bodyY.Step(dt);
-        IslandShift.X = _bodyX.Value;
+        IslandShift.X = _x.Value + _bodyX.Value;
         IslandShift.Y = _y.Value + _bodyY.Value;
         bool shapeMoving = Liquid && (_ripple > 0 || playing || _audioLevel > 0);
         bool reactive = (ReactiveOn && !Lite && _mode == Mode.Compact &&
@@ -360,12 +361,12 @@ public partial class MainWindow
                         || PullMoving || PullVisible;
         UpdateShape(shapeMoving);
 
-        return shapeMoving || reactive || _posActive || !(_sx.IsSettled && _sy.IsSettled && _skew.IsSettled && _press.IsSettled);
+        return shapeMoving || reactive || _posActive || !_x.IsSettled || !(_sx.IsSettled && _sy.IsSettled && _skew.IsSettled && _press.IsSettled);
     }
 
     private double Radius(double h)
     {
-        double full = _settings.Docked ? Math.Min(h / 2, h <= 60 ? 15 : 28) : Math.Min(h / 2, 32);   // 32: Morph island's largest radius
+        double full = DockedNow ? Math.Min(h / 2, h <= 60 ? 15 : 28) : Math.Min(h / 2, 32);   // 32: Morph island's largest radius
         // the user's choice, from a pill down to nearly square corners
         return Math.Max(Math.Min(4, h / 2), full * Math.Clamp(_settings.Roundness, 0, 100) / 100.0);
     }
@@ -407,9 +408,9 @@ public partial class MainWindow
         }
 
         // the lead point's own movement, on top of what the whole island already moved by
-        Geometry g = bump < 0 ? FlowGeometry(w, h, r, _settings.Docked, _pullPoint, new Vector(_leadX.Value - _bodyX.Value, _leadY.Value - _bodyY.Value))
-                   : liquid && !_settings.Docked ? LiquidGeometry(w, h, r)
-                   : PillGeometry(w, h, r, _settings.Docked, bumpX, bump);
+        Geometry g = bump < 0 ? FlowGeometry(w, h, r, DockedNow, _pullPoint, new Vector(_leadX.Value - _bodyX.Value, _leadY.Value - _bodyY.Value))
+                   : liquid && !DockedNow ? LiquidGeometry(w, h, r)
+                   : PillGeometry(w, h, r, DockedNow, bumpX, bump);
         g.Freeze();
         IslandShape.Data = g;
         IslandShine.Data = g;

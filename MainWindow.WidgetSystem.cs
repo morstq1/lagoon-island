@@ -34,7 +34,9 @@ public partial class MainWindow
         if (_buildSizeOf("system") == WidgetSize.Large && _widgetTicks % 4 == 0) _ = Task.Run(() => _cpuTop.Sample(5)).ContinueWith(t => { if (!t.IsFaulted) _cpuTopNow = t.Result; });
     }
 
-    private WidgetSize _buildSizeOf(string id) => _settings.WidgetSizeOf.TryGetValue(id, out var s) ? s switch { "S" => WidgetSize.Small, "L" => WidgetSize.Large, _ => WidgetSize.Medium } : WidgetSize.Medium;
+    /// <summary>The content tier a widget is set to (the system widget's top list only runs on the large tier).</summary>
+    private WidgetSize _buildSizeOf(string id) =>
+        TierOf(_settings.WidgetSizeOf.TryGetValue(id, out var s) && s.Length == 1 ? FromLetter(s[0]) : WidgetSize.Medium);
 
     private static readonly Color CpuColor = Color.FromRgb(0xFF, 0x5E, 0x7A), GpuColor = Color.FromRgb(0x9B, 0xFF, 0x3A),
                                   RamColor = Color.FromRgb(0x2E, 0xD4, 0xFF), NetColor = Color.FromRgb(0xFF, 0xB3, 0x40);

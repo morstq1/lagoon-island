@@ -75,6 +75,29 @@ public sealed class Settings
     public bool WallpaperPill { get; set; }
     /// <summary>Festive hats on the character by date (Santa hat in December, etc.). Off = never.</summary>
     public bool HolidayHats { get; set; } = true;
+    /// <summary>New Year mode (garland, snow on the pill, frost, fireworks on 1 January): "auto" = in season
+    /// (1 December – 15 January, see NewYear), "on" = always, "off" = never.</summary>
+    public string NewYearMode { get; set; } = "auto";
+    /// <summary>The year whose midnight fireworks already fired (0 = never): they fire once a year.</summary>
+    public int NewYearFireworksYear { get; set; }
+    /// <summary>The tree widget: which ornament slots are hung (see NewYear.OrnamentSlots), and its garland lights.</summary>
+    public List<int> TreeOrnaments { get; set; } = NewYear.DefaultOrnaments().ToList();
+    public bool TreeLights { get; set; } = true;
+    /// <summary>Morning card (the day's plan and weather, once a day) and evening card (the day's summary).</summary>
+    public bool MorningCard { get; set; } = true;
+    public bool EveningCard { get; set; } = true;
+    /// <summary>The day ("yyyy-MM-dd") each card was last shown, "" = never.</summary>
+    public string MorningCardOn { get; set; } = "";
+    public string EveningCardOn { get; set; } = "";
+    /// <summary>Notification rules: quiet hours (only the counter grows), muted apps (ignored altogether),
+    /// and a flash of the island's edge in the app's colour.</summary>
+    public bool NotifyQuietHours { get; set; }
+    public int NotifyQuietFrom { get; set; } = 23;
+    public int NotifyQuietTo { get; set; } = 8;
+    public List<string> NotifyMutedApps { get; set; } = [];
+    /// <summary>Apps whose notifications the island has seen, newest first — the mute chips in Settings.</summary>
+    public List<string> NotifySeenApps { get; set; } = [];
+    public bool NotifyEdgeFlash { get; set; } = true;
     /// <summary>Game mode: a full-screen game hides the island and silences notifications until it ends.</summary>
     public bool GameModeAuto { get; set; }
     /// <summary>Folders the backup reminder watches, where copies go, and how often (days).</summary>
@@ -308,8 +331,16 @@ public sealed class Settings
 
     // behaviour
     public bool HideInFullscreen { get; set; } = true;
-    /// <summary>Attached to the top edge of the screen like a notch (true) or floating pill (false).</summary>
+    /// <summary>Attached to the top edge of the screen like a notch (true) or floating pill (false).
+    /// Only at the top place; at a side or on the taskbar the island floats and this is kept for the return.</summary>
     public bool Docked { get; set; }
+    /// <summary>Where the island lives: "top" (the free place, CenterX/Top), "left", "right" or "taskbar"
+    /// (anchored to that edge of its monitor, opening inward; see IslandPlacement).</summary>
+    public string IslandPosition { get; set; } = "top";
+    /// <summary>Along the anchored edge, 0…1 of its length (0.5 = the middle); a drag along the edge moves it.</summary>
+    public double IslandEdgeOffset { get; set; } = 0.5;
+    /// <summary>The monitor (device name) the anchored island belongs to; "" = the primary one.</summary>
+    public string IslandMonitor { get; set; } = "";
     public bool ExpandOnHover { get; set; } = true;
     /// <summary>A cursor flying onto the island over another window (a game, a hand on its way to the tabs) goes through it.</summary>
     public bool YieldToCursor { get; set; } = true;
@@ -518,8 +549,10 @@ public sealed class Settings
     public int WaterGoal { get; set; } = 8;
     public string CountdownTitle { get; set; } = "";
     public DateTime? CountdownDate { get; set; }
-    /// <summary>Per widget: its size (S, M, L), accent (hex), how much glass (0..1); the world clock's cities.</summary>
+    /// <summary>Per widget: its size (S, M, T, L, W, X — see WidgetSizes), accent (hex), how much glass (0..1); the world clock's cities.</summary>
     public Dictionary<string, string> WidgetSizeOf { get; set; } = [];
+    /// <summary>The folder widget's folder ("" until one is chosen).</summary>
+    public string WidgetFolderPath { get; set; } = "";
     public Dictionary<string, string> WidgetAccentOf { get; set; } = [];
     public Dictionary<string, double> WidgetGlassOf { get; set; } = [];
     public bool WidgetTipShown { get; set; }
@@ -655,6 +688,10 @@ public sealed class Settings
         s.RecordHotkey ??= "Ctrl+Alt+R";
         s.ThemeHotkey ??= "Ctrl+Alt+T";
         s.CommandHotkey ??= "Alt+Space";
+        s.IslandPosition ??= "top";
+        s.IslandMonitor ??= "";
+        if (double.IsNaN(s.IslandEdgeOffset)) s.IslandEdgeOffset = 0.5;
+        s.IslandEdgeOffset = Math.Clamp(s.IslandEdgeOffset, 0, 1);
         s.VpnAppName ??= "";
         s.VpnAppPath ??= "";
         s.VpnProfile ??= "";
@@ -662,6 +699,14 @@ public sealed class Settings
         if (string.IsNullOrWhiteSpace(s.StartTab)) s.StartTab = "TabHome";
         s.CustomCommands ??= [];
         s.CustomCommands.RemoveAll(c => c == null || string.IsNullOrWhiteSpace(c.Name) || string.IsNullOrWhiteSpace(c.Value));
+        s.NewYearMode ??= "auto";
+        s.TreeOrnaments = NewYear.CleanOrnaments(s.TreeOrnaments);
+        s.MorningCardOn ??= "";
+        s.EveningCardOn ??= "";
+        s.NotifyMutedApps = (s.NotifyMutedApps ?? []).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        s.NotifySeenApps = (s.NotifySeenApps ?? []).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Take(24).ToList();
+        s.NotifyQuietFrom = ((s.NotifyQuietFrom % 24) + 24) % 24;
+        s.NotifyQuietTo = ((s.NotifyQuietTo % 24) + 24) % 24;
         if (existed) s.Onboarded = true;   // people who already use it never get the welcome steps
         if (s.Version < CurrentVersion)
         {

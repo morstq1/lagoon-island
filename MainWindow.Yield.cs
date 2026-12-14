@@ -46,7 +46,7 @@ public partial class MainWindow
         catch (InvalidOperationException) { return; }
         var p = new Point(cursor.X, cursor.Y);
         bool inside = island.Contains(p);
-        bool top = inside && p.Y <= System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point(cursor.X, cursor.Y)).Bounds.Top + 1;
+        bool top = inside && AtAnchorEdge(cursor);   // pressed to its own edge: it means the island
         bool under = inside && (_testWindowUnder ?? WindowUnder(island));
         int change = _yield.Step(_yieldClock.ElapsedMilliseconds, p, inside, top, under, _gameMode || _fullscreenFront);
         if (change > 0) StartYield();
@@ -114,7 +114,7 @@ public partial class MainWindow
     {
         if (app == _frontApp) return;
         _frontApp = app;
-        if (!_settings.PlacePerApp || _settings.LockPosition || _dragging || _hidden || _editMode) return;   // pinned: it stays
+        if (!_settings.PlacePerApp || EdgeAnchored || _settings.LockPosition || _dragging || _hidden || _editMode) return;   // pinned or anchored: it stays
         string? slot = app != null && _settings.AppPlaces.ContainsKey(app) ? app : null;
         if (slot == _placeOwner) return;
         _placeOwner = slot;
@@ -122,7 +122,7 @@ public partial class MainWindow
     }
 
     /// <summary>A drag begins: the place it ends at belongs to the program in front (or is the usual one).</summary>
-    private void OnDragStarted() => _placeOwner = _settings.PlacePerApp ? _frontApp : null;
+    private void OnDragStarted() => _placeOwner = _settings.PlacePerApp && !EdgeAnchored ? _frontApp : null;
 
     private (double Cx, double Top) PlaceOf(string? slot) =>
         slot != null && _settings.AppPlaces.TryGetValue(slot, out var at) && at.Length == 2
@@ -135,7 +135,7 @@ public partial class MainWindow
         _px.Snap(Left);
         _py.Snap(Top);
         _px.Target = cx - Width / 2;
-        _py.Target = _settings.Docked ? MonitorTop() : top;
+        _py.Target = DockedNow ? MonitorTop() : top;
         _posActive = true;
         StartRendering();
     }

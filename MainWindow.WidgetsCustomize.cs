@@ -22,25 +22,75 @@ public partial class MainWindow
 
     // ------------------------------------------------------------------ sizes
 
-    /// <summary>The sizes a widget looks good in (S, M, L).</summary>
+    /// <summary>
+    /// The sizes a widget looks good in, of the six (S 2×2, M 4×2, T 2×4, L 4×4, W 6×2, X 6×4 cells).
+    /// Most take all six; the exceptions are layouts that need a minimum width or height to stay readable:
+    /// the month and the world clock need width, the lists need width, the calculator's keys need both.
+    /// </summary>
     private static string SizesOf(WidgetKind k) => k.Id switch
     {
-        "music" => "SML", "weather" => "SML", "clock" => "SL", "calendar" => "SM", "month" => "ML", "worldclock" => "ML",
-        "sun" => "SM", "photos" => "SML", "notes" => "SML", "todo" or "reminders" or "clipboard" or "launcher" or "top" => "ML",
-        "calc" => "L", "system" => "SML", "breathe" => "SML",
-        _ => "SM",
+        "calc" => "LX",
+        "month" or "worldclock" => "MWLX",
+        "todo" or "reminders" or "clipboard" or "launcher" or "top" => "MTLWX",
+        _ => WidgetSizes.All,
     };
 
-    private static char Letter(WidgetSize s) => s switch { WidgetSize.Small => 'S', WidgetSize.Medium => 'M', _ => 'L' };
-    private static WidgetSize FromLetter(char c) => c switch { 'S' => WidgetSize.Small, 'L' => WidgetSize.Large, _ => WidgetSize.Medium };
+    private static char Letter(WidgetSize s) => s switch
+    {
+        WidgetSize.Small => 'S', WidgetSize.Tall => 'T', WidgetSize.Large => 'L',
+        WidgetSize.Wide => 'W', WidgetSize.ExtraLarge => 'X', _ => 'M',
+    };
+    private static WidgetSize FromLetter(char c) => c switch
+    {
+        'S' => WidgetSize.Small, 'T' => WidgetSize.Tall, 'L' => WidgetSize.Large,
+        'W' => WidgetSize.Wide, 'X' => WidgetSize.ExtraLarge, _ => WidgetSize.Medium,
+    };
+
+    /// <summary>How many grid cells a size spans.</summary>
+    private static (int Cols, int Rows) CellsOf(WidgetSize s) => WidgetSizes.Cells(Letter(s));
+
+    /// <summary>
+    /// The content layout a size is built with: narrow cards get the small layout, wide-short the medium,
+    /// tall-wide the large (see WidgetSizes.TierLetter) — the builders only ever see these three.
+    /// </summary>
+    private static WidgetSize TierOf(WidgetSize s) => FromLetter(WidgetSizes.TierLetter(Letter(s)));
+
+    /// <summary>A size's name, and the name with its cells ("Широкий · 6×2") for menus.</summary>
+    private static string SizeName(WidgetSize s) => s switch
+    {
+        WidgetSize.Small => L.T("Маленький"), WidgetSize.Medium => L.T("Средний"), WidgetSize.Tall => L.T("Высокий"),
+        WidgetSize.Large => L.T("Большой"), WidgetSize.Wide => L.T("Широкий"), _ => L.T("Очень большой"),
+    };
+    private static string SizeLabel(WidgetSize s)
+    {
+        var (cols, rows) = CellsOf(s);
+        return $"{SizeName(s)} · {cols}×{rows}";
+    }
 
     /// <summary>The size the user chose for this widget (if it allows it), else its own.</summary>
     private WidgetSize SizeFor(WidgetKind k) =>
         _settings.WidgetSizeOf.TryGetValue(k.Id, out var s) && s.Length == 1 && SizesOf(k).Contains(s[0]) ? FromLetter(s[0]) : k.Size;
 
-    /// <summary>What a widget is being built as right now (its size, its accent): the builders read these.</summary>
+    /// <summary>
+    /// What a widget is being built as right now: the builders read these. _buildSize is the content tier
+    /// (Small, Medium or Large); _buildSpan and _buildCells are the card's real size, for the builders
+    /// that fill however much room they are given (lists, the folder's file grid).
+    /// </summary>
     private WidgetSize _buildSize = WidgetSize.Medium;
+    private WidgetSize _buildSpan = WidgetSize.Medium;
+    private (int Cols, int Rows) _buildCells = (4, 2);
     private Color? _buildAccent;
+
+    /// <summary>Says what size the next build is: its tier for the layout, its cells for the filling.</summary>
+    private void SetBuildSize(WidgetSize s)
+    {
+        _buildSpan = s;
+        _buildCells = CellsOf(s);
+        _buildSize = TierOf(s);
+    }
+
+    /// <summary>A tall card (4 rows) shows a long list even when its layout tier is small or medium.</summary>
+    private bool _buildTall => _buildCells.Rows >= 4;
 
     private Color? AccentOf(string id) =>
         _settings.WidgetAccentOf.TryGetValue(id, out var hex) && TryColor(hex, out var c) ? c : null;
@@ -365,20 +415,22 @@ public partial class MainWindow
         head.Children.Add(done); head.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { icon, title } });
         stack.Children.Add(head);
 
-        // size: a segmented control of the sizes this widget has
+        // size: a segmented control of the sizes this widget has (six wrap into two rows of three)
         var sizes = SizesOf(kind);
         if (sizes.Length > 1)
         {
             stack.Children.Add(Head(L.T("Размер")));
-            var seg = new StackPanel { Orientation = Orientation.Horizontal };
+            var seg = new WrapPanel();
             var current = SizeFor(kind);
             foreach (var ch in sizes)
             {
                 var size = FromLetter(ch);
                 var (sw, sh) = SizeOf(size);
-                var shape = new Border { Width = sw / 12, Height = sh / 12, CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1.4), BorderBrush = white, Margin = new Thickness(0, 0, 0, 5), HorizontalAlignment = HorizontalAlignment.Center };
-                var label = new TextBlock { Text = size switch { WidgetSize.Small => L.T("Маленький"), WidgetSize.Medium => L.T("Средний"), _ => L.T("Большой") }, FontSize = 12, Foreground = white, HorizontalAlignment = HorizontalAlignment.Center };
-                var cellContent = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { shape, label } };
+                var (cols, rows) = CellsOf(size);
+                var shape = new Border { Width = sw / 14, Height = sh / 14, CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1.4), BorderBrush = white, Margin = new Thickness(0, 0, 0, 4), HorizontalAlignment = HorizontalAlignment.Center };
+                var label = new TextBlock { Text = SizeName(size), FontSize = 11.5, Foreground = white, HorizontalAlignment = HorizontalAlignment.Center };
+                var cells = new TextBlock { Text = $"{cols}×{rows}", FontSize = 10, Foreground = dim, HorizontalAlignment = HorizontalAlignment.Center };
+                var cellContent = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { shape, label, cells } };
                 bool on = size == current;
                 var cell = WKey(cellContent, on ? Solid(0xFF, 0xFF, 0xFF, 0x40) : Brushes.Transparent, null, () =>
                 {
@@ -386,8 +438,8 @@ public partial class MainWindow
                     _settings.Save();
                     RebuildWidget(id);
                     ShowWidgetEditor(id);
-                }, 88, 64, 14, evenWhenEditing: true);
-                cell.Margin = new Thickness(0, 0, 4, 0);
+                }, 92, 66, 14, evenWhenEditing: true);
+                cell.Margin = new Thickness(0, 0, 4, 4);
                 seg.Children.Add(cell);
             }
             stack.Children.Add(GlassGroup(seg, 20));
@@ -557,6 +609,18 @@ public partial class MainWindow
                     ToolTip = L.T("Едва заметная дымка, капли, снег или тёплый блик — по погоде за окном"),
                 };
                 chip.MouseLeftButtonUp += (_, e) => { e.Handled = true; _settings.WeatherAtmosphere = !_settings.WeatherAtmosphere; _settings.Save(); RebuildWidget("weather"); ShowWidgetEditor("weather"); };
+                return chip;
+            }
+            case "tree":
+            {
+                var chip = new Border
+                {
+                    CornerRadius = new CornerRadius(13), Padding = new Thickness(10, 4, 10, 5), Cursor = Cursors.Hand, HorizontalAlignment = HorizontalAlignment.Left,
+                    Background = _settings.TreeLights ? Solid(0x0A, 0x84, 0xFF) : Solid(0xFF, 0xFF, 0xFF, 0x1E),
+                    Child = new TextBlock { Text = L.T("Гирлянда на ёлке"), FontSize = 12, Foreground = white },
+                    ToolTip = L.T("Огоньки на ёлке. Игрушки вешаются и снимаются нажатием прямо на карточке"),
+                };
+                chip.MouseLeftButtonUp += (_, e) => { e.Handled = true; _settings.TreeLights = !_settings.TreeLights; _settings.Save(); TickWidgets(); ShowWidgetEditor("tree"); };
                 return chip;
             }
             case "photos":
@@ -730,6 +794,34 @@ public partial class MainWindow
             case "launcher":
             {
                 return WKey(W(L.T("Выбрать приложения в доке острова…"), 13, FontWeights.SemiBold, white), null, null, () => { _widgetEditor?.Close(); OpenTab(TabHome); }, double.NaN, 34, 17, evenWhenEditing: true);
+            }
+            case "folder":
+            {
+                var panel = new StackPanel();
+                string path = _settings.WidgetFolderPath;
+                panel.Children.Add(new TextBlock
+                {
+                    Text = path.Length > 0 ? path : L.T("Папка не выбрана"), FontSize = 11.5, Foreground = white,
+                    TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 0, 8),
+                });
+                var row = new StackPanel { Orientation = Orientation.Horizontal };
+                // the editor closes first: a dialog over it would close it mid-way (as with the photos folder)
+                var choose = WKey(W(path.Length > 0 ? L.T("Сменить папку…") : L.T("Выбрать папку…"), 13, FontWeights.SemiBold, white), null, null, () =>
+                {
+                    _widgetEditor?.Close();
+                    Dispatcher.BeginInvoke(() => ChooseWidgetFolder(() => { if (_widgets.ContainsKey("folder")) ShowWidgetEditor("folder"); }));
+                }, double.NaN, 34, 17, evenWhenEditing: true);
+                choose.Padding = new Thickness(14, 0, 14, 0);
+                row.Children.Add(choose);
+                if (path.Length > 0)
+                {
+                    var open = WKey(W(L.T("Открыть папку"), 13, FontWeights.SemiBold, white), null, null, OpenWidgetFolder, double.NaN, 34, 17, evenWhenEditing: true);
+                    open.Padding = new Thickness(14, 0, 14, 0);
+                    open.Margin = new Thickness(8, 0, 0, 0);
+                    row.Children.Add(open);
+                }
+                panel.Children.Add(row);
+                return panel;
             }
             default: return null;
         }

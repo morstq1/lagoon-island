@@ -146,3 +146,101 @@ public class DriverRestartAndMicGateTests
         Assert.False(settings.DetectDiscordCall);
     }
 }
+
+public class AudioOutputTests
+{
+    private static AudioOutput.Device Dev(string id, string name, bool isDefault = false) => new(id, name, isDefault);
+
+    [Fact]
+    public void NormalizeDropsNamelessAndDuplicates()
+    {
+        var list = AudioOutput.Normalize(
+        [
+            Dev("a", "  Speakers (Realtek)  ", isDefault: true),
+            Dev("A", "Speakers again"),          // same endpoint, listed twice
+            Dev("", "No id"),
+            Dev("b", "   "),
+            Dev("c", "Headphones (USB)"),
+        ]);
+        Assert.Equal(["a", "c"], list.Select(d => d.Id));
+        Assert.Equal("Speakers (Realtek)", list[0].Name);   // trimmed
+        Assert.True(list[0].IsDefault);
+    }
+
+    [Fact]
+    public void PickByKindFindsHeadphonesAndSpeakersByName()
+    {
+        var devices = new[]
+        {
+            Dev("1", "Динамики (Realtek(R) Audio)", isDefault: true),
+            Dev("2", "Наушники (Logitech G435)"),
+            Dev("3", "DELL U2723QE (NVIDIA High Definition Audio)"),
+        };
+        Assert.Equal("2", AudioOutput.PickByKind(devices, AudioOutput.Kind.Headphones)?.Id);
+        Assert.Equal("1", AudioOutput.PickByKind(devices, AudioOutput.Kind.Speakers)?.Id);
+    }
+
+    [Fact]
+    public void PickByKindPrefersSwitchingOverStaying()
+    {
+        // already on one pair of headphones, another pair exists: «наушники» means switch to it
+        var devices = new[]
+        {
+            Dev("1", "Headphones (USB)", isDefault: true),
+            Dev("2", "AirPods Pro"),
+            Dev("3", "Speakers"),
+        };
+        Assert.Equal("2", AudioOutput.PickByKind(devices, AudioOutput.Kind.Headphones)?.Id);
+        // the only match already is the default: returned, so the caller can say «already selected»
+        Assert.Equal("3", AudioOutput.PickByKind(
+            [Dev("3", "Speakers", isDefault: true), Dev("1", "Headphones")],
+            AudioOutput.Kind.Speakers)?.Id);
+    }
+
+    [Fact]
+    public void PickByKindNoMatchIsNull()
+    {
+        var devices = new[] { Dev("1", "DELL U2723QE (NVIDIA High Definition Audio)", isDefault: true) };
+        Assert.Null(AudioOutput.PickByKind(devices, AudioOutput.Kind.Headphones));
+        Assert.Null(AudioOutput.PickByKind(devices, AudioOutput.Kind.Speakers));
+        Assert.Null(AudioOutput.PickByKind([], AudioOutput.Kind.Headphones));
+    }
+}
+
+public class ThermalSensorTests
+{
+    [Fact]
+    public void KelvinBecomesCelsiusOnlyWhenPlausible()
+    {
+        Assert.Equal(61, ThermalZone.KelvinToCelsius(334.15)!.Value, 6);
+        Assert.Null(ThermalZone.KelvinToCelsius(0));          // no zone
+        Assert.Null(ThermalZone.KelvinToCelsius(273.15));     // the 0 °C placeholder
+        Assert.Null(ThermalZone.KelvinToCelsius(40));         // celsius-looking stub, not kelvin
+        Assert.Null(ThermalZone.KelvinToCelsius(500));        // nonsense
+    }
+
+    [Fact]
+    public void HottestPlausibleZoneWins()
+    {
+        Assert.Equal(72, ThermalZone.Hottest([0, 313.15, 345.15, 273.15])!.Value, 6);
+        Assert.Null(ThermalZone.Hottest([0, 273.15]));
+        Assert.Null(ThermalZone.Hottest([]));
+    }
+
+    [Fact]
+    public void GpuFanZeroIsNotAReading()
+    {
+        // a stopped 0-RPM fan and a missing fan sensor look the same: neither is shown as «0»
+        Assert.Null(GpuSensor.PlausibleFan(0));
+        Assert.Equal(1200, GpuSensor.PlausibleFan(1200));
+        Assert.Null(GpuSensor.PlausibleFan(99999));
+    }
+
+    [Fact]
+    public void GpuTemperatureTenthsAreValidated()
+    {
+        Assert.Equal(61.5, GpuSensor.PlausibleTemperature(615)!.Value, 6);
+        Assert.Null(GpuSensor.PlausibleTemperature(0));
+        Assert.Null(GpuSensor.PlausibleTemperature(2000));   // 200 °C: not a reading
+    }
+}

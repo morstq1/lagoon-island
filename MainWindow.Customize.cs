@@ -36,6 +36,15 @@ public partial class MainWindow
         _pinnedOpen = false;
         if (_mode != Mode.Compact) SetMode(Mode.Compact);
         _editMode = true;
+        if (HideDir().Y > 0)
+        {
+            // on the taskbar the grip and the bar go above the pill: give the window room there,
+            // the island itself stays exactly where it was (the anchor maths uses the same margin)
+            _editTopRoom = 90;
+            ApplyDock(animate: false);
+            GrowWindow(380);
+            SyncAnchorToSize();
+        }
 
         if (_editLayer == null)
         {
@@ -62,9 +71,11 @@ public partial class MainWindow
             _gripRight = Grip(Cursors.SizeWE);
             _gripRight.DragDelta += (_, _) =>
             {
-                // the pill stays centred, so it grows on both sides: twice the cursor's way keeps the edge under it
+                // centred, the pill grows on both sides: twice the cursor's way keeps the edge under it.
+                // Anchored to a side it grows one way from that edge (the grip sits on the free side): once.
                 double dx = CursorDip().X - _gripStart.X;
-                int extra = (int)Math.Round(Math.Clamp(_gripStartExtra + 2 * dx / UiScale, PillExtraMin, PillExtraMax));
+                double way = Place switch { IslandPlace.Left => dx, IslandPlace.Right => -dx, _ => 2 * dx };
+                int extra = (int)Math.Round(Math.Clamp(_gripStartExtra + way / UiScale, PillExtraMin, PillExtraMax));
                 if (extra == _settings.PillExtra) return;
                 _settings.PillExtra = extra;
                 MorphTo(new Size(CompactWidth, CompactHeight));
@@ -73,7 +84,9 @@ public partial class MainWindow
             _gripBottom = Grip(Cursors.SizeNS);
             _gripBottom.DragDelta += (_, _) =>
             {
+                // on the taskbar the grip is above the pill and pulls up; everywhere else below, pulling down
                 double dy = CursorDip().Y - _gripStart.Y;
+                if (HideDir().Y > 0) dy = -dy;
                 int scale = (int)Math.Round(Math.Clamp(_gripStartScale + dy / CompactHeight * 100, 80, 130));
                 if (scale == _settings.IslandScale) return;
                 _settings.IslandScale = scale;
@@ -128,6 +141,12 @@ public partial class MainWindow
     {
         if (!_editMode) return;
         _editMode = false;
+        if (_editTopRoom != 0)
+        {
+            _editTopRoom = 0;
+            ApplyDock(animate: false);
+            SyncAnchorToSize();
+        }
         _editTimer.Stop();
         PreviewKeyDown -= EditMode_KeyDown;
         if (_editLayer != null) _editLayer.Visibility = Visibility.Collapsed;
@@ -159,16 +178,25 @@ public partial class MainWindow
         _editOutline.RadiusX = _editOutline.RadiusY = (h + 8) / 2;
         Canvas.SetLeft(_editOutline, tl.X - 4); Canvas.SetTop(_editOutline, tl.Y - 4);
 
+        // the grips sit on the free sides: away from the edge the island is anchored to
         _gripRight!.Width = 14; _gripRight.Height = Math.Max(22, h - 6);
-        Canvas.SetLeft(_gripRight, tl.X + w + 5); Canvas.SetTop(_gripRight, tl.Y + (h - _gripRight.Height) / 2);
+        Canvas.SetLeft(_gripRight, Place == IslandPlace.Right ? tl.X - 19 : tl.X + w + 5);
+        Canvas.SetTop(_gripRight, tl.Y + (h - _gripRight.Height) / 2);
 
         _gripBottom!.Height = 14; _gripBottom.Width = Math.Clamp(w * 0.36, 44, 120);
-        Canvas.SetLeft(_gripBottom, tl.X + (w - _gripBottom.Width) / 2); Canvas.SetTop(_gripBottom, tl.Y + h + 5);
+        Canvas.SetLeft(_gripBottom, tl.X + (w - _gripBottom.Width) / 2);
+        Canvas.SetTop(_gripBottom, HideDir().Y > 0 ? tl.Y - 19 : tl.Y + h + 5);
 
         _editInfo!.Text = L.F("Тяните за край · размер {0}%, ширина {1}", _settings.IslandScale, (_settings.PillExtra >= 0 ? "+" : "") + _settings.PillExtra);
         _editBar!.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        double by = tl.Y + h + 28;
-        Canvas.SetLeft(_editBar, Math.Max(0, tl.X + (w - _editBar.DesiredSize.Width) / 2)); Canvas.SetTop(_editBar, by);
+        double by = HideDir().Y > 0 ? tl.Y - _editBar.DesiredSize.Height - 28 : tl.Y + h + 28;
+        // the bar stays on the screen even when the pill hugs an edge
+        var (_, work) = AnchorRects();
+        double barX = Math.Clamp(tl.X + (w - _editBar.DesiredSize.Width) / 2,
+            work.Left + 8 - Left, Math.Max(work.Left + 8 - Left, work.Right - 8 - _editBar.DesiredSize.Width - Left));
+        by = Math.Clamp(by, work.Top + 8 - Top,
+            Math.Max(work.Top + 8 - Top, work.Bottom - 8 - _editBar.DesiredSize.Height - Top));
+        Canvas.SetLeft(_editBar, Math.Max(0, barX)); Canvas.SetTop(_editBar, by);
         if (by + _editBar.DesiredSize.Height + 6 > Root.ActualHeight) GrowWindow(by + _editBar.DesiredSize.Height + 10);
     }
 

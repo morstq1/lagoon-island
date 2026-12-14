@@ -19,19 +19,20 @@ public partial class MainWindow
     private Action NotesWidget(Grid body)
     {
         var size = _buildSize;
+        bool tall = _buildTall;   // 2×4: narrow, but room for the whole note and the others under it
         Action? newNote = null;          // set below, once everything it uses exists
         string shown = "-";
         var accent = Solid(0xFF, 0xD6, 0x0A);
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition());
-        if (size == WidgetSize.Large) root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        if (size == WidgetSize.Large || tall) root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         body.Children.Add(root);
 
         // header: the yellow mark, "Заметка", a "+" for a new one (not on the small one)
         var head = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
         var title = W(L.T("Заметка"), 12.5, FontWeights.SemiBold, accent); title.VerticalAlignment = VerticalAlignment.Center;
-        if (size != WidgetSize.Small)
+        if (size != WidgetSize.Small || tall)
         {
             var add = WKey(Glyph("", 11, accent), Solid(0xFF, 0xD6, 0x0A, 0x24), null, () => newNote?.Invoke(), 26, 26, 13, name: L.T("Новая заметка"));
             DockPanel.SetDock(add, Dock.Right); head.Children.Add(add);
@@ -44,9 +45,9 @@ public partial class MainWindow
             Style = (Style)FindResource("BareBox"),
             Background = Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = Brushes.White, CaretBrush = Brushes.White,
             SelectionBrush = new SolidColorBrush(Color.FromArgb(0x80, 0xFF, 0xD6, 0x0A)),
-            FontSize = size == WidgetSize.Small ? 15 : 14, FontWeight = size == WidgetSize.Small ? FontWeights.SemiBold : FontWeights.Normal,
+            FontSize = size == WidgetSize.Small && !tall ? 15 : 14, FontWeight = size == WidgetSize.Small && !tall ? FontWeights.SemiBold : FontWeights.Normal,
             TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, AcceptsTab = false, Padding = new Thickness(0), Margin = new Thickness(-2, 0, 0, 0),
-            VerticalScrollBarVisibility = size == WidgetSize.Small ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = size == WidgetSize.Small && !tall ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto,
             Cursor = Cursors.IBeam,
         };
         System.Windows.Automation.AutomationProperties.SetName(box, L.T("Текст заметки"));
@@ -56,7 +57,7 @@ public partial class MainWindow
         Grid.SetRow(page, 1); root.Children.Add(page);
 
         StackPanel? others = null;
-        if (size == WidgetSize.Large)
+        if (size == WidgetSize.Large || tall)
         {
             others = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
             Grid.SetRow(others, 2); root.Children.Add(others);
