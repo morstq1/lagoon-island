@@ -2,6 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.15.2 — 2026-12-15
+
+- **Clawd's hat sits straight now:** the seasonal hat is anchored to the character frame, its brim rests on the top edge and it follows the walk and the hop. The same fit applies to Claude, the fish and the weather winter hat.
+- **Шапка Clawd теперь сидит ровно:** сезонная шапка привязана к кадру персонажа, оправа лежит на верхней кромке и следует за прогулкой и прыжком. Та же посадка у Claude, рыбки и зимней шапки от погоды.
+
 ## 2.15.1 — 2026-12-14
 
 - **Faster autostart:** the pill now appears first and heavy initialization is deferred until after it is on screen, and published builds are ReadyToRun pre-compiled instead of JIT-compiling the whole island on every Windows login.

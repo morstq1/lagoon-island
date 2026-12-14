@@ -65,6 +65,12 @@ public sealed partial class CharacterView : FrameworkElement
     /// <summary>Festive hat by date (Santa in December…); None when the toggle is off.</summary>
     public HatKind Hat { get; set; }
 
+    // Where the hat sits this frame. Most characters share the default anchor (head centre,
+    // hat base at y-6); the tall/flat or roaming ones (Clawd, Claude, fish) set their own
+    // anchor while drawing, so the hat follows their motion and rests on the head instead
+    // of sinking over the eyes or sliding sideways while they stroll.
+    private double _hatCx, _hatY, _hatSx = 1, _hatSy = 1;
+
     private double _t;
     private double _nextBlink = 2;
     private double _blink;           // 0 open … 1 closed
@@ -210,6 +216,7 @@ public sealed partial class CharacterView : FrameworkElement
             });
         }
 
+        _hatCx = cx; _hatY = y; _hatSx = 1; _hatSy = 1;
         switch (Kind)
         {
             case "cat": DrawCat(dc, cx, y, mood); break;
@@ -244,8 +251,10 @@ public sealed partial class CharacterView : FrameworkElement
         if (Kind == "none") return;
         if (mood == CharacterMood.Sleep) DrawZ(dc, w - 5, 5);
         if (mood == CharacterMood.Think) DrawDots(dc, w - 8, 3);
-        DrawPetWeather(dc, cx, y);
-        DrawHat(dc, cx, y);
+        dc.PushTransform(new ScaleTransform(_hatSx, _hatSy, _hatCx, _hatY));
+        DrawPetWeather(dc, _hatCx, _hatY);
+        DrawHat(dc, _hatCx, _hatY);
+        dc.Pop();
     }
 
     /// <summary>The stroll's weather gear, drawn over whichever character is chosen.</summary>
@@ -296,10 +305,11 @@ public sealed partial class CharacterView : FrameworkElement
             }
             case PetWeather.Heat:
             {
-                // shades: two dark lenses and a bridge
-                dc.DrawRoundedRectangle(_dark, null, new Rect(cx - 8.5, y - 3.5, 7, 4.6), 2, 2);
-                dc.DrawRoundedRectangle(_dark, null, new Rect(cx + 1.5, y - 3.5, 7, 4.6), 2, 2);
-                dc.DrawLine(new Pen(_dark, 1.2), new Point(cx - 1.5, y - 2.2), new Point(cx + 1.5, y - 2.2));
+                // shades: two dark lenses and a bridge (Clawd's eyes sit lower under its hat anchor)
+                double dy = Kind == "clawd" ? 2.8 : 0;
+                dc.DrawRoundedRectangle(_dark, null, new Rect(cx - 8.5, y - 3.5 + dy, 7, 4.6), 2, 2);
+                dc.DrawRoundedRectangle(_dark, null, new Rect(cx + 1.5, y - 3.5 + dy, 7, 4.6), 2, 2);
+                dc.DrawLine(new Pen(_dark, 1.2), new Point(cx - 1.5, y - 2.2 + dy), new Point(cx + 1.5, y - 2.2 + dy));
                 break;
             }
         }
@@ -596,6 +606,7 @@ public sealed partial class CharacterView : FrameworkElement
         double dir = right ? 1 : -1;
         double y = cy + Math.Sin(_t * 3) * 1.2 + _jump.Value * 0.1;
         double wag = Math.Sin(_t * (9 + _beat * 8)) * 2.4;
+        _hatCx = x; _hatY = y + 0.8; _hatSx = 0.85; _hatSy = 0.8;
 
         var body = new SolidColorBrush(Color.FromRgb(0xFF, 0x9F, 0x0A));
         var tail = new StreamGeometry();
@@ -844,6 +855,7 @@ public sealed partial class CharacterView : FrameworkElement
     /// </summary>
     private void DrawClaude(DrawingContext dc, double cx, double cy, CharacterMood mood)
     {
+        _hatCx = cx; _hatY = cy - 4.6; _hatSx = 1; _hatSy = 0.75;
         if (mood != _lastMood) { _moodSince = _t; _lastMood = mood; }
         var orange = new SolidColorBrush(ClaudeOrange);
         orange.Freeze();
@@ -1025,6 +1037,7 @@ public sealed partial class CharacterView : FrameworkElement
         // the laptop needs room in front, so it steps back a little while turned
         double ox = cx - 7.4 * p + walk + f * 2.6 * p;
         double oy = cy + 7.3 - 9.5 * p + bob + _jump.Value * 0.1;
+        _hatCx = cx + 0.19 + walk + f * 4.18; _hatY = oy + 5.1; _hatSx = 1.05; _hatSy = 0.72;
 
         // pixels are collected into same-colour layers so the hand-drawn mode can trace one outline
         var layers = new List<(Brush Brush, GeometryGroup Shape, bool Ink)>();
