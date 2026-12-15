@@ -2140,5 +2140,12 @@
   "Включён": "Ein",
   "Выключен": "Aus",
   "Скачать видео": "Video herunterladen",
-  "Ярлык": "Verknüpfung"
+  "Ярлык": "Verknüpfung",
+  "Лаунчер игр": "Spiele-Launcher",
+  "Открыть Lagoon Launcher": "Lagoon Launcher öffnen",
+  "Скачиваю лаунчер…": "Launcher wird heruntergeladen…",
+  "Скачиваю лаунчер… {0}%": "Launcher wird heruntergeladen… {0}%",
+  "Лаунчер сохранён в папку Lagoon в AppData": "Der Launcher wurde im Lagoon-Ordner in AppData gespeichert",
+  "Не удалось открыть лаунчер": "Launcher konnte nicht geöffnet werden",
+  "Нет связи с GitHub или лаунчера нет в релизе": "Keine Verbindung zu GitHub, oder das Release enthält keinen Launcher"
 }

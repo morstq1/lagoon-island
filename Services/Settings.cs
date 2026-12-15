@@ -354,7 +354,11 @@ public sealed class Settings
     public bool HomeMusic { get; set; } = true;
     public bool HomeWeather { get; set; } = true;
     public List<string> Actions { get; set; } =
-        ["region", "full", "ocr", "qr", "picker", "cleantext", "record", "command", "translate", "pin", "livetranslate", "screentranslate", "summary", "ocrclip", "lock", "reading", "videodl"];
+        ["region", "full", "ocr", "qr", "picker", "cleantext", "record", "command", "translate", "pin", "livetranslate", "screentranslate", "summary", "ocrclip", "lock", "reading", "videodl", "games"];
+
+    /// <summary>The games-launcher button was added to Home once (existing users get it on
+    /// the first start with it; removing it in Customize afterwards sticks).</summary>
+    public bool LauncherButtonAdded { get; set; }
 
     // actions
     public string Command { get; set; } = "";
@@ -774,6 +778,13 @@ public sealed class Settings
         s.NotifyQuietFrom = ((s.NotifyQuietFrom % 24) + 24) % 24;
         s.NotifyQuietTo = ((s.NotifyQuietTo % 24) + 24) % 24;
         if (existed) s.Onboarded = true;   // people who already use it never get the welcome steps
+        s.Actions ??= [];
+        if (!s.LauncherButtonAdded)
+        {
+            // the launcher button is new: put it on Home for everyone once
+            if (existed && !s.Actions.Contains("games")) s.Actions.Add("games");
+            s.LauncherButtonAdded = true;
+        }
         if (s.Version < CurrentVersion)
         {
             // v3: glass was unreadable and the waves too much → solid & calm

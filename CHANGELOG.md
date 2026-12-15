@@ -2,6 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.19.1 — 2026-12-15
+
+- **Games launcher button on Home:** the "Лаунчер игр" button on the Home tab opens the separate Lagoon Launcher app; if the exe is not beside the island, it is downloaded from the latest release with SHA-256 verification and started. Alt+Space: «лаунчер».
+- **Кнопка лаунчера на Главной:** кнопка «Лаунчер игр» на вкладке «Главная» открывает отдельное приложение Lagoon Launcher; если exe рядом с островом нет, он скачивается из последнего релиза с проверкой SHA-256 и запускается. Alt+Space: «лаунчер».
+
 ## 2.19.0 — 2026-12-15
 
 - **No launcher inside the island:** the "Games" tab is gone — Lagoon Launcher is a separate app only, as it should be.

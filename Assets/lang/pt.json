@@ -2140,5 +2140,12 @@
   "Включён": "Ativado",
   "Выключен": "Desativado",
   "Скачать видео": "Baixar vídeo",
-  "Ярлык": "Atalho"
+  "Ярлык": "Atalho",
+  "Лаунчер игр": "Launcher de jogos",
+  "Открыть Lagoon Launcher": "Abrir o Lagoon Launcher",
+  "Скачиваю лаунчер…": "Baixando o launcher…",
+  "Скачиваю лаунчер… {0}%": "Baixando o launcher… {0}%",
+  "Лаунчер сохранён в папку Lagoon в AppData": "O launcher foi salvo na pasta Lagoon do AppData",
+  "Не удалось открыть лаунчер": "Não foi possível abrir o launcher",
+  "Нет связи с GitHub или лаунчера нет в релизе": "Sem conexão com o GitHub ou a versão não traz o launcher"
 }

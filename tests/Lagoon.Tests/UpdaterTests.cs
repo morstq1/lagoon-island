@@ -36,6 +36,25 @@ public class UpdaterTests
     }
 
     [Fact]
+    public void TheLauncherAssetAndItsDigestAreFound()
+    {
+        var json = $$"""
+            { "tag_name": "v2.19.0", "assets": [
+              { "name": "Lagoon-2.19.0-setup.exe", "browser_download_url": "https://github.com/x/setup.exe", "size": 1 },
+              { "name": "LagoonLauncher.exe", "browser_download_url": "https://github.com/morstq1/lagoon-island/releases/download/v2.19.0/LagoonLauncher.exe",
+                "size": 64949814, "digest": "sha256:{{Sha}}" } ] }
+            """;
+        var a = Updater.ParseLauncher(json)!;
+        Assert.EndsWith("LagoonLauncher.exe", a.Url);
+        Assert.Equal(64949814, a.Size);
+        Assert.Equal(Sha, a.Sha256);
+    }
+
+    [Fact]
+    public void NoLauncherAssetIsNull() =>
+        Assert.Null(Updater.ParseLauncher(Release("v2.0.1")));
+
+    [Fact]
     public void ThePortableZipAndItsDigestAreFound()
     {
         var json = $$"""

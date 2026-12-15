@@ -2140,5 +2140,12 @@
   "Включён": "On",
   "Выключен": "Off",
   "Скачать видео": "Download video",
-  "Ярлык": "Shortcut"
+  "Ярлык": "Shortcut",
+  "Лаунчер игр": "Games launcher",
+  "Открыть Lagoon Launcher": "Open Lagoon Launcher",
+  "Скачиваю лаунчер…": "Downloading the launcher…",
+  "Скачиваю лаунчер… {0}%": "Downloading the launcher… {0}%",
+  "Лаунчер сохранён в папку Lagoon в AppData": "The launcher was saved to the Lagoon folder in AppData",
+  "Не удалось открыть лаунчер": "Could not open the launcher",
+  "Нет связи с GitHub или лаунчера нет в релизе": "No connection to GitHub, or the release has no launcher"
 }

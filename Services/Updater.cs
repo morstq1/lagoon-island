@@ -121,6 +121,41 @@ public static class Updater
     public static Task<string> DownloadAsync(UpdateInfo info, IProgress<double>? progress, CancellationToken ct = default) =>
         DownloadFileAsync(info.SetupUrl, info.SetupSize, info.Sha256, $"Lagoon-{info.Version}-setup.exe", "installer", progress, ct);
 
+    /// <summary>The Lagoon Launcher asset of the latest release (the separate games app).</summary>
+    public sealed record LauncherAsset(string Url, long Size, string? Sha256);
+
+    /// <summary>
+    /// Download LagoonLauncher.exe from the latest release to a temp file, verified against
+    /// the SHA-256 digest GitHub publishes — the same trust rule as updates: no digest,
+    /// no download. The caller moves it beside the island and starts it. Reports 0..1.
+    /// </summary>
+    public static async Task<string> DownloadLauncherAsync(IProgress<double>? progress, CancellationToken ct = default)
+    {
+        var json = await Http.GetStringAsync($"https://api.github.com/repos/{Repo}/releases/latest", ct);
+        var asset = ParseLauncher(json)
+            ?? throw new InvalidOperationException("This release has no Lagoon Launcher");
+        return await DownloadFileAsync(asset.Url, asset.Size, asset.Sha256,
+                                       "LagoonLauncher-download.exe", "Lagoon Launcher", progress, ct);
+    }
+
+    /// <summary>GitHub's answer about the latest release: its LagoonLauncher.exe asset, or null.</summary>
+    internal static LauncherAsset? ParseLauncher(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        if (!doc.RootElement.TryGetProperty("assets", out var assets)) return null;
+        foreach (var asset in assets.EnumerateArray())
+        {
+            var name = asset.GetProperty("name").GetString() ?? "";
+            if (!name.Equals("LagoonLauncher.exe", StringComparison.OrdinalIgnoreCase)) continue;
+            string? digest = asset.TryGetProperty("digest", out var d) && d.GetString() is string dg
+                             && dg.StartsWith("sha256:") ? dg["sha256:".Length..] : null;
+            var url = asset.GetProperty("browser_download_url").GetString();
+            if (url == null) return null;
+            return new LauncherAsset(url, asset.GetProperty("size").GetInt64(), digest);
+        }
+        return null;
+    }
+
     /// <summary>Download the portable zip to a temp file and verify it. Reports 0..1.</summary>
     public static Task<string> DownloadZipAsync(UpdateInfo info, IProgress<double>? progress, CancellationToken ct = default) =>
         DownloadFileAsync(info.ZipUrl, info.ZipSize, info.ZipSha256, $"Lagoon-{info.Version}-win-x64.zip", "portable zip", progress, ct);

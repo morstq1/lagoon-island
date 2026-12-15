@@ -21,7 +21,7 @@ public partial class MainWindow
         ["livetranslate"] = ("#30D158", "#248A3D"),
         ["screentranslate"] = ("#BF5AF2", "#8944AB"), ["summary"] = ("#FF9F0A", "#E07B00"), ["ocrclip"] = ("#FFB340", "#F08A00"),
         ["lock"] = ("#5E5CE6", "#3634A3"), ["reading"] = ("#30B0C7", "#1B7F99"),
-        ["videodl"] = ("#FF6482", "#D6336C"),
+        ["videodl"] = ("#FF6482", "#D6336C"), ["games"] = ("#30D158", "#248A3D"),
     };
 
     private static Brush ChipBrush(string id)
@@ -52,6 +52,7 @@ public partial class MainWindow
         ("lock", "\uE72E", L.T("Блокировка")),
         ("reading", "\uE736", L.T("Режим чтения")),
         ("videodl", "\uE896", L.T("Скачать видео")),
+        ("games", "\uE7FC", L.T("Лаунчер игр")),
     ];
 
     private readonly ScreenRecording _recording = new();
@@ -168,6 +169,7 @@ public partial class MainWindow
                 case "lock": await LockIslandAsync(); break;
                 case "reading": ToggleReadingMode(); break;
                 case "videodl": OpenVideoDownload(); break;
+                case "games": await OpenLauncherAsync(); break;
             }
         }
         catch (Exception ex)
