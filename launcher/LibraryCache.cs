@@ -12,6 +12,8 @@ namespace LagoonLauncher;
 /// </summary>
 public static class LibraryCache
 {
+    private const long MaxCacheBytes = 32 * 1024 * 1024;
+
     public sealed record Snapshot(DateTimeOffset SavedAt, List<GameEntry> Games);
 
     public static string DefaultPath => Path.Combine(
@@ -27,7 +29,10 @@ public static class LibraryCache
         try
         {
             var snapshot = JsonSerializer.Deserialize<Snapshot>(json);
-            return snapshot?.Games?.Where(g => g.Id.Length > 0 && g.Name.Length > 0).ToList() ?? [];
+            return snapshot?.Games?.Where(g => g != null && !string.IsNullOrWhiteSpace(g.Id)
+                    && !string.IsNullOrWhiteSpace(g.Name) && !string.IsNullOrWhiteSpace(g.Source)
+                    && !string.IsNullOrWhiteSpace(g.LaunchTarget))
+                .DistinctBy(g => g.Id, StringComparer.Ordinal).ToList() ?? [];
         }
         catch (JsonException) { return []; }
     }
@@ -37,7 +42,7 @@ public static class LibraryCache
         try
         {
             path ??= DefaultPath;
-            return File.Exists(path) ? Deserialize(File.ReadAllText(path)) : [];
+            return File.Exists(path) && new FileInfo(path).Length <= MaxCacheBytes ? Deserialize(File.ReadAllText(path)) : [];
         }
         catch (Exception ex) { Log.Write("launcher: library cache load " + ex.Message); return []; }
     }
@@ -47,10 +52,7 @@ public static class LibraryCache
         try
         {
             path ??= DefaultPath;
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            var tmp = path + ".tmp";
-            File.WriteAllText(tmp, Serialize(games));
-            File.Move(tmp, path, overwrite: true);
+            SharedSettingsFile.Replace(path, Serialize(games));
         }
         catch (Exception ex) { Log.Write("launcher: library cache save " + ex.Message); }
     }

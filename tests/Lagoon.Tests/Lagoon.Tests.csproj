@@ -26,11 +26,14 @@
     <!-- the game-library engine lives in the launcher app; tests compile it directly -->
     <Compile Include="..\..\launcher\GameLibrary.cs" Link="GameLibrary.cs" />
     <Compile Include="..\..\launcher\LibraryCache.cs" Link="LibraryCache.cs" />
+    <Compile Include="..\..\launcher\Strings.cs" Link="LauncherStrings.cs" />
+    <EmbeddedResource Include="..\..\launcher\Assets\lang\*.json" LogicalName="LagoonLauncher.Assets.lang.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- real API answers for Odesa (the spec's default city), saved once -->
     <None Include="Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures\cover-test.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

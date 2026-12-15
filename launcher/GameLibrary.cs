@@ -1,5 +1,9 @@
 using System.IO;
+using System.Net;
 using System.Net.Http;
+using System.Windows.Media.Imaging;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Win32;
 
@@ -1391,7 +1395,11 @@ public static class GameCovers
 
     private static HttpClient CreateHttp()
     {
-        var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+        {
+            Timeout = TimeSpan.FromSeconds(8),
+            MaxResponseContentBufferSize = MaxResponseBytes,
+        };
         // some CDNs refuse requests with no User-Agent at all
         http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Lagoon Launcher");
         return http;
@@ -1399,21 +1407,43 @@ public static class GameCovers
 
     /// <summary>Failed-fetch marker suffix, versioned: bump it when new candidates are
     /// added so games that missed before retry at once instead of waiting out the day.</summary>
-    internal const string MissSuffix = ".miss3";
+    internal const string MissSuffix = ".miss4";
+    private const int MaxResponseBytes = 12 * 1024 * 1024;
+    private const int MaxRequests = 24;
+    private const int MaxDepth = 5;
 
     public static string CacheDir => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lagoon", "covers");
 
-    private static string SafeId(GameEntry game) =>
+    private static string LegacyId(GameEntry game) =>
         string.Concat(game.Id.Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '-'));
+
+    private static string SafeId(GameEntry game) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(game.Id)));
+
+    private static IEnumerable<string> CachePaths(GameEntry game)
+    {
+        foreach (var ext in new[] { ".jpg", ".png" })
+            yield return Path.Combine(CacheDir, SafeId(game) + ext);
+        // Keep existing Steam/GOG cache entries for ordinary numeric ids.
+        if ((game.Id.StartsWith("steam:", StringComparison.Ordinal) && game.Id.Length > 6 && game.Id[6..].All(char.IsAsciiDigit))
+            || (game.Id.StartsWith("gog:", StringComparison.Ordinal) && game.Id.Length > 4 && game.Id[4..].All(char.IsAsciiDigit)))
+            foreach (var ext in new[] { ".jpg", ".png" })
+                yield return Path.Combine(CacheDir, LegacyId(game) + ext);
+    }
 
     /// <summary>The cached banner for a game, when one was downloaded before.</summary>
     public static string? Cached(GameEntry game)
     {
-        foreach (var ext in new[] { ".jpg", ".png" })
+        foreach (var path in CachePaths(game))
         {
-            var path = Path.Combine(CacheDir, SafeId(game) + ext);
-            if (File.Exists(path) && new FileInfo(path).Length > 1024) return path;
+            try
+            {
+                var info = new FileInfo(path);
+                if (info.Exists && info.Length is > 1024 and <= MaxResponseBytes) return path;
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
         }
         return null;
     }
@@ -1473,6 +1503,8 @@ public static class GameCovers
                      })
                 Add($"https://cdn.cloudflare.steamstatic.com/steam/apps/{id}/{file}");
             Add($"https://store.steampowered.com/api/appdetails?appids={id}");
+            if (id == "5208630" && NormalizeGameName(game.Name) == "fart together")
+                Add("https://store.steampowered.com/api/appdetails?appids=5117550");
         }
 
         foreach (var term in SteamSearchTerms(game.Name))
@@ -1555,87 +1587,169 @@ public static class GameCovers
         return norm.ToString().TrimEnd();
     }
 
-    /// <summary>Downloads the banner into the cache; returns its path or null. Never throws.</summary>
-    public static async Task<string?> EnsureAsync(GameEntry game)
+    /// <summary>Downloads art to the cache. Cancellation never writes a miss marker.</summary>
+    public static async Task<string?> EnsureAsync(GameEntry game, CancellationToken cancellationToken = default)
     {
         try
         {
-            if (Cached(game) is { } hit) return hit;
-            var urls = CandidateUrls(game);
-            if (urls.Count == 0) return null;
+            foreach (var hit in CachePaths(game))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!File.Exists(hit)) continue;
+                if (new FileInfo(hit).Length <= MaxResponseBytes && IsDecodableImage(await File.ReadAllBytesAsync(hit, cancellationToken).ConfigureAwait(false)))
+                    return hit;
+                File.Delete(hit); // only our own invalid cached files, never a store's local cover
+            }
             var miss = Path.Combine(CacheDir, SafeId(game) + MissSuffix);
             if (File.Exists(miss) && DateTime.UtcNow - File.GetLastWriteTimeUtc(miss) < TimeSpan.FromDays(1))
                 return null;
+            var (bytes, hadError) = await ResolveAsync(game, Http, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
             Directory.CreateDirectory(CacheDir);
-            var hadError = false;
-            foreach (var url in urls)
+            if (bytes != null)
             {
-                byte[]? bytes;
-                try { bytes = await FetchImageAsync(url, game.Name); }
-                catch (Exception ex)
-                {
-                    // one hanging CDN must not kill the remaining candidates
-                    hadError = true;
-                    Log.Write($"games: cover {game.Id} {url}: {ex.GetType().Name}: {ex.Message}");
-                    continue;
-                }
-                if (bytes == null) continue;
-                var ext = bytes.Length > 4 && bytes[0] == 0x89 && bytes[1] == 0x50 ? ".png" : ".jpg";
+                var ext = bytes[0] == 0x89 ? ".png" : ".jpg";
                 var path = Path.Combine(CacheDir, SafeId(game) + ext);
-                var tmp = path + ".tmp";
-                await File.WriteAllBytesAsync(tmp, bytes);
-                File.Move(tmp, path, overwrite: true);
-                return path;
+                var tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                try
+                {
+                    await File.WriteAllBytesAsync(tmp, bytes, cancellationToken).ConfigureAwait(false);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    File.Move(tmp, path, overwrite: true);
+                    return path;
+                }
+                finally { try { File.Delete(tmp); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
             }
-            // a network error is not proof the art does not exist: no day-long miss then
-            if (!hadError)
-                await File.WriteAllTextAsync(miss, DateTime.UtcNow.ToString("o"));
+            if (!hadError) await File.WriteAllTextAsync(miss, DateTime.UtcNow.ToString("o"), cancellationToken).ConfigureAwait(false);
             return null;
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception ex)
         {
-            Log.Write($"games: cover {game.Id}: {ex.GetType().Name}: {ex.Message}");
+            Log.Write($"games: cover {game.Id}: {ex.GetType().Name}");
             return null;
         }
     }
 
-    private static async Task<byte[]?> FetchImageAsync(string url, string gameName)
+    // Only the known public Steam/Epic CDN/API domains are permitted. JSON URLs and
+    // redirects are untrusted; never let one request reach arbitrary local services.
+    internal static bool IsAllowedCoverUrl(string url)
     {
-        using var resp = await Http.GetAsync(url);
-        if (!resp.IsSuccessStatusCode) return null;
-        var bytes = await resp.Content.ReadAsByteArrayAsync();
-        if (LooksLikeImage(bytes)) return bytes;
-        var media = resp.Content.Headers.ContentType?.MediaType ?? "";
-        // a JSON entry instead of an image: Epic catalog keyImages, Epic store-content,
-        // Steam appdetails, or a Steam store search (sniffed too, in case of a
-        // mislabelled content type)
-        if (!media.Contains("json", StringComparison.OrdinalIgnoreCase)
-            && !bytes.SkipWhile(b => b is (byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n')
-                     .Take(1).SequenceEqual(new[] { (byte)'{' }))
-            return null;
-        var json = System.Text.Encoding.UTF8.GetString(bytes);
-        var imageUrl = EpicKeyImageUrl(json) ?? EpicStoreContentImageUrl(json)
-                       ?? SteamHeaderImageUrl(json) ?? SteamSearchImageUrl(json, gameName);
-        if (imageUrl != null && await FetchImageAsync(imageUrl, gameName) is { } image)
-            return image;
-        // store-search hit whose upgraded capsule 404'd (hashed asset folders are
-        // per-file): the found app's appdetails header, then its tiny_image as-is
-        if (SteamSearchMatch(json, gameName) is { } hit)
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps
+            || !uri.IsDefaultPort || uri.UserInfo.Length != 0) return false;
+        string host = uri.IdnHost;
+        bool IsDomain(string domain) => host.Equals(domain, StringComparison.OrdinalIgnoreCase)
+            || host.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase);
+        return IsDomain("steampowered.com") || IsDomain("steamstatic.com") || IsDomain("steamcontent.com")
+            || host.Equals("steamcdn-a.akamaihd.net", StringComparison.OrdinalIgnoreCase)
+            || IsDomain("epicgames.com") || IsDomain("unrealengine.com") || IsDomain("epicgamescdn.com");
+    }
+
+    // Injectable transport: tests can exercise timeout, HTTP failures, nested fallback
+    // and redirect loops without the internet. Every candidate has its own error boundary.
+    internal static async Task<(byte[]? Image, bool HadError)> ResolveAsync(GameEntry game, HttpClient http,
+        CancellationToken cancellationToken = default)
+    {
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        bool hadError = false;
+        int requests = 0;
+        async Task<byte[]?> TryUrl(string? url, int depth)
         {
-            if (hit.AppId != null
-                && await FetchImageAsync(
-                       $"https://store.steampowered.com/api/appdetails?appids={hit.AppId}", gameName)
-                   is { } header)
-                return header;
-            if (hit.TinyImage != null && hit.TinyImage != imageUrl)
-                return await FetchImageAsync(hit.TinyImage, gameName);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (string.IsNullOrWhiteSpace(url)) return null;
+            if (!IsAllowedCoverUrl(url) || depth > MaxDepth || requests >= MaxRequests)
+            { hadError = true; return null; }
+            if (!visited.Add(url)) return null;
+            requests++;
+            try
+            {
+                using var response = await http.GetAsync(url, cancellationToken).ConfigureAwait(false);
+                if ((int)response.StatusCode is >= 300 and < 400)
+                {
+                    if (response.Headers.Location is not { } location) { hadError = true; return null; }
+                    return await TryUrl(new Uri(new Uri(url), location).AbsoluteUri, depth + 1).ConfigureAwait(false);
+                }
+                if (!response.IsSuccessStatusCode)
+                {
+                    // Authentication/rate limits/server failures do not prove art is absent.
+                    if (response.StatusCode is not (HttpStatusCode.NotFound or HttpStatusCode.Gone)) hadError = true;
+                    return null;
+                }
+                if (response.Content.Headers.ContentLength > MaxResponseBytes) { hadError = true; return null; }
+                var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+                if (bytes.Length > MaxResponseBytes) { hadError = true; return null; }
+                if (LooksLikeImage(bytes))
+                {
+                    if (IsDecodableImage(bytes)) return bytes;
+                    hadError = true;
+                    return null;
+                }
+                var media = response.Content.Headers.ContentType?.MediaType ?? "";
+                var json = Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF', ' ', '\r', '\n', '\t');
+                if (!media.Contains("json", StringComparison.OrdinalIgnoreCase) && !json.StartsWith('{'))
+                { hadError = true; return null; }
+                // Dispose the buffered response before going to a nested CDN.
+                response.Dispose();
+                var nested = new List<string?>();
+                try
+                {
+                    using var document = JsonDocument.Parse(json);
+                    nested.Add(EpicKeyImageUrl(json));
+                    nested.Add(EpicStoreContentImageUrl(json));
+                    nested.Add(SteamHeaderImageUrl(json));
+                    nested.Add(SteamSearchImageUrl(json, game.Name));
+                    if (SteamSearchMatch(json, game.Name) is { } hit)
+                    {
+                        if (!string.IsNullOrEmpty(hit.AppId))
+                            nested.Add($"https://store.steampowered.com/api/appdetails?appids={hit.AppId}");
+                        nested.Add(hit.TinyImage);
+                    }
+                }
+                catch (JsonException) { hadError = true; }
+                catch (InvalidOperationException) { hadError = true; }
+                foreach (var candidate in nested)
+                    if (await TryUrl(candidate, depth + 1).ConfigureAwait(false) is { } image) return image;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+            catch (Exception ex)
+            {
+                hadError = true;
+                // Do not log full URLs or response contents; they can contain tokens.
+                Log.Write($"games: cover {game.Id}: {ex.GetType().Name}");
+            }
+            return null;
         }
-        return null;
+        foreach (var url in CandidateUrls(game))
+            if (await TryUrl(url, 0).ConfigureAwait(false) is { } image) return (image, hadError);
+        return (null, hadError);
     }
 
     internal static bool LooksLikeImage(byte[] b) =>
-        b.Length > 1024 && ((b[0] == 0xFF && b[1] == 0xD8)                    // JPEG
-                            || (b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E)); // PNG
+        b.Length > 1024 && ((b[0] == 0xFF && b[1] == 0xD8)
+                            || (b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47
+                                && b[4] == 0x0D && b[5] == 0x0A && b[6] == 0x1A && b[7] == 0x0A));
+
+    private static bool IsDecodableImage(byte[] bytes)
+    {
+        if (!LooksLikeImage(bytes)) return false;
+        try
+        {
+            using var stream = new MemoryStream(bytes, writable: false);
+            var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None);
+            if (decoder.Frames.Count == 0) return false;
+            var frame = decoder.Frames[0];
+            if (frame.PixelWidth <= 0 || frame.PixelHeight <= 0 || (long)frame.PixelWidth * frame.PixelHeight > 16_000_000) return false;
+            stream.Position = 0;
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.StreamSource = stream;
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.DecodePixelWidth = 128;
+            bitmap.EndInit();
+            return bitmap.PixelWidth > 0 && bitmap.PixelHeight > 0;
+        }
+        catch (Exception) { return false; }
+    }
 
     /// <summary>The header/capsule art URL from a Steam appdetails response, or null.</summary>
     internal static string? SteamHeaderImageUrl(string json)
@@ -1678,7 +1792,7 @@ public static class GameCovers
                 {
                     if (el.TryGetProperty("keyImages", out var list) && list.ValueKind == JsonValueKind.Array)
                         foreach (var img in list.EnumerateArray())
-                            if (img.TryGetProperty("type", out var t) && img.TryGetProperty("url", out var u)
+                            if (img.ValueKind == JsonValueKind.Object && img.TryGetProperty("type", out var t) && img.TryGetProperty("url", out var u)
                                 && t.ValueKind == JsonValueKind.String && u.ValueKind == JsonValueKind.String)
                                 images.Add((t.GetString() ?? "", u.GetString() ?? ""));
                     foreach (var p in el.EnumerateObject()) Walk(p.Value);
@@ -1727,7 +1841,7 @@ public static class GameCovers
                         if (portrait == null
                             && p.Name.Equals("portraitBackgroundImageUrl", StringComparison.OrdinalIgnoreCase)
                             && p.Value.ValueKind == JsonValueKind.String
-                            && IsHttps(p.Value.GetString()))
+                            && IsHttps(p.Value.GetString()) && !IsBadge(p.Value.GetString()!))
                             portrait = p.Value.GetString();
                         if (about == null
                             && p.Name.Equals("about", StringComparison.OrdinalIgnoreCase)
@@ -1736,7 +1850,7 @@ public static class GameCovers
                             && image.ValueKind == JsonValueKind.Object
                             && image.TryGetProperty("src", out var src)
                             && src.ValueKind == JsonValueKind.String
-                            && IsHttps(src.GetString()))
+                            && IsHttps(src.GetString()) && !IsBadge(src.GetString()!))
                             about = src.GetString();
                         Walk(p.Value);
                     }

@@ -18,12 +18,7 @@ namespace LagoonLauncher;
 /// </summary>
 public static class ThemeSync
 {
-    public static bool NewYearEffective(string mode, DateTime now) => mode switch
-    {
-        "on" => true,
-        "off" => false,
-        _ => now.Month == 12 || (now.Month == 1 && now.Day <= 15),
-    };
+    public static bool NewYearEffective(string mode, DateTime now) => NewYear.Effective(mode, now);
 
     public static Color? Parse(string hex)
     {
@@ -81,7 +76,9 @@ public static class ThemeSync
         Set("TileBgHover", dark ? Blend(baseColor, Colors.White, 0.15) : Blend(baseColor, Colors.White, 0.80));
         Set("Fg", dark ? Colors.White : Color.FromRgb(0x1C, 0x1C, 0x1E));
         Set("Fg2", dark ? Color.FromRgb(0xA1, 0xA1, 0xA6) : Color.FromRgb(0x5A, 0x5A, 0x60));
-        Set("Fg3", dark ? Color.FromRgb(0x6E, 0x6E, 0x73) : Color.FromRgb(0x8E, 0x8E, 0x96));
+        Set("Fg3", dark ? Color.FromRgb(0xB0, 0xB0, 0xB8) : Color.FromRgb(0x54, 0x54, 0x5D));
+        Set("PlayBg", dark ? Colors.White : Color.FromRgb(0x1C, 0x1C, 0x1E));
+        Set("PlayFg", dark ? Colors.Black : Colors.White);
         Set("Accent", accent);
         Set("GlassRim", Color.FromArgb(dark ? (byte)0x2E : (byte)0x33,
             dark ? (byte)0xFF : (byte)0x00, dark ? (byte)0xFF : (byte)0x00, dark ? (byte)0xFF : (byte)0x00));
@@ -92,31 +89,57 @@ public static class ThemeSync
         return (NewYearEffective(look.NewYearMode, DateTime.Now), winter, surfaceMid);
     }
 
-    /// <summary>Watches settings.json; calls back (debounced) when the island rewrites it.</summary>
-    public static FileSystemWatcher? Watch(Action onChanged)
+    /// <summary>Watches the shared file, coalescing bursts and atomic rename events.</summary>
+    public static IDisposable? Watch(Action onChanged)
     {
-        try
-        {
-            var dir = Path.GetDirectoryName(SharedData.FilePath)!;
-            Directory.CreateDirectory(dir);
-            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
-            timer.Tick += (_, _) => { timer.Stop(); onChanged(); };
-            var watcher = new FileSystemWatcher(dir, "settings.json")
-            {
-                NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size,
-                EnableRaisingEvents = true,
-            };
-            void Bump(object? s, FileSystemEventArgs e) =>
-                Application.Current.Dispatcher.Invoke(() => { timer.Stop(); timer.Start(); });
-            watcher.Changed += Bump;
-            watcher.Created += Bump;
-            watcher.Renamed += (s, e) => Bump(s, e);
-            return watcher;
-        }
+        try { return new SettingsWatch(onChanged); }
         catch (Exception ex)
         {
             Log.Write("launcher: theme watch " + ex.GetType().Name);
-            return null;
+            return null; // periodic reconciliation in MainWindow remains available
+        }
+    }
+
+    private sealed class SettingsWatch : IDisposable
+    {
+        private readonly FileSystemWatcher _watcher;
+        private readonly DispatcherTimer _timer;
+        private readonly Dispatcher _dispatcher = Application.Current.Dispatcher;
+        private volatile bool _disposed;
+
+        internal SettingsWatch(Action changed)
+        {
+            var dir = Path.GetDirectoryName(SharedData.FilePath)!;
+            Directory.CreateDirectory(dir);
+            _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(400) };
+            _timer.Tick += (_, _) => { _timer.Stop(); if (!_disposed) changed(); };
+            _watcher = new FileSystemWatcher(dir, "settings.json")
+            {
+                NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size,
+            };
+            _watcher.Changed += (_, _) => Bump();
+            _watcher.Created += (_, _) => Bump();
+            _watcher.Renamed += (_, _) => Bump();
+            _watcher.Deleted += (_, _) => Bump();
+            _watcher.Error += (_, _) => Bump();
+            _watcher.EnableRaisingEvents = true;
+        }
+
+        private void Bump()
+        {
+            if (_disposed || _dispatcher.HasShutdownStarted) return;
+            _ = _dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+            {
+                if (_disposed) return;
+                _timer.Stop(); _timer.Start();
+            }));
+        }
+
+        public void Dispose()
+        {
+            _disposed = true;
+            _watcher.Dispose();
+            _timer.Stop();
         }
     }
 }
@@ -124,16 +147,16 @@ public static class ThemeSync
 /// <summary>
 /// The festive layer over the window, never in the way of clicks: a garland of small
 /// bulbs sagging along the top edge, light snow, a frost rim with corner crystals,
-/// and for the winter scene a crescent moon with stars. Snow is ~70 flakes on a
-/// 33 ms timer, paused while the window is hidden or minimized.
+/// and for the winter scene a crescent moon with stars. Snow uses a bounded number of flakes on a
+/// 50 ms timer, paused while the window is hidden, minimized or reduced motion is enabled.
 /// </summary>
 public sealed class ThemeOverlay : Canvas
 {
-    private readonly List<(Ellipse Flake, double Speed, double Drift, double Phase)> _snow = [];
+    private readonly List<(TranslateTransform Offset, double Speed, double Drift, double Phase)> _snow = [];
     private readonly List<Ellipse> _bulbs = [];
-    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(33) };
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(50) };
     private readonly Random _rng = new(20261215);
-    private bool _newYear, _winter;
+    private bool _newYear, _winter, _minimized, _animate = true;
     private Color _bg = Colors.Black;
     private double _t;
 
@@ -151,14 +174,24 @@ public sealed class ThemeOverlay : Canvas
         _timer.Tick += (_, _) => Step();
         SizeChanged += (_, _) => Rebuild();
         IsVisibleChanged += (_, _) => UpdateTimer();
+        Loaded += (_, _) => UpdateTimer();
+        Unloaded += (_, _) => _timer.Stop();
     }
 
-    public void SetLook(bool newYear, bool winter, Color bg)
+    public void SetLook(bool newYear, bool winter, Color bg, bool animate)
     {
+        if (_newYear == newYear && _winter == winter && _bg == bg && _animate == animate) return;
         _newYear = newYear;
         _winter = winter;
         _bg = bg;
+        _animate = animate;
         Rebuild();
+        UpdateTimer();
+    }
+
+    public void SetMinimized(bool minimized)
+    {
+        _minimized = minimized;
         UpdateTimer();
     }
 
@@ -166,7 +199,7 @@ public sealed class ThemeOverlay : Canvas
 
     private void UpdateTimer()
     {
-        if (Active && IsVisible && ActualWidth > 0) _timer.Start();
+        if (Active && _animate && !_minimized && IsLoaded && IsVisible && ActualWidth >= 50 && ActualHeight >= 50) _timer.Start();
         else _timer.Stop();
     }
 
@@ -176,13 +209,13 @@ public sealed class ThemeOverlay : Canvas
         _snow.Clear();
         _bulbs.Clear();
         double w = ActualWidth, h = ActualHeight;
-        if (!Active || w < 50 || h < 50) return;
+        if (!Active || w < 50 || h < 50) { UpdateTimer(); return; }
 
         if (_winter) DrawMoonAndStars(w);
         if (_newYear) DrawGarland(w);
         DrawFrost(w, h);
 
-        int flakes = _newYear ? 70 : 46;
+        int flakes = _animate ? (_newYear ? 70 : 46) : 0;
         for (int i = 0; i < flakes; i++)
         {
             double r = 1.1 + _rng.NextDouble() * 2.1;
@@ -191,10 +224,10 @@ public sealed class ThemeOverlay : Canvas
                 Width = r * 2, Height = r * 2,
                 Fill = new SolidColorBrush(Color.FromArgb((byte)(90 + _rng.Next(120)), 255, 255, 255)),
             };
-            SetLeft(flake, _rng.NextDouble() * w);
-            SetTop(flake, _rng.NextDouble() * h);
+            var offset = new TranslateTransform(_rng.NextDouble() * w, _rng.NextDouble() * h);
+            flake.RenderTransform = offset;
             Children.Add(flake);
-            _snow.Add((flake, 14 + _rng.NextDouble() * 26, 4 + _rng.NextDouble() * 9, _rng.NextDouble() * 6.28));
+            _snow.Add((offset, 14 + _rng.NextDouble() * 26, 4 + _rng.NextDouble() * 9, _rng.NextDouble() * 6.28));
         }
         UpdateTimer();
     }
@@ -295,15 +328,16 @@ public sealed class ThemeOverlay : Canvas
 
     private void Step()
     {
-        if (!Active || ActualHeight < 10) return;
-        _t += 0.033;
+        if (!Active || !_animate || _minimized || ActualHeight < 50) return;
+        const double dt = 0.05;
+        _t += dt;
         double h = ActualHeight, w = ActualWidth;
-        foreach (var (flake, speed, drift, phase) in _snow)
+        foreach (var (offset, speed, drift, phase) in _snow)
         {
-            double y = GetTop(flake) + speed * 0.033;
-            if (y > h + 4) { y = -4; SetLeft(flake, _rng.NextDouble() * w); }
-            SetTop(flake, y);
-            SetLeft(flake, GetLeft(flake) + Math.Sin(_t * 1.4 + phase) * drift * 0.033);
+            double y = offset.Y + speed * dt;
+            if (y > h + 4) { y = -4; offset.X = _rng.NextDouble() * w; }
+            offset.Y = y;
+            offset.X += Math.Sin(_t * 1.4 + phase) * drift * dt;
         }
         for (int i = 0; i < _bulbs.Count; i++)
             _bulbs[i].Opacity = 0.72 + 0.28 * Math.Sin(_t * 2.2 + i * 0.9);

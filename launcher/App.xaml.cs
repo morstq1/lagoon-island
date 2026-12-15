@@ -26,6 +26,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        S.Init(SharedData.Language());
         UnfreezeBrushes(Resources);
         new MainWindow().Show();
     }
@@ -70,9 +71,9 @@ public partial class App : Application
         try
         {
             MessageBox.Show(
-                "Lagoon Launcher столкнулся с ошибкой" + (fatal ? " и закроется." : ".") +
+                S.ErrorMessage(fatal) +
                 "\n\n" + ex.Message +
-                "\n\nПодробности: %LOCALAPPDATA%\\Lagoon\\launcher.log",
+                "\n\n" + S.ErrorDetails(@"%LOCALAPPDATA%\Lagoon\launcher.log"),
                 "Lagoon Launcher", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         catch { /* no UI left to show it on */ }

@@ -1395,6 +1395,7 @@
   "Компьютер не привязан к чату. Подключите Lagoon Files заново.": "The computer is not paired with a chat. Connect Lagoon Files again.",
   "Слишком много попыток привязки. Подождите минуту и попробуйте ещё раз.": "Too many pairing attempts. Wait a minute and try again.",
   "Очередь файлов на сервере переполнена. Заберите файлы на компьютер и попробуйте ещё раз.": "The file queue on the server is full. Collect the files on the computer and try again.",
+  "Полученный файл неполный или превышает допустимый размер.": "The received file is incomplete or exceeds the allowed size.",
   "Файл пустой — отправлять нечего.": "The file is empty — there is nothing to send.",
   "Telegram отказал принять файл. Попробуйте ещё раз.": "Telegram refused the file. Try again.",
   "Не удалось связаться с сервером Lagoon Files. Проверьте интернет; если бот прислал новый адрес сервера, вставьте его в Настройки → Файлы.": "Could not reach the Lagoon Files server. Check your internet; if the bot sent a new server address, paste it in Settings → Files.",

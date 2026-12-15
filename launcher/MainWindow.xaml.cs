@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Threading;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -23,14 +25,14 @@ public partial class MainWindow : Window
 {
     private sealed record Section(string Id, string Title, string? Source);
 
-    private static readonly Section[] TopSections =
+    private static Section[] TopSections =>
     [
         new("all", S.NavLibrary, null),
         new("recent", S.NavRecent, null),
         new("favorites", S.NavFavorites, null),
     ];
 
-    private static readonly Section[] Categories =
+    private static Section[] Categories =>
     [
         new("favorites", S.SectionFavorites, null),
         new("steam", GameLibrary.SourceSteam, GameLibrary.SourceSteam),
@@ -38,6 +40,7 @@ public partial class MainWindow : Window
         new("xbox", GameLibrary.SourceXbox, GameLibrary.SourceXbox),
         new("gog", GameLibrary.SourceGog, GameLibrary.SourceGog),
         new("manual", S.SectionManual, GameLibrary.SourceManual),
+        new("shortcut", S.SectionShortcut, GameLibrary.SourceShortcut),
     ];
 
     private List<GameEntry> _games = [];
@@ -48,13 +51,29 @@ public partial class MainWindow : Window
     private string _sort = "recent";
     private string? _openGameId;
     private bool _loading;
-    private readonly Dictionary<string, ImageSource?> _imageCache = [];
-    private FileSystemWatcher? _themeWatcher;
+    private bool _scanFailed;
+    private readonly Dictionary<(string Path, int Width), BitmapSource> _imageCache = [];
+    private readonly HashSet<string> _badImagePaths = new(StringComparer.OrdinalIgnoreCase);
+    private long _imageCacheBytes;
+    private IDisposable? _themeWatcher;
+    private readonly DispatcherTimer _themePoll = new() { Interval = TimeSpan.FromSeconds(30) };
+    private readonly DispatcherTimer _searchTimer = new() { Interval = TimeSpan.FromMilliseconds(180) };
+    private bool _searchListOnly;
+    private readonly DispatcherTimer _coverRefresh = new() { Interval = TimeSpan.FromMilliseconds(600) };
+    private readonly CancellationTokenSource _lifetime = new();
+    private CancellationTokenSource? _coverCancellation;
+    private Task _coverTask = Task.CompletedTask;
+    private bool _closed;
+    private int _reloadGeneration;
+    private SharedData.IslandLook? _lastLook;
+    private bool? _lastNewYear;
+    private readonly HashSet<string> _watchedGames = new(StringComparer.Ordinal);
 
     public MainWindow()
     {
         InitializeComponent();
         Title = S.AppTitle;
+        Language = System.Windows.Markup.XmlLanguage.GetLanguage(S.Culture.IetfLanguageTag);
         SearchHint.Text = S.SearchHint;
         ListSearchHint.Text = S.ListSearchHint;
         AddButton.ToolTip = S.AddGame;
@@ -75,16 +94,27 @@ public partial class MainWindow : Window
         BuildSortChips();
         ApplyIslandTheme();
         _themeWatcher = ThemeSync.Watch(ApplyIslandTheme);
+        _themePoll.Tick += (_, _) => ApplyIslandTheme();
+        _themePoll.Start();
+        _searchTimer.Tick += (_, _) => { _searchTimer.Stop(); if (_searchListOnly) RenderList(); else RenderAll(); };
+        _coverRefresh.Tick += (_, _) => { _coverRefresh.Stop(); if (!_closed) RenderAll(); };
+        AutomationProperties.SetName(SearchBox, S.SearchHint);
+        AutomationProperties.SetName(ListSearchBox, S.ListSearchHint);
+        AutomationProperties.SetName(AddButton, S.AddGame);
+        AutomationProperties.SetName(RefreshButton, S.Refresh);
+        AutomationProperties.SetName(MinButton, S.Minimize);
+        AutomationProperties.SetName(MaxButton, S.Maximize);
+        AutomationProperties.SetName(CloseButton, S.CloseWindow);
 
         SearchBox.TextChanged += (_, _) =>
         {
             SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-            RenderAll();
+            _searchListOnly = false; _searchTimer.Stop(); _searchTimer.Start();
         };
         ListSearchBox.TextChanged += (_, _) =>
         {
             ListSearchHint.Visibility = ListSearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-            RenderList();
+            _searchListOnly = true; _searchTimer.Stop(); _searchTimer.Start();
         };
         AddButton.Click += (_, _) => AddManualGame();
         RefreshButton.Click += (_, _) => Reload();
@@ -101,6 +131,8 @@ public partial class MainWindow : Window
             Root.Margin = WindowState == WindowState.Maximized ? new Thickness(6) : new Thickness(0);
             Root.CornerRadius = WindowState == WindowState.Maximized
                 ? new CornerRadius(0) : new CornerRadius(16);
+            Festive.SetMinimized(WindowState == WindowState.Minimized);
+            AutomationProperties.SetName(MaxButton, WindowState == WindowState.Maximized ? S.Restore : S.Maximize);
             MaxButton.Content = Icons.View(
                 WindowState == WindowState.Maximized ? IconKind.Restore : IconKind.Maximize, 13);
         };
@@ -112,16 +144,32 @@ public partial class MainWindow : Window
             ApplyIslandTheme();
             RenderAll();
         };
-        Closed += (_, _) => _themeWatcher?.Dispose();
+        Closed += (_, _) =>
+        {
+            _closed = true;
+            _lifetime.Cancel();
+            _coverCancellation?.Cancel();
+            _themeWatcher?.Dispose();
+            _themePoll.Stop(); _searchTimer.Stop(); _coverRefresh.Stop();
+            Festive.SetMinimized(true);
+            _imageCache.Clear();
+        };
 
-        Reload();
+        Loaded += (_, _) => Reload();
     }
 
     /// <summary>Dresses like the island: its colours, accent, winter scene, New Year mode.</summary>
     private void ApplyIslandTheme()
     {
-        var (newYear, winter, bg) = ThemeSync.Apply(SharedData.Look());
-        Festive.SetLook(newYear, winter, bg);
+        if (_closed) return;
+        var look = SharedData.Look() ?? _lastLook;
+        if (look == null) return;
+        var newYearNow = ThemeSync.NewYearEffective(look.NewYearMode, DateTime.Now);
+        if (look == _lastLook && newYearNow == _lastNewYear) return;
+        _lastLook = look;
+        _lastNewYear = newYearNow;
+        var (newYear, winter, bg) = ThemeSync.Apply(look);
+        Festive.SetLook(newYear, winter, bg, look.MotionMode != "off" && SystemParameters.ClientAreaAnimation);
     }
 
     // ---------- top bar and sort ----------
@@ -165,67 +213,100 @@ public partial class MainWindow : Window
 
     // ---------- loading ----------
 
-    private void Reload()
+    private async void Reload()
     {
-        if (_loading) return;
+        if (_loading || _closed) return;
         _loading = true;
+        _scanFailed = false;
+        int generation = ++_reloadGeneration;
+        _coverCancellation?.Cancel();
+        _coverRefresh.Stop();
         RefreshButton.IsEnabled = false;
         StatusLabel.Text = S.Searching;
-        if (_games.Count == 0)
+        try
         {
-            // Instant start: last scan from the JSON cache while the real one runs.
-            _games = LibraryCache.Load();
-            _play = SharedData.GamePlay();
-            if (_games.Count > 0) RenderAll();
+            _badImagePaths.Clear();
+            if (_games.Count == 0)
+            {
+                // Show the window first and read the disk cache off the dispatcher.
+                var cached = await Task.Run(() => LibraryCache.Load(), _lifetime.Token);
+                if (_closed) return;
+                _games = cached;
+                _play = SharedData.GamePlay();
+                if (_games.Count > 0) RenderAll();
+            }
+            var result = await Task.Run(() =>
+            {
+                var epicFolder = SharedData.EpicFolder();
+                var discovered = GameLibrary.Discover(epicFolder.Length > 0 ? epicFolder : null);
+                var found = discovered.Games;
+                foreach (var (name, path) in SharedData.ManualGames())
+                    found.Add(new GameEntry("manual:" + path, name, GameLibrary.SourceManual, path,
+                        Path.GetDirectoryName(path), null, path));
+                var distinct = found.DistinctBy(g => g.Id, StringComparer.Ordinal).ToList();
+                LibraryCache.Save(distinct);
+                return (Games: distinct, Epic: discovered.Epic);
+            }, _lifetime.Token);
+            if (_closed) return;
+            _games = result.Games;
+            _epic = result.Epic;
         }
-        var epicFolder = SharedData.EpicFolder();
-        _ = Task.Run(() =>
+        catch (OperationCanceledException) when (_closed) { return; }
+        catch (Exception ex)
         {
-            var result = GameLibrary.Discover(epicFolder.Length > 0 ? epicFolder : null);
-            var found = result.Games;
-            foreach (var (name, path) in SharedData.ManualGames())
-                found.Add(new GameEntry("manual:" + path, name, GameLibrary.SourceManual, path,
-                    Path.GetDirectoryName(path), null, path));
-            return (found, result.Epic);
-        }).ContinueWith(t =>
+            // A failed scan keeps the previous library.
+            _scanFailed = true;
+            Log.Write("launcher: discover " + ex.GetType().Name);
+        }
+        finally
         {
             _loading = false;
-            RefreshButton.IsEnabled = true;
-            if (t.IsFaulted)
-                Log.Write("launcher: discover " + t.Exception?.InnerException?.Message);
-            if (!t.IsFaulted)
-            {
-                _games = t.Result.found;
-                _epic = t.Result.Epic;
-                LibraryCache.Save(_games);
-            }
-            // A failed scan keeps the cached library on screen, never an empty window.
-            _play = SharedData.GamePlay();
-            _favorites = SharedData.GameFavorites();
-            RenderAll();
-            _ = FetchMissingCoversAsync();
-        }, TaskScheduler.FromCurrentSynchronizationContext());
+            if (!_closed) RefreshButton.IsEnabled = true;
+        }
+        if (_closed) return;
+        _play = SharedData.GamePlay();
+        _favorites = SharedData.GameFavorites();
+        RenderAll();
+        // Wait for the previous workers to stop before starting a new generation.
+        try { await _coverTask; }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { Log.Write("launcher: covers " + ex.GetType().Name); }
+        if (_closed || _loading || generation != _reloadGeneration) return;
+        _coverCancellation?.Dispose();
+        _coverCancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        _coverTask = FetchMissingCoversAsync(_coverCancellation.Token);
     }
 
-    /// <summary>Banners not on disk yet (Steam CDN/search, Epic store content), cached on disk.</summary>
-    private async Task FetchMissingCoversAsync()
+    private async Task FetchMissingCoversAsync(CancellationToken token)
     {
-        var missing = _games.Where(g => ImageOf(g.CoverPath) == null
-                                        && ImageOf(GameCovers.Cached(g)) == null).ToList();
-        if (missing.Count == 0) return;
-        bool changed = false;
-        await Parallel.ForEachAsync(missing, new ParallelOptions { MaxDegreeOfParallelism = 4 },
-            async (game, _) =>
+        var games = _games.ToArray();
+        var bad = _badImagePaths.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            var missing = await Task.Run(() => games.Where(g =>
             {
-                var path = await GameCovers.EnsureAsync(game);
-                if (path == null) return;
-                Dispatcher.Invoke(() =>
+                bool Usable(string? p) => !string.IsNullOrEmpty(p) && !bad.Contains(p) && File.Exists(p);
+                return !Usable(g.CoverPath) && !Usable(GameCovers.Cached(g));
+            }).ToList(), token);
+            await Parallel.ForEachAsync(missing, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = token },
+                async (game, ct) =>
                 {
-                    int i = _games.FindIndex(g => g.Id == game.Id);
-                    if (i >= 0) { _games[i] = _games[i] with { CoverPath = path }; changed = true; }
+                    var path = await GameCovers.EnsureAsync(game, ct);
+                    if (path == null) return;
+                    await Dispatcher.InvokeAsync(() =>
+                    {
+                        if (_closed || ct.IsCancellationRequested) return;
+                        int i = _games.FindIndex(g => g.Id == game.Id);
+                        if (i < 0) return;
+                        _badImagePaths.Remove(path);
+                        _games[i] = _games[i] with { CoverPath = path };
+                        // Display finished covers in small batches, not only after the slowest request.
+                        if (!_coverRefresh.IsEnabled) _coverRefresh.Start();
+                    }, DispatcherPriority.Background, ct);
                 });
-            });
-        if (changed) RenderAll();
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex) { Log.Write("launcher: covers " + ex.GetType().Name); }
     }
 
     private double Minutes(GameEntry g) => _play.TryGetValue(g.Id, out var v) ? v.Minutes : 0;
@@ -314,7 +395,8 @@ public partial class MainWindow : Window
             Margin = new Thickness(0, 0, 0, 1), ToolTip = game.Name,
         };
         var captured = game;
-        item.Checked += (_, _) => OpenGamePage(captured);
+        AutomationProperties.SetName(item, game.Name);
+        item.Checked += (_, _) => OpenGamePage(captured, updateList: false);
         item.ContextMenu = GameMenu(game);
         return item;
     }
@@ -327,7 +409,7 @@ public partial class MainWindow : Window
             Width = size, Height = size, CornerRadius = new CornerRadius(6), ClipToBounds = true,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        var art = ImageOf(game.CoverPath) ?? ImageOf(GameCovers.Cached(game));
+        var art = ImageOf(game.CoverPath, 64) ?? ImageOf(GameCovers.Cached(game), 64);
         if (art != null)
         {
             var img = new Image { Source = art, Stretch = Stretch.UniformToFill };
@@ -338,13 +420,7 @@ public partial class MainWindow : Window
         else
         {
             thumb.Background = PlaceholderBrush(game);
-            thumb.Child = new TextBlock
-            {
-                Text = game.Name.Length > 0 ? game.Name[..1].ToUpperInvariant() : "?",
-                FontSize = size * 0.5, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
+            thumb.Child = Icons.View(IconKind.Gamepad, size * 0.65, Brushes.White);
         }
         return thumb;
     }
@@ -358,7 +434,7 @@ public partial class MainWindow : Window
             .Where(g => search.Length == 0 || g.Name.Contains(search, StringComparison.OrdinalIgnoreCase)));
 
         CountLabel.Text = _loading ? "" : S.GamesCount(games.Count);
-        StatusLabel.Text = _loading ? S.Searching : "";
+        StatusLabel.Text = _loading ? S.Searching : _scanFailed ? S.ScanFailed : "";
         GridHost.Children.Clear();
         foreach (var game in games) GridHost.Children.Add(GameCard(game));
 
@@ -398,15 +474,24 @@ public partial class MainWindow : Window
         var played = S.PlayedFor(Minutes(game));
         stack.Children.Add(new TextBlock
         {
-            Text = played.Length > 0 ? $"{game.Source} · {played}" : game.Source,
+            Text = played.Length > 0 ? $"{S.SourceName(game.Source)} · {played}" : S.SourceName(game.Source),
             FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis,
             Margin = new Thickness(2, 2, 2, 0), Foreground = (Brush)FindResource("Fg2"),
         });
 
         var card = new Border
         {
-            Width = 196, Margin = new Thickness(0, 0, 18, 20), Child = stack,
+            Width = 198, Margin = new Thickness(0, 0, 18, 20), Child = stack,
             Cursor = Cursors.Hand, ToolTip = game.Name, Background = Brushes.Transparent,
+            Focusable = true, BorderThickness = new Thickness(1), BorderBrush = Brushes.Transparent,
+        };
+        AutomationProperties.SetName(card, game.Name);
+        card.GotKeyboardFocus += (_, _) => card.BorderBrush = (Brush)FindResource("AccentBlue");
+        card.LostKeyboardFocus += (_, _) => card.BorderBrush = Brushes.Transparent;
+        card.KeyDown += (_, e) =>
+        {
+            if (e.OriginalSource == card && e.Key is Key.Enter or Key.Space)
+            { e.Handled = true; OpenGamePage(game); }
         };
         card.MouseLeftButtonUp += (_, e) => { e.Handled = true; OpenGamePage(game); };
         card.MouseEnter += (_, _) => card.Opacity = 0.92;
@@ -423,7 +508,7 @@ public partial class MainWindow : Window
             Width = width, Height = height, CornerRadius = new CornerRadius(14), ClipToBounds = true,
             BorderBrush = (Brush)FindResource("TileStroke"), BorderThickness = new Thickness(1),
         };
-        var art = ImageOf(game.CoverPath) ?? ImageOf(GameCovers.Cached(game));
+        var art = ImageOf(game.CoverPath, 400) ?? ImageOf(GameCovers.Cached(game), 400);
         if (art != null)
         {
             // wide header art (newer Steam games) would be cropped to ribbons by a plain
@@ -462,7 +547,8 @@ public partial class MainWindow : Window
                 };
         }
 
-        var host = new Grid { Width = width, Height = height };
+        var host = new Grid { Width = width, Height = height,
+            Clip = new RectangleGeometry(new Rect(0, 0, width, height), 14, 14) };
         host.Children.Add(cover);
 
         // platform badge, top-left corner
@@ -474,7 +560,7 @@ public partial class MainWindow : Window
             Margin = new Thickness(8),
             Child = new TextBlock
             {
-                Text = game.Source, FontSize = 10.5, FontWeight = FontWeights.SemiBold,
+                Text = S.SourceName(game.Source), FontSize = 10.5, FontWeight = FontWeights.SemiBold,
                 Foreground = Brushes.White,
             },
         };
@@ -489,11 +575,14 @@ public partial class MainWindow : Window
             Background = new SolidColorBrush(Color.FromArgb(0xB8, 0x0A, 0x0A, 0x0C)),
             BorderThickness = new Thickness(0), Width = 32, Height = 32,
             HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(8), Cursor = Cursors.Hand, Focusable = false,
+            Margin = new Thickness(8), Cursor = Cursors.Hand, Focusable = true,
             Opacity = favorite ? 1 : 0,
             ToolTip = favorite ? S.RemoveFavorite : S.AddFavorite,
             Template = RoundButtonTemplate(),
         };
+        AutomationProperties.SetName(star, favorite ? S.RemoveFavorite : S.AddFavorite);
+        star.GotKeyboardFocus += (_, _) => star.Opacity = 1;
+        star.LostKeyboardFocus += (_, _) => { if (!favorite) star.Opacity = 0; };
         star.Click += (_, e) => { e.Handled = true; ToggleFavorite(game); };
         host.Children.Add(star);
 
@@ -509,12 +598,12 @@ public partial class MainWindow : Window
             };
             host.Children.Add(play);
             host.MouseEnter += (_, _) => { play.Opacity = 1; if (!favorite) star.Opacity = 1; };
-            host.MouseLeave += (_, _) => { play.Opacity = 0; if (!favorite) star.Opacity = 0; };
+            host.MouseLeave += (_, _) => { play.Opacity = 0; if (!favorite && !star.IsKeyboardFocused) star.Opacity = 0; };
         }
         else
         {
             host.MouseEnter += (_, _) => { if (!favorite) star.Opacity = 1; };
-            host.MouseLeave += (_, _) => { if (!favorite) star.Opacity = 0; };
+            host.MouseLeave += (_, _) => { if (!favorite && !star.IsKeyboardFocused) star.Opacity = 0; };
         }
         return host;
     }
@@ -536,20 +625,21 @@ public partial class MainWindow : Window
 
     private static LinearGradientBrush PlaceholderBrush(GameEntry game)
     {
-        var hash = Math.Abs(game.Name.GetHashCode());
+        uint hash = 2166136261;
+        foreach (char c in game.Id) hash = unchecked((hash ^ c) * 16777619);
         return new LinearGradientBrush(
-            Hsv(hash % 360, 0.55, 0.7), Hsv((hash + 60) % 360, 0.65, 0.42), 45);
+            Hsv(hash % 360, 0.35, 0.33), Hsv((hash + 40) % 360, 0.35, 0.18), 45);
     }
 
     // ---------- game page (Steam-style) ----------
 
-    private void OpenGamePage(GameEntry game)
+    private void OpenGamePage(GameEntry game, bool updateList = true)
     {
         _openGameId = game.Id;
         LibraryPane.Visibility = Visibility.Collapsed;
         GamePane.Visibility = Visibility.Visible;
         RenderGamePage();
-        RenderList();
+        if (updateList) RenderList();
     }
 
     private void CloseGamePage()
@@ -566,8 +656,8 @@ public partial class MainWindow : Window
         GameHost.Children.Clear();
 
         // big banner across the top, title over its foot
-        var banner = new Grid { Height = 300 };
-        var art = ImageOf(game.CoverPath) ?? ImageOf(GameCovers.Cached(game));
+        var banner = new Grid { Height = 300, ClipToBounds = true };
+        var art = ImageOf(game.CoverPath, 900) ?? ImageOf(GameCovers.Cached(game), 900);
         if (art != null)
         {
             var img = new Image { Source = art, Stretch = Stretch.UniformToFill };
@@ -604,19 +694,20 @@ public partial class MainWindow : Window
         {
             Text = game.Name, FontFamily = (FontFamily)FindResource("DisplayFont"),
             FontSize = 34, FontWeight = FontWeights.Bold, Foreground = Brushes.White,
-            TextTrimming = TextTrimming.CharacterEllipsis,
+            TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis,
+            MaxHeight = 168, ToolTip = game.Name,
             VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(24, 0, 24, 18),
         });
         GameHost.Children.Add(banner);
 
         // play row and the honest stats: last launch, counted play time, platform
         var body = new StackPanel { Margin = new Thickness(24, 20, 24, 28) };
-        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        var row = new WrapPanel { Orientation = Orientation.Horizontal };
         var playButton = new Button
         {
             Style = (Style)FindResource("PlayButton"),
             Content = Icons.Label(IconKind.Play, S.Play.ToUpperInvariant(), 17, filled: true),
-            Height = 44, Padding = new Thickness(32, 0, 34, 0),
+            Height = 44, Padding = new Thickness(32, 0, 34, 0), Margin = new Thickness(0, 0, 10, 8),
         };
         playButton.Click += (_, _) => LaunchGame(game);
         row.Children.Add(playButton);
@@ -624,7 +715,7 @@ public partial class MainWindow : Window
         bool favorite = _favorites.Contains(game.Id);
         var starButton = new Button
         {
-            Style = (Style)FindResource("GhostButton"), Margin = new Thickness(12, 0, 0, 0),
+            Style = (Style)FindResource("GhostButton"), Margin = new Thickness(0, 0, 10, 8),
             Content = Icons.Label(IconKind.Star,
                 favorite ? S.RemoveFavorite : S.AddFavorite, 16, filled: favorite),
             Height = 44, Padding = new Thickness(20, 0, 22, 0),
@@ -637,7 +728,7 @@ public partial class MainWindow : Window
         {
             var folder = new Button
             {
-                Style = (Style)FindResource("GhostButton"), Margin = new Thickness(12, 0, 0, 0),
+                Style = (Style)FindResource("GhostButton"), Margin = new Thickness(0, 0, 10, 8),
                 Content = Icons.Label(IconKind.Folder, S.OpenFolder, 16),
                 Height = 44, Padding = new Thickness(20, 0, 22, 0),
             };
@@ -648,7 +739,7 @@ public partial class MainWindow : Window
         {
             var remove = new Button
             {
-                Style = (Style)FindResource("GhostButton"), Margin = new Thickness(12, 0, 0, 0),
+                Style = (Style)FindResource("GhostButton"), Margin = new Thickness(0, 0, 10, 8),
                 Content = Icons.Label(IconKind.Trash, S.RemoveFromLibrary, 16),
                 Height = 44, Padding = new Thickness(20, 0, 22, 0),
             };
@@ -667,7 +758,7 @@ public partial class MainWindow : Window
             LastPlayed(game) > 0 ? S.LastPlayed(LastPlayed(game)) : S.NeverPlayed));
         stats.Children.Add(Stat(S.PlayTimeLabel,
             Minutes(game) >= 1 ? S.PlayedFor(Minutes(game)) : S.NoPlayTime));
-        stats.Children.Add(Stat(S.PlatformLabel, game.Source));
+        stats.Children.Add(Stat(S.PlatformLabel, S.SourceName(game.Source)));
         body.Children.Add(stats);
         body.Children.Add(new TextBlock
         {
@@ -755,25 +846,45 @@ public partial class MainWindow : Window
          path.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
          path.EndsWith(".ico", StringComparison.OrdinalIgnoreCase));
 
-    private ImageSource? ImageOf(string? path)
+    private ImageSource? ImageOf(string? path, int width = 128)
     {
-        if (string.IsNullOrEmpty(path) || !File.Exists(path)) return null;
-        if (_imageCache.TryGetValue(path, out var cached)) return cached;
-        ImageSource? img = null;
+        if (string.IsNullOrEmpty(path) || _badImagePaths.Contains(path) || !File.Exists(path)) return null;
+        var key = (path, width);
+        if (_imageCache.TryGetValue(key, out var cached)) return cached;
         try
         {
+            if (new FileInfo(path).Length > 32 * 1024 * 1024) { _badImagePaths.Add(path); return null; }
             var bmp = new BitmapImage();
             bmp.BeginInit();
             bmp.CacheOption = BitmapCacheOption.OnLoad;
-            bmp.DecodePixelWidth = 720;
-            bmp.UriSource = new Uri(path);
+            bmp.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
+            bmp.DecodePixelWidth = width;
+            bmp.UriSource = new Uri(Path.GetFullPath(path));
             bmp.EndInit();
             bmp.Freeze();
-            img = bmp;
+            // Bound retained decoded bitmap memory. Visible elements can still own their
+            // images; a virtualized tile panel is the next step for huge libraries.
+            long bytes = (long)bmp.PixelWidth * bmp.PixelHeight * 4;
+            const long budget = 48L * 1024 * 1024;
+            if (bytes <= budget)
+            {
+                while (_imageCache.Count > 0 && (_imageCacheBytes + bytes > budget || _imageCache.Count >= 256))
+                {
+                    var first = _imageCache.First();
+                    _imageCacheBytes -= (long)first.Value.PixelWidth * first.Value.PixelHeight * 4;
+                    _imageCache.Remove(first.Key);
+                }
+                _imageCache[key] = bmp;
+                _imageCacheBytes += bytes;
+            }
+            return bmp;
         }
-        catch (Exception ex) { Log.Write("launcher: cover " + ex.GetType().Name); }
-        _imageCache[path] = img;
-        return img;
+        catch (Exception ex)
+        {
+            _badImagePaths.Add(path);
+            Log.Write("launcher: cover " + ex.GetType().Name);
+            return null;
+        }
     }
 
     private static Color Hsv(double h, double s, double v)
@@ -819,7 +930,7 @@ public partial class MainWindow : Window
             var psi = new ProcessStartInfo(game.LaunchTarget) { UseShellExecute = true };
             if (game.InstallDir is { Length: > 0 } dir && Directory.Exists(dir))
                 psi.WorkingDirectory = dir;
-            Process.Start(psi);
+            using var launched = Process.Start(psi);
         }
         catch (Exception ex)
         {
@@ -830,7 +941,7 @@ public partial class MainWindow : Window
         SharedData.TouchPlayed(game.Id);
         _play = SharedData.GamePlay();
         RenderAll();
-        _ = WatchGameSessionAsync(game);
+        if (_watchedGames.Add(game.Id)) _ = WatchGameSessionAsync(game);
     }
 
     /// <summary>
@@ -840,43 +951,51 @@ public partial class MainWindow : Window
     /// </summary>
     private async Task WatchGameSessionAsync(GameEntry game)
     {
-        string? dir = game.InstallDir;
-        if (string.IsNullOrEmpty(dir) && game.LaunchTarget.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-            dir = Path.GetDirectoryName(game.LaunchTarget);
-        if (string.IsNullOrEmpty(dir)) return;
-        var started = DateTime.Now;
         Process? proc = null;
-        for (var i = 0; i < 60 && proc == null; i++)
-        {
-            await Task.Delay(2000);
-            proc = await Task.Run(() => FindGameProcess(dir));
-        }
-        if (proc == null) return;
         try
         {
-            await proc.WaitForExitAsync();
-            var minutes = (DateTime.Now - started).TotalMinutes;
+            string? dir = game.InstallDir;
+            if (string.IsNullOrEmpty(dir) && game.LaunchTarget.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                dir = Path.GetDirectoryName(game.LaunchTarget);
+            if (string.IsNullOrEmpty(dir)) return;
+            var launchedAt = DateTime.UtcNow;
+            var clock = Stopwatch.StartNew();
+            for (var i = 0; i < 60 && proc == null; i++)
+            {
+                await Task.Delay(2000, _lifetime.Token);
+                proc = await Task.Run(() => FindGameProcess(dir, launchedAt), _lifetime.Token);
+            }
+            if (proc == null) return;
+            await proc.WaitForExitAsync(_lifetime.Token);
+            var minutes = clock.Elapsed.TotalMinutes;
             if (minutes < 0.5) return;
             SharedData.AddPlayMinutes(game.Id, minutes);
-            Dispatcher.Invoke(() => { _play = SharedData.GamePlay(); RenderAll(); });
+            if (!_closed) { _play = SharedData.GamePlay(); RenderAll(); }
         }
+        catch (OperationCanceledException) when (_closed) { }
         catch (Exception ex) { Log.Write("launcher: watch " + ex.GetType().Name); }
-        finally { proc.Dispose(); }
+        finally { proc?.Dispose(); _watchedGames.Remove(game.Id); }
     }
 
-    private static Process? FindGameProcess(string dir)
+    private static Process? FindGameProcess(string dir, DateTime launchedAt)
     {
-        foreach (var p in Process.GetProcesses())
+        Process? match = null;
+        var processes = Process.GetProcesses();
+        try
         {
-            try
+            foreach (var p in processes)
             {
-                var path = p.MainModule?.FileName;
-                if (path != null && path.StartsWith(dir.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase))
-                    return p;
+                try
+                {
+                    var path = p.MainModule?.FileName;
+                    if (path != null && path.StartsWith(dir.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)
+                        && p.StartTime.ToUniversalTime() >= launchedAt.AddSeconds(-5))
+                    { match = p; break; }
+                }
+                catch { /* other users' processes, system ones */ }
             }
-            catch { /* other users' processes, system ones */ }
-            p.Dispose();
+            return match;
         }
-        return null;
+        finally { foreach (var p in processes) if (p != match) p.Dispose(); }
     }
 }

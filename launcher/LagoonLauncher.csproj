@@ -19,6 +19,9 @@
 
   <ItemGroup>
     <Resource Include="Assets\icon.ico" />
+    <EmbeddedResource Include="Assets\lang\*.json" />
+    <Compile Include="..\Services\SharedSettingsFile.cs" Link="SharedSettingsFile.cs" />
+    <Compile Include="..\Services\NewYear.cs" Link="NewYear.cs" />
   </ItemGroup>
 
 </Project>

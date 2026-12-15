@@ -7,10 +7,10 @@ namespace LagoonLauncher;
 
 /// <summary>
 /// The data this launcher shares with the Lagoon island: the island's own
-/// %APPDATA%\Lagoon\settings.json. Only four keys are ours to touch —
+/// %APPDATA%\Lagoon\settings.json. Only five keys are ours to touch —
 /// ManualGames ("name|path" strings), GamePlay (game id -> [minutes, last played
 /// as Unix seconds]), GameSort ("recent"/"name"/"played") and EpicFolder (a folder
-/// the user pointed at when Epic games were not found) — everything else in
+/// the user pointed at when Epic games were not found) and GameFavorites — everything else in
 /// the file is the island's and is carried through untouched.
 ///
 /// Every write re-reads the file first and swaps it atomically (temp + move), so
@@ -23,8 +23,6 @@ public static class SharedData
     public static string FilePath { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "Lagoon", "settings.json");
-
-    private static readonly object Gate = new();
 
     /// <summary>Games added by hand, as (name, exe path); entries whose file is gone are skipped.</summary>
     public static List<(string Name, string Path)> ManualGames()
@@ -55,6 +53,8 @@ public static class SharedData
     }
 
     /// <summary>The library order, shared with the island's games tab.</summary>
+    public static string Language() => Load()?["Language"] is JsonValue value && value.TryGetValue<string>(out var lang) ? lang : "";
+
     public static string GameSort() =>
         Load()?["GameSort"] is JsonValue value && value.TryGetValue<string>(out var sort) &&
         sort is "recent" or "name" or "played"
@@ -125,16 +125,17 @@ public static class SharedData
     /// ("winter" etc.) and the New Year mode ("auto"/"on"/"off").
     /// </summary>
     public sealed record IslandLook(bool Dark, string IslandColor, string AccentColor,
-        string ThemeId, string Scene, string NewYearMode);
+        string ThemeId, string Scene, string NewYearMode, string MotionMode);
 
-    public static IslandLook Look()
+    public static IslandLook? Look()
     {
         var root = Load();
+        if (root == null) return null;
         string Text(string key, string fallback) =>
             root?[key] is JsonValue v && v.TryGetValue<string>(out var s) && s.Length > 0 ? s : fallback;
         bool dark = root?["DarkTheme"] is not JsonValue d || !d.TryGetValue<bool>(out var b) || b;
         return new IslandLook(dark, Text("IslandColor", "#000000"), Text("AccentColor", ""),
-            Text("ThemeId", ""), Text("Scene", ""), Text("NewYearMode", "auto"));
+            Text("ThemeId", ""), Text("Scene", ""), Text("NewYearMode", "auto"), Text("MotionMode", ""));
     }
 
     // ---------- internals ----------
@@ -158,7 +159,7 @@ public static class SharedData
     }
 
     private static double Number(JsonArray pair, int index) =>
-        index < pair.Count && pair[index] is JsonValue value && value.TryGetValue<double>(out var n)
+        index < pair.Count && pair[index] is JsonValue value && value.TryGetValue<double>(out var n) && double.IsFinite(n) && n >= 0
             ? n
             : 0;
 
@@ -179,22 +180,16 @@ public static class SharedData
 
     private static void Mutate(Action<JsonObject> change)
     {
-        lock (Gate)
+        try
         {
-            var root = Load();
-            if (root == null) return;   // never overwrite a settings file we could not read
-            try
+            SharedSettingsFile.WithLock(() =>
             {
+                var root = Load();
+                if (root == null) return; // never overwrite an unreadable file
                 change(root);
-                Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-                var tmp = FilePath + ".launcher.tmp";
-                File.WriteAllText(tmp, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
-                File.Move(tmp, FilePath, overwrite: true);
-            }
-            catch (Exception ex)
-            {
-                Log.Write("launcher: settings not saved (" + ex.GetType().Name + ": " + ex.Message + ")");
-            }
+                SharedSettingsFile.Replace(FilePath, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            });
         }
+        catch (Exception ex) { Log.Write("launcher: settings not saved (" + ex.GetType().Name + ")"); }
     }
 }

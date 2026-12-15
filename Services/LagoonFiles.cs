@@ -63,7 +63,7 @@ public static class LagoonFiles
     /// <summary>
     /// A server address the user pasted (or the server reported), cleaned up:
     /// scheme added when missing, trailing slash dropped. "" when it is not an
-    /// http(s) address at all.
+    /// HTTPS address (HTTP is limited to loopback development servers).
     /// </summary>
     public static string NormalizeServerUrl(string? url)
     {
@@ -71,7 +71,8 @@ public static class LagoonFiles
         if (u.Length == 0) return "";
         if (!u.Contains("://")) u = "https://" + u;
         if (!Uri.TryCreate(u, UriKind.Absolute, out var uri)) return "";
-        if (uri.Scheme is not ("http" or "https") || uri.Host.Length == 0) return "";
+        if (uri.Host.Length == 0 || uri.UserInfo.Length != 0 ||
+            (uri.Scheme != "https" && !(uri.Scheme == "http" && uri.IsLoopback))) return "";
         return uri.GetLeftPart(UriPartial.Path).TrimEnd('/');
     }
 
@@ -138,6 +139,7 @@ public static class LagoonFiles
         "rate_limited" => "Слишком много попыток привязки. Подождите минуту и попробуйте ещё раз.",
         "queue_full" => "Очередь файлов на сервере переполнена. Заберите файлы на компьютер и попробуйте ещё раз.",
         "empty_file" => "Файл пустой — отправлять нечего.",
+        "invalid_download" => "Полученный файл неполный или превышает допустимый размер.",
         "telegram_error" => string.IsNullOrWhiteSpace(serverMessage)
             ? "Telegram отказал принять файл. Попробуйте ещё раз." : serverMessage,
         "unreachable" => "Не удалось связаться с сервером Lagoon Files. Проверьте интернет; если бот прислал новый адрес сервера, вставьте его в Настройки → Файлы.",
@@ -148,7 +150,7 @@ public static class LagoonFiles
     {
         JsonNode? root = null;
         try { root = JsonNode.Parse(json); } catch { /* not JSON: handled below */ }
-        if (root is JsonObject obj && obj["ok"]?.GetValue<bool>() == true) return obj;
+        if (httpStatus is >= 200 and < 300 && root is JsonObject obj && obj["ok"]?.GetValue<bool>() == true) return obj;
         var code = (root as JsonObject)?["error"]?.GetValue<string>() ?? "";
         var message = (root as JsonObject)?["message"]?.GetValue<string>();
         if (code.Length == 0) code = httpStatus switch
@@ -235,7 +237,12 @@ public static class LagoonFiles
     public sealed class Client(string computerId, string secret,
         Func<IReadOnlyList<string>> urls, Action<string>? onServerUrl = null)
     {
-        private static readonly HttpClient Http = new() { Timeout = Timeout.InfiniteTimeSpan };
+        // In particular, never replay a pairing POST (whose body contains a secret) on a redirect.
+        private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false })
+        {
+            Timeout = Timeout.InfiniteTimeSpan,
+            MaxResponseContentBufferSize = 1024 * 1024,
+        };
         private readonly string _computerId = computerId;
         private readonly string _secret = secret;
 
@@ -373,8 +380,9 @@ public static class LagoonFiles
             var candidates = urls();
             if (candidates.Count == 0)
                 throw new LagoonFilesException(DescribeError("unreachable", null), "unreachable");
-            Directory.CreateDirectory(folder);
-            var dest = PhoneFileServer.UniquePath(folder, PhoneFileServer.SanitizeFileName(item.FileName));
+            if (item.Size < 0 || item.Size > MaxBigBytes)
+                throw new LagoonFilesException(DescribeError("invalid_download", null), "invalid_download");
+            var name = PhoneFileServer.SanitizeFileName(item.FileName);
             foreach (var baseUrl in candidates)
             {
                 using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -385,31 +393,28 @@ public static class LagoonFiles
                         $"/api/v1/queue/{Uri.EscapeDataString(item.Id)}/download", auth: true);
                     using var response = await Http.SendAsync(request,
                         HttpCompletionOption.ResponseHeadersRead, cts.Token);
-                    NoteServerUrl(response, null);
                     if (!response.IsSuccessStatusCode)
                     {
+                        await response.Content.LoadIntoBufferAsync(1024 * 1024, cts.Token);
                         var text = await response.Content.ReadAsStringAsync(cts.Token);
-                        ParseOk(text, (int)response.StatusCode);   // throws with the server's code
+                        ParseOk(text, (int)response.StatusCode);
                     }
+                    long? expectedBytes = item.Size > 0 ? item.Size : response.Content.Headers.ContentLength;
+                    if (response.Content.Headers.ContentLength is long headerBytes && headerBytes != expectedBytes)
+                        throw new InvalidDataException("HTTP and queue lengths do not match.");
                     await using var src = await response.Content.ReadAsStreamAsync(cts.Token);
-                    await using var dst = new FileStream(dest, FileMode.CreateNew, FileAccess.Write,
-                        FileShare.None, 64 << 10, FileOptions.Asynchronous);
-                    await src.CopyToAsync(dst, 64 << 10, cts.Token);
-                    return dest;
+                    var saved = await ReceivedFile.SaveAsync(src, folder, name, MaxBigBytes, expectedBytes, cts.Token);
+                    NoteServerUrl(response, null);
+                    return saved;
                 }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
                 {
-                    TryDelete(dest);
-                    throw;
+                    // This address failed: try the next one without revealing a partial file.
                 }
-                catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+                catch (InvalidDataException)
                 {
-                    TryDelete(dest);   // a half file is worse than none; next address retries whole
-                }
-                catch
-                {
-                    TryDelete(dest);
-                    throw;
+                    throw new LagoonFilesException(DescribeError("invalid_download", null), "invalid_download");
                 }
             }
             throw new LagoonFilesException(DescribeError("unreachable", null), "unreachable");
@@ -422,11 +427,6 @@ public static class LagoonFiles
                 $"/api/v1/queue/{Uri.EscapeDataString(itemId)}",
                 auth: true, content: null, TimeSpan.FromSeconds(20), ct);
             ParseOk(body, status);
-        }
-
-        private static void TryDelete(string path)
-        {
-            try { File.Delete(path); } catch { /* already gone */ }
         }
 
         /// <summary>Raw file bytes with a known length (the server demands Content-Length) and progress.</summary>
@@ -476,7 +476,8 @@ public static class LagoonFiles
         {
             if (_stop != null) return;
             _stop = new CancellationTokenSource();
-            _ = Task.Run(() => LoopAsync(_stop.Token));
+            var token = _stop.Token;
+            _ = Task.Run(() => LoopAsync(token));
         }
 
         public void Stop()

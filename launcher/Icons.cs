@@ -15,13 +15,15 @@ namespace LagoonLauncher;
 internal enum IconKind
 {
     Search, Plus, Refresh, Minimize, Maximize, Restore, Close,
-    Star, Back, Play, Folder, Trash,
+    Star, Back, Play, Folder, Trash, Gamepad,
 }
 
 internal static class Icons
 {
     private static Geometry GeometryOf(IconKind kind) => kind switch
     {
+        IconKind.Gamepad => Group(Parse("M7 7 H17 Q20 7 21 11 L22 16 Q22 19 19 18 L16 15 H8 L5 18 Q2 19 2 16 L3 11 Q4 7 7 7 Z"),
+            Parse("M6 11 H10 M8 9 V13"), new EllipseGeometry(new Point(16, 11), 0.6, 0.6), new EllipseGeometry(new Point(19, 13), 0.6, 0.6)),
         IconKind.Search => Group(
             new EllipseGeometry(new Point(11, 11), 7, 7),
             Line(16.5, 16.5, 21, 21)),

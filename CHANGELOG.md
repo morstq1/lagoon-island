@@ -2,6 +2,13 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.20.4 — 2026-12-15
+
+- **Shared settings are safe:** the island and the launcher write the shared settings under a mutex, so the island no longer overwrites launcher data (favourites, play time, manual games).
+- **Hardening from an outside review:** password vault and game-cover downloads are stricter, Lagoon Files downloads are better protected, the frost layer is cached instead of redrawn, and the launcher is localised.
+- **Общие настройки в безопасности:** остров и лаунчер пишут общие настройки под mutex, поэтому остров больше не затирает данные лаунчера (избранное, время в игре, ручные игры).
+- **Усиления по внешнему ревью:** хранилище паролей и загрузка обложек игр строже, загрузки Lagoon Files защищены лучше, слой инея кэшируется вместо перерисовки, а лаунчер локализован.
+
 ## 2.20.3 — 2026-12-15
 
 - **Faster island startup:** multicore JIT profile, the interface tree is translated after the pill shows, code pages load lazily, the first tick is clock-only, theme photos are size-capped, and the first-frame time is written to the log.

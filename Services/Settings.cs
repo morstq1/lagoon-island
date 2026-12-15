@@ -891,11 +891,21 @@ public sealed class Settings
         {
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-                // write to a temp file and swap: a kill in the middle can't leave a half-written settings file
-                var tmp = FilePath + ".tmp";
-                File.WriteAllText(tmp, json);
-                File.Move(tmp, FilePath, overwrite: true);
+                SharedSettingsFile.WithLock(() =>
+                {
+                    string? current = File.Exists(FilePath) ? File.ReadAllText(FilePath) : null;
+                    string merged;
+                    try { merged = SharedSettingsFile.PreserveLauncherData(json, current); }
+                    catch (JsonException)
+                    {
+                        // Load already falls back to defaults for damaged settings. Keep the
+                        // previous file beside them instead of silently losing the contents.
+                        if (current != null) File.Copy(FilePath, FilePath + ".corrupt-" + Guid.NewGuid().ToString("N"));
+                        merged = json;
+                    }
+                    SharedSettingsFile.Replace(FilePath, merged);
+                    try { File.Delete(FilePath + ".tmp"); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                });
             }
             catch (Exception ex) { Log.Write("settings: not saved (" + ex.GetType().Name + ")"); }
         }

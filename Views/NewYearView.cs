@@ -75,7 +75,7 @@ public sealed class NewYearView : FrameworkElement
     /// <summary>Advance by dt seconds. Called by the caller's timer only while something moves.</summary>
     public void Step(double dt)
     {
-        dt = Math.Min(dt, 0.1);
+        dt = Math.Clamp(dt, 0, 0.1);
         _t += dt;
         // snow settles slowly: the full cap takes about ten minutes of quiet
         if (Compact && !Reduced) _cap = Math.Min(1, _cap + dt / 600);
@@ -135,6 +135,12 @@ public sealed class NewYearView : FrameworkElement
         Color.FromRgb(0x0A, 0x84, 0xFF), Color.FromRgb(0xBF, 0x5A, 0xF2), Color.FromRgb(0xFF, 0x9F, 0x0A),
     ];
     private static readonly Pen Wire = Frozen(new Pen(new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF)), 0.8));
+    private static readonly Point[] Corners = [new(0, 0), new(1, 0), new(0, 1), new(1, 1)];
+    private static readonly (double At, double Side)[] Branches = [(0.45, 0.7), (0.7, -0.7)];
+    private static readonly Brush IceSparkle = Frozen(new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF)));
+    private static readonly Brush SnowSparkle = Frozen(new SolidColorBrush(Color.FromArgb(0xD9, 0xFF, 0xFF, 0xFF)));
+    private (double Width, double Height, double Radius, bool Compact, bool Docked) _frostKey;
+    private DrawingGroup? _frost;
     private static readonly Brush SnowBrush = Frozen(new LinearGradientBrush(
         Color.FromArgb(0xF2, 0xFF, 0xFF, 0xFF), Color.FromArgb(0xC8, 0xE8, 0xF1, 0xFA), 90));
 
@@ -163,7 +169,7 @@ public sealed class NewYearView : FrameworkElement
         // never stick out past the edge with ragged corners
         dc.PushClip(new RectangleGeometry(new Rect(0, 0, w, h), r, r));
         DrawFrost(dc, w, h, r);
-        if (Compact) DrawCap(dc, w, h, r);
+        if (Compact) DrawCap(dc, w);
         if (!SuppressGarland)
         {
             if (Compact) DrawGarlandRound(dc, w, h, r);
@@ -187,31 +193,60 @@ public sealed class NewYearView : FrameworkElement
     /// </summary>
     private void DrawFrost(DrawingContext dc, double w, double h, double r)
     {
-        // frozen rim: two soft strokes just inside the outline, brighter at the corners
+        var key = (w, h, r, Compact, Docked);
+        if (_frost == null || _frostKey != key)
+        {
+            var frost = new DrawingGroup();
+            using (var frame = frost.Open()) DrawStaticFrost(frame, w, h, r);
+            frost.Freeze();
+            _frost = frost;
+            _frostKey = key;
+        }
+        dc.DrawDrawing(_frost);
+
+        foreach (var corner in Corners)
+        {
+            double fx = corner.X, fy = corner.Y;
+            if (Docked && fy == 0) continue;
+            double cx = fx * w, cy = fy * h, sx = fx == 0 ? 1 : -1, sy = fy == 0 ? 1 : -1;
+            for (int i = 0; i < 6; i++)
+            {
+                double px = cx + sx * (3 + (i * 37 % 13)), py = cy + sy * (2.5 + (i * 23 % 9));
+                if (Compact && py > h - 2) continue;
+                double tw = Reduced ? 0.65 : 0.35 + 0.65 * Math.Abs(Math.Sin(_t * 1.6 + i * 1.9 + fx * 3 + fy * 5));
+                dc.PushOpacity(tw);
+                dc.DrawEllipse(IceSparkle, null, new Point(px, py), 0.85, 0.85);
+                dc.Pop();
+            }
+        }
+    }
+
+    private void DrawStaticFrost(DrawingContext dc, double w, double h, double r)
+    {
         var rim = new RectangleGeometry(new Rect(1.2, 1.2, w - 2.4, h - 2.4),
             Math.Max(1, r - 1.2), Math.Max(1, r - 1.2));
         dc.DrawGeometry(null,
             new Pen(new SolidColorBrush(Color.FromArgb(0x2E, 0xDF, 0xF2, 0xFF)), 5.5), rim);
         dc.DrawGeometry(null,
             new Pen(new SolidColorBrush(Color.FromArgb(0x59, 0xE8, 0xF4, 0xFF)), 1.6), rim);
+        var pen = new Pen(new SolidColorBrush(Color.FromArgb(0x8C, 0xFF, 0xFF, 0xFF)), 0.8);
+        var penSoft = new Pen(new SolidColorBrush(Color.FromArgb(0x59, 0xFF, 0xFF, 0xFF)), 0.6);
 
-        foreach (var (fx, fy) in new[] { (0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0) })
+        foreach (var corner in Corners)
         {
-            if (Docked && fy == 0) continue;   // flush with the screen edge: no corner there
+            double fx = corner.X, fy = corner.Y;
+            if (Docked && fy == 0) continue;
             var bloom = new RadialGradientBrush(Color.FromArgb(0x4D, 0xE8, 0xF4, 0xFF), Color.FromArgb(0, 0xE8, 0xF4, 0xFF))
-            { Center = new Point(fx, fy), GradientOrigin = new Point(fx, fy), RadiusX = Compact ? 0.26 : 0.12, RadiusY = Compact ? 1.25 : 0.26 };
+            { Center = corner, GradientOrigin = corner, RadiusX = Compact ? 0.26 : 0.12, RadiusY = Compact ? 1.25 : 0.26 };
             dc.DrawRectangle(bloom, null, new Rect(0, 0, w, h));
-            // crystal needles fanning out of the corner, two generations of branches
             double cx = fx * w, cy = fy * h, sx = fx == 0 ? 1 : -1, sy = fy == 0 ? 1 : -1;
-            var pen = new Pen(new SolidColorBrush(Color.FromArgb(0x8C, 0xFF, 0xFF, 0xFF)), 0.8);
-            var penSoft = new Pen(new SolidColorBrush(Color.FromArgb(0x59, 0xFF, 0xFF, 0xFF)), 0.6);
             for (int i = 0; i < 7; i++)
             {
                 double a = (i / 6.0) * Math.PI / 2;
                 double len = (Compact ? 11 : 13) * (0.6 + 0.4 * Math.Sin(i * 2.3 + 0.7));
                 var end = new Point(cx + sx * Math.Cos(a) * len, cy + sy * Math.Sin(a) * len);
                 dc.DrawLine(pen, new Point(cx + sx * 1.5, cy + sy * 1.5), end);
-                foreach (var (at, side) in new[] { (0.45, 0.7), (0.7, -0.7) })
+                foreach (var (at, side) in Branches)
                 {
                     var mid = new Point(cx + sx * Math.Cos(a) * len * at, cy + sy * Math.Sin(a) * len * at);
                     dc.DrawLine(penSoft, mid,
@@ -219,26 +254,14 @@ public sealed class NewYearView : FrameworkElement
                                   mid.Y + sy * Math.Sin(a + side) * len * 0.28));
                 }
             }
-            // tiny ice sparkles near the corner
-            for (int i = 0; i < 6; i++)
-            {
-                double px = cx + sx * (3 + (i * 37 % 13)), py = cy + sy * (2.5 + (i * 23 % 9));
-                if (Compact && py > h - 2) continue;
-                double tw = Reduced ? 0.65 : 0.35 + 0.65 * Math.Abs(Math.Sin(_t * 1.6 + i * 1.9 + fx * 3 + fy * 5));
-                dc.PushOpacity(tw);
-                dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF)), null,
-                    new Point(px, py), 0.85, 0.85);
-                dc.Pop();
-            }
         }
     }
 
     /// <summary>The settled snow on top of the folded pill: a wavy white cap, thicker in the middle.</summary>
-    private void DrawCap(DrawingContext dc, double w, double h, double r)
+    private void DrawCap(DrawingContext dc, double w)
     {
         double cap = (Reduced ? 0.72 : _cap) * 5.2;
         if (cap < 0.4 || Docked) return;
-        dc.PushClip(new RectangleGeometry(new Rect(0, 0, w, h), r, r));
         var g = new StreamGeometry();
         using (var c = g.Open())
         {
@@ -254,16 +277,14 @@ public sealed class NewYearView : FrameworkElement
         g.Freeze();
         dc.DrawGeometry(SnowBrush, null, g);
         // sparkles in the snow
-        var sparkle = new SolidColorBrush(Color.FromArgb(0xD9, 0xFF, 0xFF, 0xFF));
         for (int i = 0; i < 9; i++)
         {
             double x = w * (0.1 + i * 0.1) + Math.Sin(i * 7.3) * 5;
             double tw = Reduced ? 0.7 : 0.4 + 0.6 * Math.Abs(Math.Sin(_t * 1.8 + i * 2.1));
             dc.PushOpacity(tw);
-            dc.DrawEllipse(sparkle, null, new Point(x, 1.6 + (i % 3) * 1.1), 0.8, 0.8);
+            dc.DrawEllipse(SnowSparkle, null, new Point(x, 1.6 + (i % 3) * 1.1), 0.8, 0.8);
             dc.Pop();
         }
-        dc.Pop();
     }
 
     /// <summary>Points along the pill's outline, inset a little, evenly spaced.</summary>

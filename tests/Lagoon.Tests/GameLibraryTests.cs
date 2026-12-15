@@ -657,6 +657,6 @@ public class GameCoversFallbackTests
     {
         // WARDOGS 1867240 had a .miss2 from before its appdetails art was reachable;
         // the new suffix makes it (and every other old miss) retry at once
-        Assert.Equal(".miss3", GameCovers.MissSuffix);
+        Assert.Equal(".miss4", GameCovers.MissSuffix);
     }
 }

@@ -5,16 +5,18 @@ namespace Lagoon.Services;
 /// <summary>
 /// Minimal stand-in for the island's Log, in the same namespace, so the linked
 /// GameLibrary.cs compiles here without dragging the island's dependencies in.
-/// Writes to the same %LOCALAPPDATA%\Lagoon\log.txt the island uses.
+/// Writes to the launcher's own bounded diagnostic log.
 /// </summary>
 public static class Log
 {
     private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lagoon", "log.txt");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lagoon", "launcher.log");
+
+    private static readonly object Gate = new();
 
     public static void Write(string message)
     {
-        try
+        lock (Gate) try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
             if (File.Exists(FilePath) && new FileInfo(FilePath).Length > 512 * 1024) File.Delete(FilePath);

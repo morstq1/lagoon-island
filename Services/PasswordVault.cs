@@ -67,6 +67,8 @@ public static class PasswordGenerator
 public sealed class PasswordVault
 {
     public const int Iterations = 600_000;
+    private const int MaxIterations = 2_000_000;
+    private const long MaxVaultBytes = 32 * 1024 * 1024;
     private const int SaltBytes = 16, NonceBytes = 12, KeyBytes = 32, TagBytes = 16;
 
     private readonly string _path;
@@ -115,9 +117,13 @@ public sealed class PasswordVault
     {
         if (!Exists) return false;
         VaultFile file;
-        try { file = JsonSerializer.Deserialize<VaultFile>(File.ReadAllText(_path)) ?? new VaultFile(); }
+        try
+        {
+            if (new FileInfo(_path).Length > MaxVaultBytes) return false;
+            file = JsonSerializer.Deserialize<VaultFile>(File.ReadAllText(_path)) ?? new VaultFile();
+        }
         catch { return false; }
-        if (file.V != 1 || file.Iterations < 100_000) return false;
+        if (file.V != 1 || file.Kdf != "PBKDF2-SHA256" || file.Iterations is < 100_000 or > MaxIterations) return false;
         byte[] salt, nonce, cipher;
         try
         {
@@ -139,6 +145,7 @@ public sealed class PasswordVault
         catch (CryptographicException)
         {
             CryptographicOperations.ZeroMemory(key);
+            CryptographicOperations.ZeroMemory(plain);
             return false;   // wrong master password
         }
         List<VaultEntry> entries;
@@ -165,6 +172,11 @@ public sealed class PasswordVault
     {
         if (_key == null || _salt == null || Settings.ReadOnly) return;
         var plain = JsonSerializer.SerializeToUtf8Bytes(Entries);
+        if (plain.LongLength > (MaxVaultBytes - 4096) * 3 / 4)
+        {
+            CryptographicOperations.ZeroMemory(plain);
+            throw new IOException("Vault exceeds the supported size.");
+        }
         var nonce = RandomNumberGenerator.GetBytes(NonceBytes);
         var cipher = new byte[plain.Length + TagBytes];
         try
