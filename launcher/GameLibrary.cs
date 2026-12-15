@@ -1501,8 +1501,16 @@ public static class GameCovers
     {
         var terms = new List<string>();
         if (string.IsNullOrWhiteSpace(name)) return terms;
-        terms.Add(name.Trim());
         var stripped = StripStoreSuffix(name);
+        // "Game (Playtest)": playtests are not in store search, so only the
+        // base name is worth asking for. "Game Demo" keeps its own search
+        // first — demos do have their own store page and art.
+        if (name.Contains('(') && stripped.Length > 0)
+        {
+            terms.Add(stripped);
+            return terms;
+        }
+        terms.Add(name.Trim());
         if (stripped.Length > 0 && !terms.Contains(stripped, StringComparer.OrdinalIgnoreCase))
             terms.Add(stripped);
         return terms;
