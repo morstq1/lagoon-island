@@ -350,6 +350,16 @@ public static class LayoutSwitcher
     {
         // real words whose other-layout reading is also a real word
         "туче", "ок", "ща", "мда", "рук", "vs", "dj",
+        // "руку" reported 2026-12-15: the inflected forms are missing from
+        // the Russian dictionary bases while their other-layout readings
+        // are English words — "руку" -> "here" and "руки" -> "herb" really
+        // converted. The rest of the рука/ручка paradigm is listed as a
+        // guard so a dictionary update cannot start converting it; the
+        // reverse readings stay English ("here"/"herb" are dictionary
+        // words typed correctly, never "руку"/"руки" mistyped).
+        "рука", "руки", "руке", "руку", "рукой", "рукою", "рукам", "руками", "руках",
+        "ручка", "ручки", "ручке", "ручку", "ручкой", "ручкою", "ручек",
+        "ручкам", "ручками", "ручках",
         // Russian: platforms, tech and gaming abbreviations
         "пк", "тг", "тгк", "вк", "дс", "тт", "ии", "впн", "днс", "пдф", "фпс",
         "ещё", "еще", "нфт", "смм", "сео", "айти", "пиар", "эйчар", "кпи", "црм", "сдк",

@@ -2,6 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.20.5 — 2026-12-15
+
+- **Auto-layout dictionary:** "руку" and the whole рука/ручка paradigm (руки, рукой, ручку, ручкой and the rest) are never "fixed" into English — "руку" no longer becomes "here" and "руки" no longer becomes "herb".
+- **Словарь автораскладки:** «руку» и вся парадигма рука/ручка (руки, рукой, ручку, ручкой и остальные формы) больше не «исправляются» в английский — «руку» не превращается в "here", а «руки» в "herb".
+
 ## 2.20.4 — 2026-12-15
 
 - **Shared settings are safe:** the island and the launcher write the shared settings under a mutex, so the island no longer overwrites launcher data (favourites, play time, manual games).

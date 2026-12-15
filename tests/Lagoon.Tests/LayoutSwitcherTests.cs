@@ -116,6 +116,23 @@ public class LayoutSwitcherTests
     [InlineData("her", "рук", true)]      // both readings are real words: typed one wins
     [InlineData("bob", "ищи", true)]
     [InlineData("рук", "her", false)]
+    // "руку" reported 2026-12-15: inflected forms missing from the Russian
+    // dictionary whose readings are English words really converted
+    // ("руку" -> "here", "руки" -> "herb"); the paradigm stays Russian and
+    // the reverse readings stay English
+    [InlineData("рука", "herf", false)]
+    [InlineData("руку", "here", false)]
+    [InlineData("ручка", "hexrf", false)]
+    [InlineData("руки", "herb", false)]
+    [InlineData("руке", "hert", false)]
+    [InlineData("рукой", "herjq", false)]
+    [InlineData("рукам", "herfv", false)]
+    [InlineData("руками", "herfvb", false)]
+    [InlineData("руках", "herf[", false)]
+    [InlineData("ручку", "hexre", false)]
+    [InlineData("ручки", "hexrb", false)]
+    [InlineData("here", "руку", true)]
+    [InlineData("herb", "руки", true)]
     [InlineData("ок", "jr", false)]       // slang, not "jr" mistyped
     [InlineData("ща", "of", false)]
     [InlineData("мда", "vlf", false)]
