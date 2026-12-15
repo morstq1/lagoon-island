@@ -93,7 +93,7 @@ jobs:
           path: dist/*-setup.exe
 
       - name: Publish Lagoon Launcher (single-file exe)
-        run: dotnet publish launcher/LagoonLauncher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish/launcher
+        run: dotnet publish launcher/LagoonLauncher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish/launcher
 
       - uses: actions/upload-artifact@v4
         with:
