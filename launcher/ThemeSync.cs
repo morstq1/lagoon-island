@@ -56,18 +56,25 @@ public static class ThemeSync
 
         void Set(string key, Color c)
         {
-            if (res[key] is SolidColorBrush brush) brush.Color = c;
+            // XAML-declared brushes arrive frozen; App unfreezes them at startup,
+            // but never trust that — a frozen brush here must not kill the app.
+            if (res[key] is SolidColorBrush brush && !brush.IsFrozen) brush.Color = c;
             else res[key] = new SolidColorBrush(c);
         }
 
         var surfaceTop = dark ? Blend(baseColor, Colors.White, 0.10) : Blend(baseColor, Colors.White, 0.92);
         var surfaceMid = dark ? Blend(baseColor, Colors.Black, 0.35) : Blend(baseColor, Colors.White, 0.96);
         var surfaceBot = dark ? Blend(baseColor, Colors.Black, 0.72) : Colors.White;
-        if (res["IslandSurface"] is LinearGradientBrush grad && grad.GradientStops.Count >= 3)
+        if (res["IslandSurface"] is LinearGradientBrush grad && !grad.IsFrozen
+            && grad.GradientStops.Count >= 3)
         {
             grad.GradientStops[0].Color = surfaceTop;
             grad.GradientStops[1].Color = surfaceMid;
             grad.GradientStops[2].Color = surfaceBot;
+        }
+        else
+        {
+            res["IslandSurface"] = new LinearGradientBrush(surfaceTop, surfaceBot, 90);
         }
         Set("IslandBg", surfaceBot);
         Set("TileBg", dark ? Blend(baseColor, Colors.White, 0.09) : Blend(baseColor, Colors.White, 0.88));

@@ -1,7 +1,6 @@
 <Application x:Class="LagoonLauncher.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             StartupUri="MainWindow.xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Application.Resources>
         <!-- The island's own tokens (Lagoon App.xaml): black glass, tiles, white text,
              green accent, blue for focus. The launcher is the same product, not a web page. -->

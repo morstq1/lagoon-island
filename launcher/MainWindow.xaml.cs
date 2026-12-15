@@ -162,6 +162,13 @@ public partial class MainWindow : Window
         _loading = true;
         RefreshButton.IsEnabled = false;
         StatusLabel.Text = S.Searching;
+        if (_games.Count == 0)
+        {
+            // Instant start: last scan from the JSON cache while the real one runs.
+            _games = LibraryCache.Load();
+            _play = SharedData.GamePlay();
+            if (_games.Count > 0) RenderAll();
+        }
         var epicFolder = SharedData.EpicFolder();
         _ = Task.Run(() =>
         {
@@ -177,8 +184,13 @@ public partial class MainWindow : Window
             RefreshButton.IsEnabled = true;
             if (t.IsFaulted)
                 Log.Write("launcher: discover " + t.Exception?.InnerException?.Message);
-            _games = t.IsFaulted ? [] : t.Result.found;
-            _epic = t.IsFaulted ? EpicDiagnostics.Empty : t.Result.Epic;
+            if (!t.IsFaulted)
+            {
+                _games = t.Result.found;
+                _epic = t.Result.Epic;
+                LibraryCache.Save(_games);
+            }
+            // A failed scan keeps the cached library on screen, never an empty window.
             _play = SharedData.GamePlay();
             _favorites = SharedData.GameFavorites();
             RenderAll();

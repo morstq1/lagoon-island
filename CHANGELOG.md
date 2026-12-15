@@ -2,6 +2,15 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.20.1 — 2026-12-15
+
+- **Lagoon Launcher starts again:** frozen WPF brushes from XAML no longer kill the launcher before its window shows — brushes are unfrozen at startup and theme recolouring is guarded.
+- **Launcher errors are visible:** unhandled errors are written to `%LOCALAPPDATA%\Lagoon\launcher.log` and shown in an error window instead of dying silently.
+- **Instant launcher start:** the game library is cached in JSON and shown immediately on open while the real scan runs; a failed scan keeps the cached games.
+- **Lagoon Launcher снова запускается:** замороженные кисти WPF из XAML больше не убивают лаунчер до показа окна — кисти размораживаются при старте, перекраска темы защищена.
+- **Ошибки лаунчера видны:** необработанные ошибки пишутся в `%LOCALAPPDATA%\Lagoon\launcher.log` и показываются в окне ошибки, а не умирают молча.
+- **Мгновенный старт лаунчера:** библиотека игр кэшируется в JSON и показывается сразу при открытии, пока идёт настоящий скан; если скан упал — остаются кэшированные игры.
+
 ## 2.20.0 — 2026-12-15
 
 - **Lagoon Launcher, Steam × Epic mix:** Epic-style top bar and cover grid, Steam-style left game list and game page with a green Play button, favourites.

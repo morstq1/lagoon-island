@@ -25,6 +25,7 @@
   <ItemGroup>
     <!-- the game-library engine lives in the launcher app; tests compile it directly -->
     <Compile Include="..\..\launcher\GameLibrary.cs" Link="GameLibrary.cs" />
+    <Compile Include="..\..\launcher\LibraryCache.cs" Link="LibraryCache.cs" />
   </ItemGroup>
 
   <ItemGroup>
