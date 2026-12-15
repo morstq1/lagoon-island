@@ -49,8 +49,15 @@ public class SettingsTests : IDisposable
         var s = new Settings();
         for (int i = 80; i <= 120; i += 5) { s.IslandScale = i; s.SaveSoon(); }
         Assert.False(File.Exists(Settings.FilePath));
-        for (int t = 0; t < 40 && !File.Exists(Settings.FilePath); t++) Thread.Sleep(50);
-        Assert.Equal(120, Settings.Load().IslandScale);
+        // A SaveSoon timer left pending by an earlier test can land in this
+        // directory first with its own values; wait for this test's value.
+        var scale = 0;
+        for (int t = 0; t < 60 && scale != 120; t++)
+        {
+            Thread.Sleep(50);
+            if (File.Exists(Settings.FilePath)) scale = Settings.Load().IslandScale;
+        }
+        Assert.Equal(120, scale);
     }
 
     [Fact]
