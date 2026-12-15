@@ -59,6 +59,14 @@ public partial class MainWindow : Window
         ListSearchHint.Text = S.ListSearchHint;
         AddButton.ToolTip = S.AddGame;
         RefreshButton.ToolTip = S.Refresh;
+        // vector icons everywhere; icon-font glyphs showed as tofu boxes
+        SearchIcon.Content = Icons.View(IconKind.Search, 15, (Brush)FindResource("Fg3"));
+        ListSearchIcon.Content = Icons.View(IconKind.Search, 15, (Brush)FindResource("Fg3"));
+        AddButton.Content = Icons.View(IconKind.Plus, 17);
+        RefreshButton.Content = Icons.View(IconKind.Refresh, 16);
+        MinButton.Content = Icons.View(IconKind.Minimize, 15);
+        MaxButton.Content = Icons.View(IconKind.Maximize, 13);
+        CloseButton.Content = Icons.View(IconKind.Close, 14);
         SidebarNote.Text = S.PlayTimeNote;
         _sort = SharedData.GameSort();
         _favorites = SharedData.GameFavorites();
@@ -93,7 +101,8 @@ public partial class MainWindow : Window
             Root.Margin = WindowState == WindowState.Maximized ? new Thickness(6) : new Thickness(0);
             Root.CornerRadius = WindowState == WindowState.Maximized
                 ? new CornerRadius(0) : new CornerRadius(16);
-            MaxButton.Content = WindowState == WindowState.Maximized ? "\uE923" : "\uE922";
+            MaxButton.Content = Icons.View(
+                WindowState == WindowState.Maximized ? IconKind.Restore : IconKind.Maximize, 13);
         };
         Activated += (_, _) =>
         {
@@ -287,12 +296,8 @@ public partial class MainWindow : Window
         row.Children.Add(icon);
         if (_favorites.Contains(game.Id))
         {
-            var star = new TextBlock
-            {
-                Text = "\uE735", FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 11,
-                Foreground = (Brush)FindResource("StarGold"), VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(6, 0, 0, 0),
-            };
+            var star = Icons.View(IconKind.Star, 13, (Brush)FindResource("StarGold"), filled: true);
+            star.Margin = new Thickness(6, 0, 0, 0);
             DockPanel.SetDock(star, Dock.Right);
             row.Children.Add(star);
         }
@@ -479,8 +484,7 @@ public partial class MainWindow : Window
         bool favorite = _favorites.Contains(game.Id);
         var star = new Button
         {
-            Content = favorite ? "\uE735" : "\uE734",
-            FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 15,
+            Content = Icons.View(IconKind.Star, 16, filled: favorite),
             Foreground = favorite ? (Brush)FindResource("StarGold") : Brushes.White,
             Background = new SolidColorBrush(Color.FromArgb(0xB8, 0x0A, 0x0A, 0x0C)),
             BorderThickness = new Thickness(0), Width = 32, Height = 32,
@@ -500,13 +504,8 @@ public partial class MainWindow : Window
                 Width = 52, Height = 52, CornerRadius = new CornerRadius(26),
                 Background = (Brush)FindResource("PlayGreen"), Opacity = 0,
                 HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                Child = new Polygon
-                {
-                    Fill = Brushes.White, Points = [new Point(0, 0), new Point(0, 18), new Point(16, 9)],
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(5, 0, 0, 0),
-                },
+                VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(4, 0, 0, 0),
+                Child = Icons.View(IconKind.Play, 22, Brushes.White, filled: true),
             };
             host.Children.Add(play);
             host.MouseEnter += (_, _) => { play.Opacity = 1; if (!favorite) star.Opacity = 1; };
@@ -594,8 +593,8 @@ public partial class MainWindow : Window
         var back = new Button
         {
             Style = (Style)FindResource("GhostButton"),
-            Content = "\uE72B  " + S.BackToLibrary,
-            FontFamily = (FontFamily)FindResource("TextFont"),
+            Content = Icons.Label(IconKind.Back, S.BackToLibrary, 15),
+            Height = 36, Padding = new Thickness(16, 0, 18, 0),
             HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(20, 16, 0, 0),
         };
@@ -616,7 +615,8 @@ public partial class MainWindow : Window
         var playButton = new Button
         {
             Style = (Style)FindResource("PlayButton"),
-            Content = "\uE768  " + S.Play.ToUpperInvariant(),
+            Content = Icons.Label(IconKind.Play, S.Play.ToUpperInvariant(), 17, filled: true),
+            Height = 44, Padding = new Thickness(32, 0, 34, 0),
         };
         playButton.Click += (_, _) => LaunchGame(game);
         row.Children.Add(playButton);
@@ -625,8 +625,9 @@ public partial class MainWindow : Window
         var starButton = new Button
         {
             Style = (Style)FindResource("GhostButton"), Margin = new Thickness(12, 0, 0, 0),
-            Content = (favorite ? "\uE735  " : "\uE734  ") +
-                      (favorite ? S.RemoveFavorite : S.AddFavorite),
+            Content = Icons.Label(IconKind.Star,
+                favorite ? S.RemoveFavorite : S.AddFavorite, 16, filled: favorite),
+            Height = 44, Padding = new Thickness(20, 0, 22, 0),
             Foreground = favorite ? (Brush)FindResource("StarGold") : (Brush)FindResource("Fg"),
         };
         starButton.Click += (_, _) => ToggleFavorite(game);
@@ -637,7 +638,8 @@ public partial class MainWindow : Window
             var folder = new Button
             {
                 Style = (Style)FindResource("GhostButton"), Margin = new Thickness(12, 0, 0, 0),
-                Content = S.OpenFolder,
+                Content = Icons.Label(IconKind.Folder, S.OpenFolder, 16),
+                Height = 44, Padding = new Thickness(20, 0, 22, 0),
             };
             folder.Click += (_, _) => OpenFolder(dir);
             row.Children.Add(folder);
@@ -647,7 +649,8 @@ public partial class MainWindow : Window
             var remove = new Button
             {
                 Style = (Style)FindResource("GhostButton"), Margin = new Thickness(12, 0, 0, 0),
-                Content = S.RemoveFromLibrary,
+                Content = Icons.Label(IconKind.Trash, S.RemoveFromLibrary, 16),
+                Height = 44, Padding = new Thickness(20, 0, 22, 0),
             };
             remove.Click += (_, _) =>
             {

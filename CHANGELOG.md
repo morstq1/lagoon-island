@@ -2,6 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.20.2 — 2026-12-15
+
+- **Launcher icons are real vector paths:** icon-font glyphs that rendered as empty tofu boxes are gone — every launcher button (search, add, refresh, window controls, back, play, favourite, folder, remove) carries a drawn Path icon in the island's style, and the game-page buttons are all one even height.
+- **Иконки лаунчера — настоящие векторные:** глифы иконочного шрифта, которые рисовались пустыми квадратиками, убраны — у каждой кнопки лаунчера (поиск, добавить, обновить, кнопки окна, назад, играть, избранное, папка, удалить) нарисованная Path-иконка в стиле острова, а кнопки на странице игры все одной ровной высоты.
+
 ## 2.20.1 — 2026-12-15
 
 - **Lagoon Launcher starts again:** frozen WPF brushes from XAML no longer kill the launcher before its window shows — brushes are unfrozen at startup and theme recolouring is guarded.

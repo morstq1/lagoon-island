@@ -41,19 +41,19 @@
                             shell:WindowChrome.IsHitTestVisibleInChrome="True">
                     <Grid Width="230" Margin="0,0,10,0">
                         <TextBox x:Name="SearchBox" Style="{StaticResource SearchBox}"/>
-                        <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="13"
-                                   Foreground="{StaticResource Fg3}" IsHitTestVisible="False"
-                                   VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        <ContentControl x:Name="SearchIcon" IsHitTestVisible="False"
+                                        VerticalAlignment="Center" HorizontalAlignment="Left"
+                                        Margin="12,0,0,0"/>
                         <TextBlock x:Name="SearchHint" Text="Поиск по играм" IsHitTestVisible="False"
                                    Foreground="{StaticResource Fg3}" VerticalAlignment="Center" Margin="35,0,0,0"/>
                     </Grid>
-                    <Button x:Name="AddButton" Style="{StaticResource IconButton}" Content="&#xE710;"
+                    <Button x:Name="AddButton" Style="{StaticResource IconButton}"
                             ToolTip="Добавить игру…" Margin="0,0,8,0"/>
-                    <Button x:Name="RefreshButton" Style="{StaticResource IconButton}" Content="&#xE72C;"
+                    <Button x:Name="RefreshButton" Style="{StaticResource IconButton}"
                             ToolTip="Обновить" Margin="0,0,14,0"/>
-                    <Button x:Name="MinButton" Style="{StaticResource WindowButton}" Content="&#xE921;"/>
-                    <Button x:Name="MaxButton" Style="{StaticResource WindowButton}" Content="&#xE922;"/>
-                    <Button x:Name="CloseButton" Style="{StaticResource CloseButton}" Content="&#xE8BB;"/>
+                    <Button x:Name="MinButton" Style="{StaticResource WindowButton}"/>
+                    <Button x:Name="MaxButton" Style="{StaticResource WindowButton}"/>
+                    <Button x:Name="CloseButton" Style="{StaticResource CloseButton}"/>
                 </StackPanel>
             </Grid>
 
@@ -68,9 +68,9 @@
                     <DockPanel Margin="12,8,12,14">
                         <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
                             <TextBox x:Name="ListSearchBox" Style="{StaticResource SearchBox}"/>
-                            <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="12"
-                                       Foreground="{StaticResource Fg3}" IsHitTestVisible="False"
-                                       VerticalAlignment="Center" Margin="12,0,0,0"/>
+                            <ContentControl x:Name="ListSearchIcon" IsHitTestVisible="False"
+                                            VerticalAlignment="Center" HorizontalAlignment="Left"
+                                            Margin="12,0,0,0"/>
                             <TextBlock x:Name="ListSearchHint" Text="Поиск в списке" IsHitTestVisible="False"
                                        Foreground="{StaticResource Fg3}" VerticalAlignment="Center" Margin="35,0,0,0"/>
                         </Grid>
@@ -105,8 +105,10 @@
                                                    LineHeight="19" Foreground="{StaticResource Fg2}"/>
                                         <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
                                             <Button x:Name="EpicPickButton" Style="{StaticResource AccentButton}"
+                                                    Height="38" Padding="18,0"
                                                     Content="Указать папку Epic вручную"/>
                                             <Button x:Name="EpicForgetButton" Style="{StaticResource GhostButton}"
+                                                    Height="38" Padding="18,0"
                                                     Content="Забыть указанную папку" Margin="10,0,0,0"
                                                     Visibility="Collapsed"/>
                                         </StackPanel>
