@@ -64,11 +64,11 @@ public partial class MainWindow
     {
         var stack = new StackPanel();
         stack.Children.Add(new TextBlock { Text = caption, Style = (Style)FindResource("Caption") });
-        value = new TextBlock { Text = "—", FontSize = 15, Margin = new Thickness(0, 2, 0, 2) };
+        value = new TextBlock { Text = "—", FontSize = 14, Margin = new Thickness(0, 1, 0, 1) };
         stack.Children.Add(value);
-        graph = new Canvas { Height = 34 };
+        graph = new Canvas { Height = 28 };
         stack.Children.Add(graph);
-        return new Border { Style = (Style)FindResource("Tile"), Margin = new Thickness(3, 0, 3, 8), Child = stack };
+        return new Border { Style = (Style)FindResource("Tile"), Margin = new Thickness(3, 0, 3, 6), Child = stack };
     }
 
     private void BuildTaskManager()
@@ -83,11 +83,11 @@ public partial class MainWindow
         graphs.Children.Add(GraphTile(L.T("СЕТЬ"), out _taskNetGraph, out _taskNetVal));
         root.Children.Add(graphs);
 
-        var bar = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+        var bar = new Grid { Margin = new Thickness(0, 0, 0, 6) };
         bar.ColumnDefinitions.Add(new ColumnDefinition());
         bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        _taskSearch = new TextBox { Height = 30 };
+        _taskSearch = new TextBox { Height = 28 };
         _taskSearch.TextChanged += (_, _) => _ = RefreshTasksAsync(keepData: true);
         bar.Children.Add(_taskSearch);
         var pause = Ghost(L.T("Пауза"));
@@ -259,7 +259,7 @@ public partial class MainWindow
     private FrameworkElement GroupRow(TaskManager.Group g)
     {
         var grid = RowGrid();
-        var icon = new Image { Width = 18, Height = 18, VerticalAlignment = VerticalAlignment.Center };
+        var icon = new Image { Width = 16, Height = 16, VerticalAlignment = VerticalAlignment.Center };
         if (g.Path.Length > 0) icon.Source = ShellIcons.Get(g.Path, 32);
         Grid.SetColumn(icon, 0);
         grid.Children.Add(icon);
@@ -272,7 +272,7 @@ public partial class MainWindow
         grid.Children.Add(Cell(g.Count > 1 ? "—" : g.Items[0].Pid.ToString(), 4, muted: true));
         var border = new Border
         {
-            Child = grid, CornerRadius = new CornerRadius(8), Padding = new Thickness(6, 4, 6, 4),
+            Child = grid, CornerRadius = new CornerRadius(8), Padding = new Thickness(6, 3, 6, 3),
             Cursor = Cursors.Hand,
         };
         border.MouseLeftButtonUp += (_, _) =>

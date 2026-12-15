@@ -21,6 +21,8 @@ public sealed class NewYearView : FrameworkElement
     public double Radius { get; set; } = 18;
     /// <summary>Attached to the screen edge: the top is flat, snow and bulbs keep to the sides and bottom.</summary>
     public bool Docked { get; set; }
+    /// <summary>The «Зима» theme scene already draws a garland: this layer then adds only frost and fireworks.</summary>
+    public bool SuppressGarland { get; set; }
 
     private double _t;
     private double _cap;                 // settled snow, 0..1 of the full cap
@@ -162,8 +164,11 @@ public sealed class NewYearView : FrameworkElement
         dc.PushClip(new RectangleGeometry(new Rect(0, 0, w, h), r, r));
         DrawFrost(dc, w, h, r);
         if (Compact) DrawCap(dc, w, h, r);
-        if (Compact) DrawGarlandRound(dc, w, h, r);
-        else DrawGarlandString(dc, w);
+        if (!SuppressGarland)
+        {
+            if (Compact) DrawGarlandRound(dc, w, h, r);
+            else DrawGarlandString(dc, w);
+        }
 
         foreach (var s in _sparks)
         {
@@ -194,7 +199,7 @@ public sealed class NewYearView : FrameworkElement
         {
             if (Docked && fy == 0) continue;   // flush with the screen edge: no corner there
             var bloom = new RadialGradientBrush(Color.FromArgb(0x4D, 0xE8, 0xF4, 0xFF), Color.FromArgb(0, 0xE8, 0xF4, 0xFF))
-            { Center = new Point(fx, fy), GradientOrigin = new Point(fx, fy), RadiusX = Compact ? 0.26 : 0.16, RadiusY = Compact ? 1.25 : 0.38 };
+            { Center = new Point(fx, fy), GradientOrigin = new Point(fx, fy), RadiusX = Compact ? 0.26 : 0.12, RadiusY = Compact ? 1.25 : 0.26 };
             dc.DrawRectangle(bloom, null, new Rect(0, 0, w, h));
             // crystal needles fanning out of the corner, two generations of branches
             double cx = fx * w, cy = fy * h, sx = fx == 0 ? 1 : -1, sy = fy == 0 ? 1 : -1;
@@ -203,7 +208,7 @@ public sealed class NewYearView : FrameworkElement
             for (int i = 0; i < 7; i++)
             {
                 double a = (i / 6.0) * Math.PI / 2;
-                double len = (Compact ? 11 : 17) * (0.6 + 0.4 * Math.Sin(i * 2.3 + 0.7));
+                double len = (Compact ? 11 : 13) * (0.6 + 0.4 * Math.Sin(i * 2.3 + 0.7));
                 var end = new Point(cx + sx * Math.Cos(a) * len, cy + sy * Math.Sin(a) * len);
                 dc.DrawLine(pen, new Point(cx + sx * 1.5, cy + sy * 1.5), end);
                 foreach (var (at, side) in new[] { (0.45, 0.7), (0.7, -0.7) })
@@ -325,7 +330,7 @@ public sealed class NewYearView : FrameworkElement
                 for (int i = 1; i <= 16; i++)
                 {
                     double t = i / 16.0, x = a + (b - a) * t;
-                    double y = 2.5 + Math.Sin(t * Math.PI) * 4.5;
+                    double y = 2.5 + Math.Sin(t * Math.PI) * 3;
                     c.LineTo(new Point(x, y), true, false);
                     if (i % 2 == 0 && i < 16) bulbs.Add(new Point(x, y + 2.6));
                 }
@@ -337,7 +342,7 @@ public sealed class NewYearView : FrameworkElement
         for (int i = 0; i < bulbs.Count; i++)
         {
             dc.DrawLine(drop, new Point(bulbs[i].X, bulbs[i].Y - 2.6), bulbs[i]);
-            Bulb(dc, bulbs[i], i, 1.5);
+            Bulb(dc, bulbs[i], i, 1.3);
         }
     }
 }

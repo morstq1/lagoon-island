@@ -25,6 +25,10 @@
         <SolidColorBrush x:Key="AccentBlue" Color="#0A84FF"/>
         <SolidColorBrush x:Key="Danger" Color="#FF453A"/>
         <SolidColorBrush x:Key="ClaudeOrange" Color="#D97757"/>
+        <!-- Steam's green Play button; stays green whatever the island accent is -->
+        <SolidColorBrush x:Key="PlayGreen" Color="#5C7E10"/>
+        <SolidColorBrush x:Key="PlayGreenHover" Color="#7CA62B"/>
+        <SolidColorBrush x:Key="StarGold" Color="#FFD60A"/>
 
         <!-- the island surface: near-black with a soft top light, like the pill -->
         <LinearGradientBrush x:Key="IslandSurface" StartPoint="0.5,0" EndPoint="0.5,1">
@@ -245,6 +249,100 @@
                     <Setter Property="BorderBrush" Value="{StaticResource GlassRim}"/>
                 </Trigger>
             </Style.Triggers>
+        </Style>
+
+        <!-- top navigation (Epic-style): text sections, chosen one underlined with the accent -->
+        <Style x:Key="TopNav" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{StaticResource Fg2}"/>
+            <Setter Property="FontSize" Value="14.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" Padding="12,7" Background="Transparent"
+                                BorderBrush="Transparent" BorderThickness="0,0,0,2.5">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Steam-style game list row -->
+        <Style x:Key="ListRow" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{StaticResource Fg2}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" CornerRadius="9" Padding="8,5" Background="Transparent">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource TileBg}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource ChipBg}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- the big green Play button from a Steam game page -->
+        <Style x:Key="PlayButton" TargetType="Button" BasedOn="{StaticResource AccentButton}">
+            <Setter Property="Background" Value="{StaticResource PlayGreen}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="Padding" Value="34,10"/>
+        </Style>
+
+        <!-- small round icon action -->
+        <Style x:Key="IconButton" TargetType="Button">
+            <Setter Property="Width" Value="36"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Foreground" Value="{StaticResource Fg2}"/>
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="18" Background="{StaticResource ChipBg}"
+                                BorderBrush="{StaticResource TileStroke}" BorderThickness="1">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource TileBgHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <Style TargetType="ContextMenu">

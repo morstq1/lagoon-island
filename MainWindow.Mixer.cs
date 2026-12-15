@@ -34,8 +34,8 @@ public partial class MainWindow
             foreach (var app in apps)
             {
                 var name = app.Name;
-                var mute = new Button { Style = (Style)FindResource("IconButton"), Width = 30, Height = 30, FontSize = 13, Tag = name, ToolTip = L.T("Выключить или включить звук") };
-                var label = new TextBlock { Text = ProgressWatcher.Friendly(name), FontSize = 13, Width = 132, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(8, 0, 8, 0) };
+                var mute = new Button { Style = (Style)FindResource("IconButton"), Width = 26, Height = 26, FontSize = 12, Tag = name, ToolTip = L.T("Выключить или включить звук") };
+                var label = new TextBlock { Text = ProgressWatcher.Friendly(name), FontSize = 12, Width = 118, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(8, 0, 8, 0) };
                 label.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
                 var value = new TextBlock { Style = (Style)FindResource("Muted"), Width = 40, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
                 var slider = new Views.JellySlider { Minimum = 0, Maximum = 100, VerticalAlignment = VerticalAlignment.Center, Tag = name };
@@ -50,7 +50,7 @@ public partial class MainWindow
                     if (_demoMedia == null) _audio.ToggleAppSoundMute(name);
                     RefreshMixer(force: true);
                 };
-                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 2) };
                 DockPanel.SetDock(mute, Dock.Left); DockPanel.SetDock(label, Dock.Left); DockPanel.SetDock(value, Dock.Right);
                 row.Children.Add(mute); row.Children.Add(label); row.Children.Add(value); row.Children.Add(slider);
                 MixerRows.Children.Add(row);

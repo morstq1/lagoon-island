@@ -394,8 +394,8 @@ public sealed class SeasonView : FrameworkElement
     // caller draws it once, still.
 
     private static readonly SolidColorBrush Flake = B(0xF0, 0xFF, 0xFF, 0xFF);
-    private static readonly SolidColorBrush Silhouette = B(0xE8, 0x06, 0x12, 0x24);
-    private static readonly SolidColorBrush SnowGround = B(0xE8, 0xDC, 0xEB, 0xFF);
+    private static readonly SolidColorBrush Silhouette = B(0xA6, 0x06, 0x12, 0x24);
+    private static readonly SolidColorBrush SnowGround = B(0x8C, 0xDC, 0xEB, 0xFF);
     private static readonly SolidColorBrush WarmWindow = B(0xFF, 0xFF, 0xC9, 0x5A);
     private static readonly SolidColorBrush MoonBrush = B(0xFF, 0xF6, 0xEC, 0xC8);
     private static readonly Color[] GarlandColors =
@@ -412,7 +412,7 @@ public sealed class SeasonView : FrameworkElement
         dc.DrawRectangle(sky, null, new Rect(0, 0, w, h));
 
         // a few quiet stars
-        for (int i = 0; i < (Compact ? 7 : 22); i++)
+        for (int i = 0; i < (Compact ? 7 : 13); i++)
         {
             double sx = ((i * 137) % 97) / 97.0 * w, sy = 6 + ((i * 53) % 41) / 41.0 * Math.Min(h * 0.45, 90);
             double tw = 0.35 + 0.4 * Math.Abs(Math.Sin(_t * 1.3 + i * 2.2));
@@ -422,7 +422,7 @@ public sealed class SeasonView : FrameworkElement
         }
 
         // crescent moon, top right, clear of the tab row's middle
-        double mr = Compact ? 5.5 : 11, mx = w - mr - (Compact ? 14 : 30), my = mr + (Compact ? 5 : 16);
+        double mr = Compact ? 5.5 : 8.5, mx = w - mr - (Compact ? 14 : 30), my = mr + (Compact ? 5 : 16);
         var halo = new RadialGradientBrush(Color.FromArgb(0x55, 0xF6, 0xEC, 0xC8), Color.FromArgb(0, 0xF6, 0xEC, 0xC8));
         dc.DrawEllipse(halo, null, new Point(mx, my), mr * 2.6, mr * 2.6);
         dc.DrawEllipse(MoonBrush, null, new Point(mx, my), mr, mr);
@@ -445,7 +445,7 @@ public sealed class SeasonView : FrameworkElement
                     for (int i = 1; i <= 16; i++)
                     {
                         double t = i / 16.0, x = a + (b - a) * t;
-                        double y = 2.5 + Math.Sin(t * Math.PI) * (Compact ? 3.5 : 5);
+                        double y = 2.5 + Math.Sin(t * Math.PI) * (Compact ? 3.5 : 3);
                         c.LineTo(new Point(x, y), true, false);
                         if (i % 2 == 0 && i < 16) bulbs.Add(new Point(x, y + 2.6));
                     }
@@ -458,24 +458,27 @@ public sealed class SeasonView : FrameworkElement
                 var col = GarlandColors[i % GarlandColors.Length];
                 double glow = 0.65 + 0.35 * Math.Sin(_t * 2.6 + i * 1.71);
                 dc.DrawEllipse(new SolidColorBrush(Color.FromArgb((byte)(0x30 * glow), col.R, col.G, col.B)),
-                    null, bulbs[i], 2.9, 2.9);
+                    null, bulbs[i], Compact ? 2.9 : 2.1, Compact ? 2.9 : 2.1);
                 dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(0xE6, col.R, col.G, col.B)),
-                    null, bulbs[i], 1.5, 1.75);
+                    null, bulbs[i], Compact ? 1.5 : 1.2, Compact ? 1.75 : 1.4);
             }
         }
 
         // falling snow
         int limit = Compact ? 16 : _bits.Count;
+        if (!Compact) dc.PushOpacity(0.55);
         for (int i = 0; i < limit && i < _bits.Count; i++)
         {
             var b = _bits[i];
-            dc.DrawEllipse(Flake, null, new Point(b.X * w, b.Y), b.Size * (Compact ? 0.8 : 1), b.Size * (Compact ? 0.8 : 1));
+            dc.DrawEllipse(Flake, null, new Point(b.X * w, b.Y), b.Size * (Compact ? 0.8 : 0.75), b.Size * (Compact ? 0.8 : 0.75));
         }
+        if (!Compact) dc.Pop();
 
         if (!Compact)
         {
-            // snowy ground along the bottom, then the silhouettes on it: house left, firs right
-            double ground = Math.Min(46, h * 0.14);
+            // a low snowy drift along the very bottom, silhouettes small in the corners and
+            // translucent: the last tile's text sits above them and stays readable
+            double ground = Math.Min(18, h * 0.04);
             var drift = new StreamGeometry();
             using (var c = drift.Open())
             {
@@ -485,11 +488,12 @@ public sealed class SeasonView : FrameworkElement
                 c.LineTo(new Point(w + 8, h + 1), true, true);
             }
             drift.Freeze();
+            dc.PushOpacity(0.6);
             dc.DrawGeometry(SnowGround, null, drift);
-            DrawWinterHouse(dc, 34, h - ground + 6, 1.0);
-            DrawFir(dc, w - 30, h - ground + 8, 1.15);
-            DrawFir(dc, w - 58, h - ground + 10, 0.8);
-            DrawFir(dc, 96, h - ground + 10, 0.7);
+            DrawWinterHouse(dc, 27, h - ground + 7, 0.6);
+            DrawFir(dc, w - 22, h - ground + 8, 0.66);
+            DrawFir(dc, w - 42, h - ground + 9, 0.46);
+            dc.Pop();
         }
         else
         {
@@ -510,19 +514,19 @@ public sealed class SeasonView : FrameworkElement
         double r = Math.Min(h / 2, 28);
         var rim = new RectangleGeometry(new Rect(1.2, 1.2, w - 2.4, h - 2.4),
             Math.Max(1, r - 1.2), Math.Max(1, r - 1.2));
-        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(0x33, 0xC9, 0xE6, 0xFF)), 5.5), rim);
+        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(Compact ? (byte)0x33 : (byte)0x1F, 0xC9, 0xE6, 0xFF)), Compact ? 5.5 : 4), rim);
         dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(0x73, 0xE8, 0xF4, 0xFF)), 1.6), rim);
         foreach (var (fx, fy) in new[] { (0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0) })
         {
             var frost = new RadialGradientBrush(Color.FromArgb(0x4D, 0xE8, 0xF4, 0xFF), Color.FromArgb(0, 0xE8, 0xF4, 0xFF))
-            { Center = new Point(fx, fy), GradientOrigin = new Point(fx, fy), RadiusX = Compact ? 0.24 : 0.15, RadiusY = Compact ? 1.2 : 0.34 };
+            { Center = new Point(fx, fy), GradientOrigin = new Point(fx, fy), RadiusX = Compact ? 0.24 : 0.11, RadiusY = Compact ? 1.2 : 0.24 };
             dc.DrawRectangle(frost, null, new Rect(0, 0, w, h));
             double cx = fx * w, cy = fy * h, sx = fx == 0 ? 1 : -1, sy = fy == 0 ? 1 : -1;
             var pen = new Pen(new SolidColorBrush(Color.FromArgb(0x8C, 0xFF, 0xFF, 0xFF)), 0.8);
             for (int i = 0; i < 6; i++)
             {
                 double a = (i / 5.0) * Math.PI / 2;
-                double len = (Compact ? 10 : 16) * (0.6 + 0.4 * Math.Sin(i * 2.3 + 0.7));
+                double len = (Compact ? 10 : 12) * (0.6 + 0.4 * Math.Sin(i * 2.3 + 0.7));
                 dc.DrawLine(pen, new Point(cx + sx * 1.5, cy + sy * 1.5),
                     new Point(cx + sx * Math.Cos(a) * len, cy + sy * Math.Sin(a) * len));
             }

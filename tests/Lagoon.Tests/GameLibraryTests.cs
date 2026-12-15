@@ -264,7 +264,11 @@ public class GameLibraryEpicPathsAndCoversTests
         Assert.Contains(urls, u => u.EndsWith("capsule_616x353.jpg"));
         Assert.Contains(urls, u => u.EndsWith("library_hero.jpg"));
         Assert.Contains(urls, u => u.EndsWith("capsule_467x181.jpg"));
-        Assert.Equal("https://store.steampowered.com/api/appdetails?appids=4001890", urls[^1]);
+        // appdetails, then the by-name store search as the last resort
+        var appDetails = urls.IndexOf("https://store.steampowered.com/api/appdetails?appids=4001890");
+        Assert.True(appDetails >= 0);
+        Assert.Contains("storesearch", urls[^1]);
+        Assert.True(appDetails < urls.Count - 1);
     }
 
     [Fact]
@@ -497,5 +501,162 @@ public class GameLibraryEpicDeepSearchTests
         ]);
         var only = Assert.Single(result);
         Assert.StartsWith("com.epicgames.launcher://", only.LaunchTarget);
+    }
+}
+
+public class GameCoversFallbackTests
+{
+    [Theory]
+    [InlineData("Fortnite", "fortnite")]
+    [InlineData("Alan Wake 2", "alan-wake-2")]
+    [InlineData("Tom Clancy's Rainbow Six Siege", "tom-clancy-s-rainbow-six-siege")]
+    [InlineData("  --Game!!  Name-- ", "game-name")]
+    [InlineData("", "")]
+    [InlineData(null, "")]
+    public void SlugifyForEpicStoreContent(string? name, string expected) =>
+        Assert.Equal(expected, GameCovers.Slugify(name));
+
+    [Fact]
+    public void EpicStoreContentPrefersPortraitHeroArt()
+    {
+        // shape of the live store-content answer for fortnite: no keyImages, the
+        // portrait art hangs off pages[0].data.hero / about, ratings elsewhere
+        const string json = """
+            { "pages": [ { "data": {
+                "hero": { "portraitBackgroundImageUrl":
+                    "https://cdn2.unrealengine.com/fortnite-portrait-1200x1600-abc.jpg",
+                    "logoImageUrl": "https://cdn2.unrealengine.com/fortnite-logo.png" },
+                "about": { "image": { "src":
+                    "https://cdn2.unrealengine.com/fortnite-about-1200x1600-def.jpg" } },
+                "ageRating": { "image": "https://cdn2.unrealengine.com/esrb-rating-1200x1600.jpg" }
+            } } ] }
+            """;
+        Assert.Equal("https://cdn2.unrealengine.com/fortnite-portrait-1200x1600-abc.jpg",
+            GameCovers.EpicStoreContentImageUrl(json));
+    }
+
+    [Fact]
+    public void EpicStoreContentFallsBackToAboutThenSizedJpg()
+    {
+        const string aboutOnly = """
+            { "pages": [ { "data": { "about": { "image": { "src":
+                "https://cdn2.unrealengine.com/game-about-1200x1600-def.jpg" } } } } ] }
+            """;
+        Assert.Equal("https://cdn2.unrealengine.com/game-about-1200x1600-def.jpg",
+            GameCovers.EpicStoreContentImageUrl(aboutOnly));
+
+        const string sizedOnly = """
+            { "pages": [ { "data": {
+                "ageRating": "https://cdn2.unrealengine.com/pegi-rating-1200x1600.jpg",
+                "logo": "https://cdn2.unrealengine.com/game-logo-1200x1600.jpg",
+                "gallery": [ "https://cdn2.unrealengine.com/game-keyart-1200x1600-xyz.jpg?h=1" ]
+            } } ] }
+            """;
+        Assert.Equal("https://cdn2.unrealengine.com/game-keyart-1200x1600-xyz.jpg?h=1",
+            GameCovers.EpicStoreContentImageUrl(sizedOnly));
+        Assert.Null(GameCovers.EpicStoreContentImageUrl("{ broken"));
+        Assert.Null(GameCovers.EpicStoreContentImageUrl("""{ "pages": [] }"""));
+    }
+
+    [Fact]
+    public void EpicCandidatesWithoutCoverUrlUseStoreContentSlug()
+    {
+        // found only by its .egstore folder: no manifest, CoverUrl null — still covered
+        var fromFolder = new GameEntry(
+            @"epic-folder:C:\Program Files\Epic Games\Fortnite", "Fortnite",
+            GameLibrary.SourceEpic, @"C:\Program Files\Epic Games\Fortnite\Fortnite.exe");
+        var urls = GameCovers.CandidateUrls(fromFolder);
+        Assert.Equal(
+            "https://store-content-ipv4.ak.epicgames.com/api/en-US/content/products/fortnite",
+            urls[0]);
+
+        // with a manifest the catalog URL (401 today) stays, but after store-content
+        var fromManifest = fromFolder with
+        {
+            Id = "epic:Fortnite",
+            CoverUrl = "https://catalog-public-service-prod06.ol.epicgames.com/catalog/api/shared/namespace/fn/bulk/items?id=abc",
+        };
+        urls = GameCovers.CandidateUrls(fromManifest);
+        Assert.Contains("store-content", urls[0]);
+        Assert.Contains("catalog-public-service", urls[1]);
+    }
+
+    [Fact]
+    public void SteamDemoSearchesFullNameThenBaseName()
+    {
+        var game = new GameEntry("steam:5208630", "Fart Together Demo",
+            GameLibrary.SourceSteam, "steam://rungameid/5208630",
+            CoverUrl: "https://cdn.cloudflare.steamstatic.com/steam/apps/5208630/library_600x900.jpg");
+        var urls = GameCovers.CandidateUrls(game);
+        var appDetails = urls.IndexOf("https://store.steampowered.com/api/appdetails?appids=5208630");
+        var full = urls.FindIndex(u => u.Contains("term=Fart%20Together%20Demo"));
+        var baseName = urls.FindIndex(u => u.Contains("term=Fart%20Together&"));
+        Assert.True(appDetails >= 0 && appDetails < full && full < baseName,
+            string.Join("\n", urls));
+        Assert.Equal(["Fart Together Demo", "Fart Together"],
+            GameCovers.SteamSearchTerms("Fart Together Demo"));
+        Assert.Equal(["Game"], GameCovers.SteamSearchTerms("Game (Playtest)"));
+    }
+
+    [Fact]
+    public void SteamSearchAcceptsBaseGameForDemoAndUpgradesTinyImage()
+    {
+        const string json = """
+            { "total": 1, "items": [ {
+                "type": "app", "name": "Fart Together", "id": 5117550,
+                "tiny_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5117550/hashabc/capsule_231x87.jpg?t=1700000000"
+            } ] }
+            """;
+        Assert.Equal(
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5117550/hashabc/capsule_616x353.jpg",
+            GameCovers.SteamSearchImageUrl(json, "Fart Together Demo"));
+        var hit = GameCovers.SteamSearchMatch(json, "Fart Together Demo");
+        Assert.Equal("5117550", hit?.AppId);
+    }
+
+    [Fact]
+    public void SteamSearchPrefersExactNameAndRefusesStrangers()
+    {
+        const string json = """
+            { "total": 2, "items": [
+                { "type": "app", "name": "Fart Together", "id": 5117550,
+                  "tiny_image": "https://cdn.example/apps/5117550/capsule_231x87.jpg" },
+                { "type": "app", "name": "Fart Together Demo", "id": 5208630,
+                  "tiny_image": "https://cdn.example/apps/5208630/capsule_231x87.jpg" } ] }
+            """;
+        // the demo's own art wins over the base game listed before it
+        Assert.Contains("/5208630/", GameCovers.SteamSearchImageUrl(json, "Fart Together Demo"));
+        // a different game is never substituted
+        Assert.Null(GameCovers.SteamSearchImageUrl(json, "WARDOGS"));
+        Assert.Null(GameCovers.SteamSearchImageUrl("""{ "total": 0, "items": [] }""", "WARDOGS"));
+        Assert.Null(GameCovers.SteamSearchImageUrl("{ broken", "WARDOGS"));
+    }
+
+    [Fact]
+    public void SteamSearchKeepsNonCapsuleTinyImageAsIs()
+    {
+        const string json = """
+            { "total": 1, "items": [ { "name": "WARDOGS", "id": 1867240,
+                "tiny_image": "https://cdn.example/apps/1867240/header.jpg?t=1" } ] }
+            """;
+        Assert.Equal("https://cdn.example/apps/1867240/header.jpg?t=1",
+            GameCovers.SteamSearchImageUrl(json, "WARDOGS"));
+    }
+
+    [Fact]
+    public void AnyGameWithoutCoverGetsTheByNameSearchFallback()
+    {
+        var gog = new GameEntry("gog:123", "Hades", GameLibrary.SourceGog, @"C:\Games\Hades\Hades.exe");
+        var urls = GameCovers.CandidateUrls(gog);
+        Assert.Single(urls);
+        Assert.Contains("storesearch/?term=Hades", urls[0]);
+    }
+
+    [Fact]
+    public void MissCacheIsVersionedPastTheOldMisses()
+    {
+        // WARDOGS 1867240 had a .miss2 from before its appdetails art was reachable;
+        // the new suffix makes it (and every other old miss) retry at once
+        Assert.Equal(".miss3", GameCovers.MissSuffix);
     }
 }

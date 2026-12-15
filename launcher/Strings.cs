@@ -6,10 +6,24 @@ public static class S
     public const string AppTitle = "Lagoon Launcher";
     public const string LibraryTitle = "Библиотека игр";
 
-    // sidebar sections
+    // top navigation (Epic-style) and sidebar sections (Steam-style list)
+    public const string NavLibrary = "Библиотека";
+    public const string NavRecent = "Недавние";
+    public const string NavFavorites = "Избранное";
     public const string SectionAll = "Все игры";
     public const string SectionRecent = "Недавние";
+    public const string SectionFavorites = "Избранное";
     public const string SectionManual = "Вручную";
+    public const string ListSearchHint = "Поиск в списке";
+    public const string BackToLibrary = "Библиотека";
+    public const string LastPlayedLabel = "Последний запуск";
+    public const string PlayTimeLabel = "Время в игре";
+    public const string PlatformLabel = "Платформа";
+    public const string NeverPlayed = "ещё не запускалась из Lagoon";
+    public const string NoPlayTime = "не считалось";
+    public const string AddFavorite = "В избранное";
+    public const string RemoveFavorite = "Убрать из избранного";
+    public const string EmptyFavorites = "В избранном пока пусто: звёздочка на карточке или странице игры добавит её сюда.";
     // Steam / Epic / Xbox / GOG keep their own names in the sidebar
 
     // top bar

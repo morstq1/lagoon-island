@@ -1378,14 +1378,28 @@ public static class GameLibrary
 }
 
 /// <summary>
-/// Game banners that are not on disk yet: Steam's public CDN art and Epic's catalog
-/// keyImages, downloaded once into %LOCALAPPDATA%\Lagoon\covers and reused after that.
+/// Game banners that are not on disk yet: Steam's public CDN art, Epic's store-content
+/// page art (the catalog bulk endpoint answers 401 without a launcher token — checked
+/// live) and, as a last resort for any source, a Steam store search by exact name.
+/// Downloaded once into %LOCALAPPDATA%\Lagoon\covers and reused after that.
 /// A game whose art cannot be fetched keeps its letter placeholder; a failed fetch is
 /// remembered for a day so opening the tab does not hammer the CDN.
 /// </summary>
 public static class GameCovers
 {
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
+    private static readonly HttpClient Http = CreateHttp();
+
+    private static HttpClient CreateHttp()
+    {
+        var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        // some CDNs refuse requests with no User-Agent at all
+        http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Lagoon Launcher");
+        return http;
+    }
+
+    /// <summary>Failed-fetch marker suffix, versioned: bump it when new candidates are
+    /// added so games that missed before retry at once instead of waiting out the day.</summary>
+    internal const string MissSuffix = ".miss3";
 
     public static string CacheDir => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lagoon", "covers");
@@ -1405,16 +1419,49 @@ public static class GameCovers
     }
 
     /// <summary>
-    /// Banner URLs to try for a game, best first. Steam portrait art first, then every wide
-    /// shape the CDN keeps; last, the store API entry — newer games keep their art under a
-    /// hashed store_item_assets path, so the plain CDN names 404 for them (checked live:
-    /// How to Fish 4001890 and Fart Together 5117550 have no library_600x900/header on the
-    /// plain CDN, but appdetails names a real header_image).
+    /// Banner URLs to try for a game, best first.
+    /// Epic: the store-content page by name slug first — the catalog bulk endpoint in
+    /// CoverUrl answers 401 Unauthorized without a launcher token (checked live for
+    /// Fortnite), while store-content serves the portrait art anonymously. Built from
+    /// Source/Id/Name, so Epic games found only by their .egstore folder (no manifest,
+    /// CoverUrl null) get candidates too; the catalog URL stays as a later fallback.
+    /// Steam: portrait art first, then every wide shape the CDN keeps, then the store
+    /// API entry — newer games keep their art under a hashed store_item_assets path, so
+    /// the plain CDN names 404 for them (checked live: How to Fish 4001890, Fart
+    /// Together 5117550 and WARDOGS 1867240 have no plain-CDN art, but appdetails names
+    /// a real header_image).
+    /// Last for every source: a Steam store search by name (full name, then with a
+    /// Demo/Playtest/Beta suffix stripped — a demo often has no store art of its own,
+    /// checked live: Fart Together Demo 5208630 is absent from appdetails and search,
+    /// its base game 5117550 is not). The search parser only accepts a normalised-name
+    /// match, so another game's cover is never substituted.
     /// </summary>
     internal static List<string> CandidateUrls(GameEntry game)
     {
         var urls = new List<string>();
-        if (!string.IsNullOrWhiteSpace(game.CoverUrl)) urls.Add(game.CoverUrl);
+        void Add(string? url)
+        {
+            if (!string.IsNullOrWhiteSpace(url) && !urls.Contains(url)) urls.Add(url);
+        }
+
+        bool isEpic = game.Source.Equals(GameLibrary.SourceEpic, StringComparison.OrdinalIgnoreCase)
+                      || game.Id.StartsWith("epic:", StringComparison.Ordinal)
+                      || game.Id.StartsWith("epic-folder:", StringComparison.Ordinal);
+        if (isEpic)
+        {
+            var slug = Slugify(game.Name);
+            if (slug.Length == 0 && game.Id.StartsWith("epic:", StringComparison.Ordinal))
+                slug = Slugify(game.Id[5..]);
+            if (slug.Length > 0)
+                Add("https://store-content-ipv4.ak.epicgames.com/api/en-US/content/products/"
+                    + Uri.EscapeDataString(slug));
+            Add(game.CoverUrl);   // catalog bulk: 401 today, harmless after store-content
+        }
+        else
+        {
+            Add(game.CoverUrl);
+        }
+
         if (game.Id.StartsWith("steam:", StringComparison.Ordinal)
             && game.Id[6..].Length > 0 && game.Id[6..].All(char.IsDigit))
         {
@@ -1424,13 +1471,80 @@ public static class GameCovers
                          "library_600x900.jpg", "header.jpg", "capsule_616x353.jpg",
                          "library_hero.jpg", "capsule_467x181.jpg", "library_capsule.jpg",
                      })
-            {
-                var url = $"https://cdn.cloudflare.steamstatic.com/steam/apps/{id}/{file}";
-                if (!urls.Contains(url)) urls.Add(url);
-            }
-            urls.Add($"https://store.steampowered.com/api/appdetails?appids={id}");
+                Add($"https://cdn.cloudflare.steamstatic.com/steam/apps/{id}/{file}");
+            Add($"https://store.steampowered.com/api/appdetails?appids={id}");
         }
+
+        foreach (var term in SteamSearchTerms(game.Name))
+            Add("https://store.steampowered.com/api/storesearch/?term="
+                + Uri.EscapeDataString(term) + "&l=english&cc=US");
         return urls;
+    }
+
+    /// <summary>Epic store slug from a display name: lower case, every run of
+    /// non-alphanumeric characters becomes one hyphen, no edge hyphens.</summary>
+    internal static string Slugify(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "";
+        var slug = new System.Text.StringBuilder(name.Length);
+        foreach (var c in name.Trim())
+        {
+            if (char.IsLetterOrDigit(c)) slug.Append(char.ToLowerInvariant(c));
+            else if (slug.Length > 0 && slug[^1] != '-') slug.Append('-');
+        }
+        return slug.ToString().TrimEnd('-');
+    }
+
+    /// <summary>Store-search terms for a game name: the full name first (its own art
+    /// wins when it exists), then the name with Demo/Playtest/Beta stripped.</summary>
+    internal static List<string> SteamSearchTerms(string? name)
+    {
+        var terms = new List<string>();
+        if (string.IsNullOrWhiteSpace(name)) return terms;
+        terms.Add(name.Trim());
+        var stripped = StripStoreSuffix(name);
+        if (stripped.Length > 0 && !terms.Contains(stripped, StringComparer.OrdinalIgnoreCase))
+            terms.Add(stripped);
+        return terms;
+    }
+
+    /// <summary>The name without trailing Demo/Playtest/Beta words ("Fart Together
+    /// Demo", "Game (Playtest)", "Game - Beta" all lose the suffix; repeatedly).</summary>
+    internal static string StripStoreSuffix(string name)
+    {
+        var s = name.Trim();
+        while (true)
+        {
+            s = s.TrimEnd(' ', '-', ':', '(', ')', '[', ']');
+            var cut = false;
+            foreach (var suffix in new[] { "Demo", "Playtest", "Beta" })
+            {
+                if (s.Length > suffix.Length
+                    && s.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
+                    && s[^(suffix.Length + 1)] is ' ' or '-' or ':' or '(' or '[')
+                {
+                    s = s[..^suffix.Length];
+                    cut = true;
+                    break;
+                }
+            }
+            if (!cut) return s.Trim();
+        }
+    }
+
+    /// <summary>Name reduced for match comparison: store suffix stripped, lower case,
+    /// punctuation collapsed to single spaces. Two names match only when these are equal.</summary>
+    internal static string NormalizeGameName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "";
+        var stripped = StripStoreSuffix(name);
+        var norm = new System.Text.StringBuilder(stripped.Length);
+        foreach (var c in stripped)
+        {
+            if (char.IsLetterOrDigit(c)) norm.Append(char.ToLowerInvariant(c));
+            else if (norm.Length > 0 && norm[^1] != ' ') norm.Append(' ');
+        }
+        return norm.ToString().TrimEnd();
     }
 
     /// <summary>Downloads the banner into the cache; returns its path or null. Never throws.</summary>
@@ -1441,13 +1555,22 @@ public static class GameCovers
             if (Cached(game) is { } hit) return hit;
             var urls = CandidateUrls(game);
             if (urls.Count == 0) return null;
-            var miss = Path.Combine(CacheDir, SafeId(game) + ".miss2");   // versioned: new candidates retry at once
+            var miss = Path.Combine(CacheDir, SafeId(game) + MissSuffix);
             if (File.Exists(miss) && DateTime.UtcNow - File.GetLastWriteTimeUtc(miss) < TimeSpan.FromDays(1))
                 return null;
             Directory.CreateDirectory(CacheDir);
+            var hadError = false;
             foreach (var url in urls)
             {
-                var bytes = await FetchImageAsync(url);
+                byte[]? bytes;
+                try { bytes = await FetchImageAsync(url, game.Name); }
+                catch (Exception ex)
+                {
+                    // one hanging CDN must not kill the remaining candidates
+                    hadError = true;
+                    Log.Write($"games: cover {game.Id} {url}: {ex.GetType().Name}: {ex.Message}");
+                    continue;
+                }
                 if (bytes == null) continue;
                 var ext = bytes.Length > 4 && bytes[0] == 0x89 && bytes[1] == 0x50 ? ".png" : ".jpg";
                 var path = Path.Combine(CacheDir, SafeId(game) + ext);
@@ -1456,7 +1579,9 @@ public static class GameCovers
                 File.Move(tmp, path, overwrite: true);
                 return path;
             }
-            await File.WriteAllTextAsync(miss, DateTime.UtcNow.ToString("o"));
+            // a network error is not proof the art does not exist: no day-long miss then
+            if (!hadError)
+                await File.WriteAllTextAsync(miss, DateTime.UtcNow.ToString("o"));
             return null;
         }
         catch (Exception ex)
@@ -1466,20 +1591,38 @@ public static class GameCovers
         }
     }
 
-    private static async Task<byte[]?> FetchImageAsync(string url)
+    private static async Task<byte[]?> FetchImageAsync(string url, string gameName)
     {
         using var resp = await Http.GetAsync(url);
         if (!resp.IsSuccessStatusCode) return null;
-        var media = resp.Content.Headers.ContentType?.MediaType ?? "";
-        if (media.Contains("json", StringComparison.OrdinalIgnoreCase))
-        {
-            // a JSON entry instead of an image: Epic catalog keyImages, or Steam appdetails
-            var json = await resp.Content.ReadAsStringAsync();
-            var imageUrl = EpicKeyImageUrl(json) ?? SteamHeaderImageUrl(json);
-            return imageUrl == null ? null : await FetchImageAsync(imageUrl);
-        }
         var bytes = await resp.Content.ReadAsByteArrayAsync();
-        return LooksLikeImage(bytes) ? bytes : null;
+        if (LooksLikeImage(bytes)) return bytes;
+        var media = resp.Content.Headers.ContentType?.MediaType ?? "";
+        // a JSON entry instead of an image: Epic catalog keyImages, Epic store-content,
+        // Steam appdetails, or a Steam store search (sniffed too, in case of a
+        // mislabelled content type)
+        if (!media.Contains("json", StringComparison.OrdinalIgnoreCase)
+            && !bytes.SkipWhile(b => b is (byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n')
+                     .Take(1).SequenceEqual(new[] { (byte)'{' }))
+            return null;
+        var json = System.Text.Encoding.UTF8.GetString(bytes);
+        var imageUrl = EpicKeyImageUrl(json) ?? EpicStoreContentImageUrl(json)
+                       ?? SteamHeaderImageUrl(json) ?? SteamSearchImageUrl(json, gameName);
+        if (imageUrl != null && await FetchImageAsync(imageUrl, gameName) is { } image)
+            return image;
+        // store-search hit whose upgraded capsule 404'd (hashed asset folders are
+        // per-file): the found app's appdetails header, then its tiny_image as-is
+        if (SteamSearchMatch(json, gameName) is { } hit)
+        {
+            if (hit.AppId != null
+                && await FetchImageAsync(
+                       $"https://store.steampowered.com/api/appdetails?appids={hit.AppId}", gameName)
+                   is { } header)
+                return header;
+            if (hit.TinyImage != null && hit.TinyImage != imageUrl)
+                return await FetchImageAsync(hit.TinyImage, gameName);
+        }
+        return null;
     }
 
     internal static bool LooksLikeImage(byte[] b) =>
@@ -1545,5 +1688,134 @@ public static class GameCovers
             return images.FirstOrDefault(i => i.Url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)).Url;
         }
         catch (JsonException) { return null; }
+    }
+
+    /// <summary>
+    /// Portrait art from an Epic store-content product page
+    /// (store-content-ipv4.ak.epicgames.com/api/en-US/content/products/&lt;slug&gt;):
+    /// the hero's portraitBackgroundImageUrl first, then about/image/src, then any
+    /// https .jpg named 1200x1600. Age-rating badges and logos are never taken.
+    /// </summary>
+    internal static string? EpicStoreContentImageUrl(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            string? portrait = null, about = null, sized = null;
+            static bool IsHttps(string? url) =>
+                url != null && url.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+            static bool IsBadge(string url) =>
+                url.Contains("rating", StringComparison.OrdinalIgnoreCase)
+                || url.Contains("logo", StringComparison.OrdinalIgnoreCase)
+                || url.Contains("esrb", StringComparison.OrdinalIgnoreCase)
+                || url.Contains("pegi", StringComparison.OrdinalIgnoreCase)
+                || url.Contains("usk", StringComparison.OrdinalIgnoreCase);
+            void Walk(JsonElement el)
+            {
+                if (el.ValueKind == JsonValueKind.Object)
+                {
+                    foreach (var p in el.EnumerateObject())
+                    {
+                        if (portrait == null
+                            && p.Name.Equals("portraitBackgroundImageUrl", StringComparison.OrdinalIgnoreCase)
+                            && p.Value.ValueKind == JsonValueKind.String
+                            && IsHttps(p.Value.GetString()))
+                            portrait = p.Value.GetString();
+                        if (about == null
+                            && p.Name.Equals("about", StringComparison.OrdinalIgnoreCase)
+                            && p.Value.ValueKind == JsonValueKind.Object
+                            && p.Value.TryGetProperty("image", out var image)
+                            && image.ValueKind == JsonValueKind.Object
+                            && image.TryGetProperty("src", out var src)
+                            && src.ValueKind == JsonValueKind.String
+                            && IsHttps(src.GetString()))
+                            about = src.GetString();
+                        Walk(p.Value);
+                    }
+                }
+                else if (el.ValueKind == JsonValueKind.Array)
+                    foreach (var item in el.EnumerateArray()) Walk(item);
+                else if (sized == null && el.ValueKind == JsonValueKind.String
+                         && el.GetString() is { } url && IsHttps(url) && !IsBadge(url)
+                         && url.Contains("1200x1600", StringComparison.OrdinalIgnoreCase)
+                         && url.Split('?', '#')[0].EndsWith(".jpg", StringComparison.OrdinalIgnoreCase))
+                    sized = url;
+            }
+            Walk(doc.RootElement);
+            return portrait ?? about ?? sized;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    /// <summary>One Steam store-search hit accepted for a game: its app id and tiny art.</summary>
+    internal sealed record SteamSearchHit(string? AppId, string? TinyImage);
+
+    /// <summary>
+    /// The store-search item that really is this game: an exact name match first, then
+    /// a normalised match (Demo/Playtest/Beta and punctuation ignored on both sides,
+    /// so "Fart Together Demo" accepts the base "Fart Together"). Anything else is
+    /// another game and is refused — no cover beats a stranger's cover.
+    /// </summary>
+    internal static SteamSearchHit? SteamSearchMatch(string json, string gameName)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object
+                || !doc.RootElement.TryGetProperty("items", out var items)
+                || items.ValueKind != JsonValueKind.Array)
+                return null;
+            SteamSearchHit? normalised = null;
+            var want = NormalizeGameName(gameName);
+            foreach (var item in items.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Object
+                    || !item.TryGetProperty("name", out var nameEl)
+                    || nameEl.ValueKind != JsonValueKind.String
+                    || nameEl.GetString() is not { } name)
+                    continue;
+                string? appId = null;
+                if (item.TryGetProperty("id", out var idEl))
+                    appId = idEl.ValueKind == JsonValueKind.Number
+                                && idEl.TryGetInt64(out var idNum)
+                            ? idNum.ToString()
+                            : idEl.ValueKind == JsonValueKind.String
+                              && idEl.GetString() is { } idStr && idStr.All(char.IsDigit)
+                                ? idStr
+                                : null;
+                var tiny = item.TryGetProperty("tiny_image", out var tinyEl)
+                           && tinyEl.ValueKind == JsonValueKind.String
+                           && tinyEl.GetString() is { } tinyUrl
+                           && tinyUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+                    ? tinyUrl
+                    : null;
+                if (name.Trim().Equals(gameName.Trim(), StringComparison.OrdinalIgnoreCase))
+                    return new SteamSearchHit(appId, tiny);
+                if (normalised == null && want.Length > 0
+                    && NormalizeGameName(name).Equals(want, StringComparison.Ordinal))
+                    normalised = new SteamSearchHit(appId, tiny);
+            }
+            return normalised;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    /// <summary>
+    /// Cover URL from a Steam store-search response for this game: the matched item's
+    /// tiny_image upgraded to the capsule_616x353 in the same (possibly hashed) folder
+    /// when it is a capsule name, otherwise the tiny_image as-is. Null on no match.
+    /// </summary>
+    internal static string? SteamSearchImageUrl(string json, string gameName)
+    {
+        var tiny = SteamSearchMatch(json, gameName)?.TinyImage;
+        if (tiny == null) return null;
+        var path = tiny.Split('?', '#')[0];
+        var slash = path.LastIndexOf('/');
+        if (slash < 0) return tiny;
+        var file = path[(slash + 1)..];
+        return file.StartsWith("capsule", StringComparison.OrdinalIgnoreCase)
+               && file.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)
+            ? path[..(slash + 1)] + "capsule_616x353.jpg"
+            : tiny;
     }
 }

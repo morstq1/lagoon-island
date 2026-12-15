@@ -98,6 +98,45 @@ public static class SharedData
 
     public static void SetEpicFolder(string folder) => Mutate(root => root["EpicFolder"] = folder.Trim());
 
+    /// <summary>Favorite game ids ("GameFavorites" in the shared file; the island carries it through).</summary>
+    public static HashSet<string> GameFavorites()
+    {
+        var result = new HashSet<string>(StringComparer.Ordinal);
+        if (Load() is not { } root || root["GameFavorites"] is not JsonArray list) return result;
+        foreach (var item in list)
+            if (item is JsonValue value && value.TryGetValue<string>(out var id) && id.Length > 0)
+                result.Add(id);
+        return result;
+    }
+
+    public static void ToggleFavorite(string gameId) => Mutate(root =>
+    {
+        var list = root["GameFavorites"] as JsonArray ?? new JsonArray();
+        var existing = list.FirstOrDefault(item =>
+            item is JsonValue value && value.TryGetValue<string>(out var id) && id == gameId);
+        if (existing != null) list.Remove(existing);
+        else list.Add(gameId);
+        root["GameFavorites"] = list;
+    });
+
+    /// <summary>
+    /// The island's look, read from the same settings.json so the launcher dresses like
+    /// the island: dark/light, island colour, accent, theme id, season scene
+    /// ("winter" etc.) and the New Year mode ("auto"/"on"/"off").
+    /// </summary>
+    public sealed record IslandLook(bool Dark, string IslandColor, string AccentColor,
+        string ThemeId, string Scene, string NewYearMode);
+
+    public static IslandLook Look()
+    {
+        var root = Load();
+        string Text(string key, string fallback) =>
+            root?[key] is JsonValue v && v.TryGetValue<string>(out var s) && s.Length > 0 ? s : fallback;
+        bool dark = root?["DarkTheme"] is not JsonValue d || !d.TryGetValue<bool>(out var b) || b;
+        return new IslandLook(dark, Text("IslandColor", "#000000"), Text("AccentColor", ""),
+            Text("ThemeId", ""), Text("Scene", ""), Text("NewYearMode", "auto"));
+    }
+
     // ---------- internals ----------
 
     private static void RemoveManualFrom(JsonArray list, string path)

@@ -611,6 +611,8 @@ public sealed class Settings
     public Dictionary<string, double[]> GamePlay { get; set; } = [];
     public string GameSort { get; set; } = "recent";
     public string EpicFolder { get; set; } = "";
+    /// <summary>Favorite game ids in Lagoon Launcher (the star on a card / game page).</summary>
+    public List<string> GameFavorites { get; set; } = [];
 
     // mail: the account and its servers; the password (an app password) is DPAPI-sealed below,
     // sent only to the user's own mail server, never anywhere else.
@@ -772,6 +774,7 @@ public sealed class Settings
         s.GamePlay ??= [];
         s.GameSort ??= "recent";
         s.EpicFolder ??= "";
+        s.GameFavorites = (s.GameFavorites ?? []).Where(g => !string.IsNullOrWhiteSpace(g)).Distinct().ToList();
         s.MailEmail ??= ""; s.MailImapHost ??= ""; s.MailSmtpHost ??= "";
         s.PingHost ??= "";
         s.EventFx ??= [];

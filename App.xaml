@@ -46,24 +46,24 @@
       <Setter Property="Background" Value="{DynamicResource TileBg}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource TileStroke}"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="CornerRadius" Value="20"/>
-      <Setter Property="Padding" Value="12,10"/>
+      <Setter Property="CornerRadius" Value="16"/>
+      <Setter Property="Padding" Value="10,8"/>
     </Style>
 
     <!-- section headers: title-style capitalisation (MainWindow turns old ALL-CAPS text into it), a size you can read -->
     <Style x:Key="Caption" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontSize" Value="11.5"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Foreground" Value="{DynamicResource Fg2}"/>
     </Style>
 
     <Style x:Key="Body" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontSize" Value="12"/>
       <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
     </Style>
 
     <Style x:Key="Muted" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="11.5"/>
+      <Setter Property="FontSize" Value="11"/>
       <Setter Property="Foreground" Value="{DynamicResource Fg2}"/>
     </Style>
 
@@ -151,8 +151,8 @@
       <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
       <Setter Property="Background" Value="{DynamicResource ChipBg}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource TileStroke}"/>
-      <Setter Property="FontSize" Value="12"/>
-      <Setter Property="Padding" Value="15,8"/>
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="Padding" Value="10,5"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Focusable" Value="False"/>
       <Setter Property="Template">
@@ -227,8 +227,8 @@
     <Style x:Key="ActionTile" TargetType="Button">
       <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
       <Setter Property="Background" Value="{DynamicResource AccentBlue}"/>
-      <Setter Property="Height" Value="82"/>
-      <Setter Property="Margin" Value="4"/>
+      <Setter Property="Height" Value="68"/>
+      <Setter Property="Margin" Value="3"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Focusable" Value="False"/>
       <Setter Property="Template">
@@ -242,7 +242,7 @@
                       BorderThickness="1" CornerRadius="22"/>
               <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="22" Opacity="0"/>
               <StackPanel VerticalAlignment="Center">
-                <Border x:Name="Chip" Width="36" Height="36" CornerRadius="12" HorizontalAlignment="Center"
+                <Border x:Name="Chip" Width="32" Height="32" CornerRadius="10" HorizontalAlignment="Center"
                         Background="{TemplateBinding Background}" RenderTransformOrigin="0.5,0.5">
                   <Border.RenderTransform>
                     <ScaleTransform x:Name="ChipS"/>
@@ -263,8 +263,8 @@
                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Grid>
                 </Border>
-                <ContentPresenter HorizontalAlignment="Center" Margin="0,8,0,0"
-                                  TextElement.FontSize="11.5" TextElement.Foreground="{DynamicResource Fg2}"/>
+                <ContentPresenter HorizontalAlignment="Center" Margin="0,6,0,0"
+                                  TextElement.FontSize="11" TextElement.Foreground="{DynamicResource Fg2}"/>
               </StackPanel>
             </Grid>
             <ControlTemplate.Triggers>
@@ -410,7 +410,7 @@
     <!-- segmented choice (chat provider, timer mode) -->
     <Style x:Key="Segment" TargetType="RadioButton">
       <Setter Property="Foreground" Value="{DynamicResource Fg2}"/>
-      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontSize" Value="11.5"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Focusable" Value="False"/>
       <Setter Property="Template">
@@ -420,7 +420,7 @@
               <Border x:Name="Sel" Background="{DynamicResource ChipBg}" BorderBrush="{DynamicResource TileStroke}"
                       BorderThickness="1" CornerRadius="12" Opacity="0"/>
               <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="12" Opacity="0"/>
-              <Border Background="Transparent" Padding="15,6">
+              <Border Background="Transparent" Padding="12,5">
                 <ContentPresenter HorizontalAlignment="Center"/>
               </Border>
             </Grid>
@@ -461,8 +461,8 @@
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Focusable" Value="False"/>
       <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
-      <Setter Property="FontSize" Value="12.5"/>
-      <Setter Property="Margin" Value="0,4"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Margin" Value="0,2"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
@@ -472,10 +472,10 @@
                 <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
               <ContentPresenter VerticalAlignment="Center" Margin="0,0,12,0"/>
-              <Grid Grid.Column="1" Width="42" Height="25">
-                <Border CornerRadius="12.5" Background="{DynamicResource TrackBg}"/>
-                <Border x:Name="On" CornerRadius="12.5" Background="{StaticResource AccentGradient}" Opacity="0"/>
-                <Ellipse x:Name="Knob" Width="21" Height="21" Fill="White" HorizontalAlignment="Left" Margin="2,0"
+              <Grid Grid.Column="1" Width="38" Height="22">
+                <Border CornerRadius="11" Background="{DynamicResource TrackBg}"/>
+                <Border x:Name="On" CornerRadius="11" Background="{StaticResource AccentGradient}" Opacity="0"/>
+                <Ellipse x:Name="Knob" Width="18" Height="18" Fill="White" HorizontalAlignment="Left" Margin="2,0"
                          RenderTransformOrigin="0.5,0.5">
                   <Ellipse.RenderTransform>
                     <TransformGroup>
@@ -506,7 +506,7 @@
                 <Trigger.EnterActions>
                   <BeginStoryboard>
                     <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="KnobShift" Storyboard.TargetProperty="X" To="17" Duration="0:0:0.3" EasingFunction="{StaticResource Bounce}"/>
+                      <DoubleAnimation Storyboard.TargetName="KnobShift" Storyboard.TargetProperty="X" To="16" Duration="0:0:0.3" EasingFunction="{StaticResource Bounce}"/>
                       <DoubleAnimation Storyboard.TargetName="On" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2"/>
                     </Storyboard>
                   </BeginStoryboard>
@@ -1040,8 +1040,8 @@
     <Style x:Key="ToolChip" TargetType="Button" BasedOn="{StaticResource Pill}">
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderBrush" Value="{DynamicResource TrackBg}"/>
-      <Setter Property="FontSize" Value="11.5"/>
-      <Setter Property="Padding" Value="12,6"/>
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="Padding" Value="10,5"/>
     </Style>
 
     <!-- tinted: colour at low strength behind coloured text (set Background / Foreground) -->
@@ -1060,8 +1060,8 @@
     <!-- wide tile: filled colour chip + label on one line -->
     <Style x:Key="WideAction" TargetType="Button">
       <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
-      <Setter Property="Height" Value="58"/>
-      <Setter Property="Margin" Value="4"/>
+      <Setter Property="Height" Value="50"/>
+      <Setter Property="Margin" Value="3"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Focusable" Value="False"/>
       <Setter Property="Template">
@@ -1072,11 +1072,11 @@
               <Border Background="{DynamicResource TileBg}" BorderBrush="{DynamicResource TileStroke}" BorderThickness="1" CornerRadius="20"/>
               <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="20" Opacity="0"/>
               <StackPanel Orientation="Horizontal" Margin="12,0" VerticalAlignment="Center">
-                <Border Width="34" Height="34" CornerRadius="17" Background="{TemplateBinding Background}">
+                <Border Width="30" Height="30" CornerRadius="15" Background="{TemplateBinding Background}">
                   <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="{StaticResource IconFont}"
                              FontSize="14" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
-                <ContentPresenter VerticalAlignment="Center" Margin="10,0,0,0" TextElement.FontSize="12.5"/>
+                <ContentPresenter VerticalAlignment="Center" Margin="10,0,0,0" TextElement.FontSize="12"/>
               </StackPanel>
             </Grid>
             <ControlTemplate.Triggers>
@@ -1113,15 +1113,15 @@
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <StackPanel Background="Transparent">
-              <Grid Width="52" Height="52" RenderTransformOrigin="0.5,0.5">
+              <Grid Width="46" Height="46" RenderTransformOrigin="0.5,0.5">
                 <Grid.RenderTransform><ScaleTransform x:Name="S"/></Grid.RenderTransform>
                 <Ellipse Fill="{TemplateBinding Background}"/>
                 <Ellipse x:Name="Hover" Fill="{DynamicResource Fg}" Opacity="0"/>
                 <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="{StaticResource IconFont}"
-                           FontSize="19" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                           FontSize="17" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Grid>
-              <ContentPresenter HorizontalAlignment="Center" Margin="0,6,0,0"
-                                TextElement.FontSize="10.5" TextElement.Foreground="{DynamicResource Fg2}"/>
+              <ContentPresenter HorizontalAlignment="Center" Margin="0,4,0,0"
+                                TextElement.FontSize="10" TextElement.Foreground="{DynamicResource Fg2}"/>
             </StackPanel>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">

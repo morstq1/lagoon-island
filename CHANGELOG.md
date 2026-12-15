@@ -2,6 +2,17 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.20.0 — 2026-12-15
+
+- **Lagoon Launcher, Steam × Epic mix:** Epic-style top bar and cover grid, Steam-style left game list and game page with a green Play button, favourites.
+- **Launcher theme follows the island:** New Year garland, snow and frost in the launcher too, and the "Winter" theme — change the island theme and the launcher follows.
+- **Covers for Fortnite, Fart Together Demo and WARDOGS:** plus a by-name fallback search, so letter placeholders are gone.
+- **Island is more compact and neater:** tighter tokens everywhere, the System page is about 15% shorter, the winter scene no longer covers text, and the doubled garland is gone.
+- **Lagoon Launcher — смесь Steam × Epic:** шапка и сетка обложек как у Epic, левая колонка игр и страница игры с зелёной кнопкой «Играть» как у Steam, избранное.
+- **Тема лаунчера следует за островом:** новогодняя гирлянда, снег и иней в лаунчере тоже, тема «Зима» — поменял тему острова, лаунчер подхватил.
+- **Обложки Fortnite, Fart Together Demo и WARDOGS:** плюс запасной поиск по названию — букв-заглушек больше нет.
+- **Остров компактнее и аккуратнее:** плотнее токены везде, страница «Система» примерно на 15% ниже, зимняя сцена не перекрывает текст, дубль гирлянды убран.
+
 ## 2.19.1 — 2026-12-15
 
 - **Games launcher button on Home:** the "Лаунчер игр" button on the Home tab opens the separate Lagoon Launcher app; if the exe is not beside the island, it is downloaded from the latest release with SHA-256 verification and started. Alt+Space: «лаунчер».
