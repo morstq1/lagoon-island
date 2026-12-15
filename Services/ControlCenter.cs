@@ -99,6 +99,9 @@ public static class ControlCenter
     {
         try
         {
+            // rasdial speaks the OEM code page; the provider is registered here, on first
+            // use, instead of on the island's start path
+            System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
             var psi = new ProcessStartInfo("rasdial.exe", args)
             {
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true,

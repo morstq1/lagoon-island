@@ -226,6 +226,7 @@ public partial class MainWindow
                 img = new BitmapImage();
                 img.BeginInit();
                 img.CacheOption = BitmapCacheOption.OnLoad;
+                img.DecodePixelWidth = 900;   // the island is never wider; a 4K photo decodes at once otherwise
                 img.UriSource = new Uri(PhotoPath);
                 img.EndInit();
                 img.Freeze();

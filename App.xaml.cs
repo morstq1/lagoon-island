@@ -67,7 +67,6 @@ public partial class App : Application
         else
             MagCapture.UseGuard = false;
 
-        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance); // rasdial output
         var settings = Settings.Current;
         if (e.Args.Contains("--safe")) settings.EnterSafeMode();
         // "--lang de" previews another language without touching the saved setting

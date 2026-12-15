@@ -2,6 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.20.3 — 2026-12-15
+
+- **Faster island startup:** multicore JIT profile, the interface tree is translated after the pill shows, code pages load lazily, the first tick is clock-only, theme photos are size-capped, and the first-frame time is written to the log.
+- **Запуск острова быстрее:** multicore JIT-профиль, дерево интерфейса переводится после показа пилюли, кодовые страницы ленивые, первый тик — только часы, фото темы с лимитом размера, время первого кадра пишется в лог.
+
 ## 2.20.2 — 2026-12-15
 
 - **Launcher icons are real vector paths:** icon-font glyphs that rendered as empty tofu boxes are gone — every launcher button (search, add, refresh, window controls, back, play, favourite, folder, remove) carries a drawn Path icon in the island's style, and the game-page buttons are all one even height.

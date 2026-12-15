@@ -730,8 +730,10 @@ public sealed class Settings
             {
                 var text = File.ReadAllText(FilePath);
                 s = JsonSerializer.Deserialize<Settings>(text) ?? new Settings();
-                // up to 2.0.0 the Gemini key was written as plain text
-                plainKey = (JsonNode.Parse(text) as JsonObject)?["GeminiVoiceApiKey"]?.GetValue<string>();
+                // up to 2.0.0 the Gemini key was written as plain text; the second parse
+                // only happens for those old files, not on every start
+                if (text.Contains("\"GeminiVoiceApiKey\":"))
+                    plainKey = (JsonNode.Parse(text) as JsonObject)?["GeminiVoiceApiKey"]?.GetValue<string>();
             }
             else s = new Settings();
         }

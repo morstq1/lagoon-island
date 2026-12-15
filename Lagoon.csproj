@@ -21,7 +21,7 @@
          instead of JIT-compiling the whole app on every login (a bigger download, a faster pill) -->
     <PublishReadyToRun Condition="'$(RuntimeIdentifier)' == 'win-x64'">true</PublishReadyToRun>
 
-    <Version>2.20.2</Version>
+    <Version>2.20.3</Version>
     <Product>Lagoon</Product>
     <AssemblyTitle>Lagoon</AssemblyTitle>
     <Description>Lagoon, a Lagoon-style island for Windows: music, lyrics, weather, timers, screenshots, chat and more at the top of the screen.</Description>
@@ -44,6 +44,10 @@
          back to Windows eagerly instead of holding it in the GC heap -->
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="9" />
     <RuntimeHostConfigurationOption Include="System.GC.RetainVM" Value="false" />
+    <!-- the pill's springs and snow run every frame: profile-guided tiering and
+         quick JIT for loops keep them smooth without a long first compile -->
+    <RuntimeHostConfigurationOption Include="System.Runtime.TieredPGO" Value="true" />
+    <RuntimeHostConfigurationOption Include="System.Runtime.TieredCompilation.QuickJitForLoops" Value="true" />
   </ItemGroup>
 
   <ItemGroup>

@@ -73,9 +73,10 @@ public partial class MainWindow : Window
             e.Handled = true;
         };
         ShadowHost.RenderTransform = Island.RenderTransform;   // the shadow moves, squashes and bounces with the island
-        Services.Loc.TranslateTree(this);
-        if (ContextMenu != null) Services.Loc.TranslateTree(ContextMenu);
-        TitleCaseCaptions(this);
+        // only the folded pill is translated before the first frame; the whole tree
+        // (every page) and the caption title-casing run in the deferred init, after
+        // the pill is on screen — in Russian both are no-ops anyway
+        Services.Loc.TranslateTree(CompactView);
         // pill buttons on the island are interactive glass: pressed, they swell a little
         foreach (var ev in new[] { PreviewMouseLeftButtonDownEvent, PreviewMouseLeftButtonUpEvent, MouseLeaveEvent })
         {
@@ -172,7 +173,9 @@ public partial class MainWindow : Window
         Safely("look", ApplyLook);
         Safely("island size", ApplyIslandScale);
 
-        OnTick();
+        // the first frame needs only the clock; the full tick (keyboard watch,
+        // brightness, live activities) starts with the timer, after the pill
+        CompactTime.Text = PillClockText(_demoClock ?? DateTime.Now.ToString(ClockFormat, System.Globalization.CultureInfo.InvariantCulture));
         _tick.Start();
         _ = Dispatcher.InvokeAsync(ShrinkWindowToPill, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         _gaze.Start();
@@ -187,6 +190,12 @@ public partial class MainWindow : Window
         if (_settings.Hidden) HideIsland(animate: false);
         else Safely("born from a point", BornFromPoint);
         Log.Write($"start: pill ready {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds:0} ms after process start");
+        void FirstFrame(object? s, EventArgs e)
+        {
+            System.Windows.Media.CompositionTarget.Rendering -= FirstFrame;
+            Log.Write($"start: first frame {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds:0} ms after process start");
+        }
+        System.Windows.Media.CompositionTarget.Rendering += FirstFrame;
         if (defer) _ = InitDeferredAsync(inline: false);
         else await InitDeferredAsync(inline: true);
 
@@ -3312,6 +3321,7 @@ public partial class MainWindow : Window
     {
         (string Name, Func<Task> Step)[] steps =
         [
+            ("translate", () => { Safely("translate", () => { Services.Loc.TranslateTree(this); if (ContextMenu != null) Services.Loc.TranslateTree(ContextMenu); TitleCaseCaptions(this); }); return Task.CompletedTask; }),
             ("media", () => SafelyAsync("media", InitMediaAsync)),
             ("weather", () => SafelyAsync("weather", InitWeatherAsync)),
             ("home", () => { Safely("home", InitHome); return Task.CompletedTask; }),
@@ -3329,10 +3339,13 @@ public partial class MainWindow : Window
             ("phone files", () => { Safely("phone files", InitFiles); return Task.CompletedTask; }),
             ("tray", () => { Safely("tray", CreateTray); return Task.CompletedTask; }),
         ];
-        foreach (var (_, step) in steps)
+        foreach (var (name, step) in steps)
         {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             if (inline) await step();
             else await Dispatcher.InvokeAsync(() => { _ = step(); }, System.Windows.Threading.DispatcherPriority.Background);
+            if (sw.ElapsedMilliseconds >= 50)
+                Log.Write($"start: deferred {name} queued in {sw.ElapsedMilliseconds} ms");
         }
         Log.Write($"start: deferred init done {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds:0} ms after process start");
     }
