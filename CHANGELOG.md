@@ -2,6 +2,19 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.18.0 — 2026-12-15
+
+- **Neat garland, smooth edges, more frost:** the New Year garland is smaller and no longer climbs over the tabs, pill and island edges are anti-aliased and clipped to the rounding, and the frost on the pill and island edges is stronger — a proper icy rim, without covering text.
+- **Epic Games games are found now:** the launcher reads Epic's real data folder from the registry (AppDataPath) instead of guessing ProgramData, so installed Epic games show up in the library.
+- **Game banners everywhere:** covers missing locally are fetched from Steam's public CDN and Epic's catalog and cached on disk, so games show real banners instead of letter placeholders.
+- **Lagoon Launcher beside the island:** the separate launcher app now ships inside the installer and the portable zip, and the Games tab has a clear "Open Lagoon Launcher" button that downloads it from the release if it is missing.
+- **Base theme "Winter":** a deep blue night theme with warm yellow light and falling snow, from morstq's picture — now a built-in base theme of the island.
+- **Аккуратная гирлянда, сглаженные края, больше инея:** новогодняя гирлянда мельче и больше не налезает на вкладки, края пилюли и острова сглажены и обрезаны по скруглению, а иней по краям пилюли и острова усилен — настоящая морозная кромка, текст не перекрывает.
+- **Игры Epic Games теперь находятся:** лаунчер читает настоящую папку данных Epic из реестра (AppDataPath), а не угадывает ProgramData, поэтому установленные игры Epic появляются в библиотеке.
+- **Баннеры у всех игр:** обложки, которых нет локально, подтягиваются с публичного CDN Steam и из каталога Epic и кэшируются на диск — у игр настоящие баннеры вместо букв-заглушек.
+- **Lagoon Launcher рядом с островом:** отдельное приложение лаунчера теперь внутри установщика и portable-архива, а во вкладке «Игры» заметная кнопка «Открыть Lagoon Launcher», которая скачает его из релиза, если его нет.
+- **Базовая тема «Зима»:** глубокая синяя ночь, тёплый жёлтый свет и падающий снег, по картинке morstq — теперь встроенная базовая тема острова.
+
 ## 2.17.0 — 2026-12-15
 
 - **Game launcher:** a "Games" tab with your library from Steam, Epic Games, Xbox, GOG, shortcuts and manual adds — covers, search, launch in one click. The same library engine powers the standalone **Lagoon Launcher** app, shipped as a separate `LagoonLauncher.exe` file in the release.

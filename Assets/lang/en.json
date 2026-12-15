@@ -2162,5 +2162,12 @@
  "Включён": "On",
  "Выключен": "Off",
  "Скачать видео": "Download video",
- "Ярлык": "Shortcut"
+ "Ярлык": "Shortcut",
+ "Открыть Lagoon Launcher": "Open Lagoon Launcher",
+ "Отдельное приложение с той же библиотекой игр": "A separate app with the same game library",
+ "Скачиваю Lagoon Launcher…": "Downloading Lagoon Launcher…",
+ "Скачиваю Lagoon Launcher… {0:0}%": "Downloading Lagoon Launcher… {0:0}%",
+ "Lagoon Launcher скачан": "Lagoon Launcher downloaded",
+ "Открываю отдельное приложение": "Opening the separate app",
+ "Не удалось скачать Lagoon Launcher": "Could not download Lagoon Launcher"
 }

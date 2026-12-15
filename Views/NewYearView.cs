@@ -145,7 +145,7 @@ public sealed class NewYearView : FrameworkElement
         var c = BulbColors[i % BulbColors.Length];
         double glow = Twinkle(i);
         // a soft halo, then the bulb itself with a bright heart
-        dc.DrawEllipse(new SolidColorBrush(Color.FromArgb((byte)(0x3D * glow), c.R, c.G, c.B)), null, p, r * 2.6, r * 2.6);
+        dc.DrawEllipse(new SolidColorBrush(Color.FromArgb((byte)(0x30 * glow), c.R, c.G, c.B)), null, p, r * 1.9, r * 1.9);
         dc.DrawEllipse(new SolidColorBrush(Color.FromArgb((byte)(0xD9 + 0x26 * glow), c.R, c.G, c.B)), null, p, r, r * 1.18);
         dc.DrawEllipse(new SolidColorBrush(Color.FromArgb((byte)(0xB0 * glow), 0xFF, 0xFF, 0xFF)), null,
             new Point(p.X - r * 0.3, p.Y - r * 0.4), r * 0.34, r * 0.34);
@@ -157,7 +157,10 @@ public sealed class NewYearView : FrameworkElement
         if (w < 24 || h < 12) return;
         double r = Math.Clamp(Radius, 2, Math.Min(w, h) / 2);
 
-        DrawFrost(dc, w, h);
+        // everything is clipped to the island's rounded outline: bulbs, frost and snow
+        // never stick out past the edge with ragged corners
+        dc.PushClip(new RectangleGeometry(new Rect(0, 0, w, h), r, r));
+        DrawFrost(dc, w, h, r);
         if (Compact) DrawCap(dc, w, h, r);
         if (Compact) DrawGarlandRound(dc, w, h, r);
         else DrawGarlandString(dc, w);
@@ -169,28 +172,58 @@ public sealed class NewYearView : FrameworkElement
             dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(a, s.Color.R, s.Color.G, s.Color.B)), null,
                 new Point(s.X, s.Y), s.Size, s.Size);
         }
+        dc.Pop();
     }
 
-    /// <summary>Frost creeping in from the corners: a pale bloom and a few crystal strokes.</summary>
-    private void DrawFrost(DrawingContext dc, double w, double h)
+    /// <summary>
+    /// Frost creeping in from the corners and along the rim: a pale bloom, crystal needles
+    /// fanning out of each corner, and a soft frozen edge line just inside the outline.
+    /// Stronger than a hint, but it stays at the very edge — text and tabs are never covered.
+    /// </summary>
+    private void DrawFrost(DrawingContext dc, double w, double h, double r)
     {
+        // frozen rim: two soft strokes just inside the outline, brighter at the corners
+        var rim = new RectangleGeometry(new Rect(1.2, 1.2, w - 2.4, h - 2.4),
+            Math.Max(1, r - 1.2), Math.Max(1, r - 1.2));
+        dc.DrawGeometry(null,
+            new Pen(new SolidColorBrush(Color.FromArgb(0x2E, 0xDF, 0xF2, 0xFF)), 5.5), rim);
+        dc.DrawGeometry(null,
+            new Pen(new SolidColorBrush(Color.FromArgb(0x59, 0xE8, 0xF4, 0xFF)), 1.6), rim);
+
         foreach (var (fx, fy) in new[] { (0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0) })
         {
             if (Docked && fy == 0) continue;   // flush with the screen edge: no corner there
-            var bloom = new RadialGradientBrush(Color.FromArgb(0x30, 0xE8, 0xF4, 0xFF), Color.FromArgb(0, 0xE8, 0xF4, 0xFF))
-            { Center = new Point(fx, fy), GradientOrigin = new Point(fx, fy), RadiusX = Compact ? 0.2 : 0.13, RadiusY = Compact ? 1.1 : 0.3 };
+            var bloom = new RadialGradientBrush(Color.FromArgb(0x4D, 0xE8, 0xF4, 0xFF), Color.FromArgb(0, 0xE8, 0xF4, 0xFF))
+            { Center = new Point(fx, fy), GradientOrigin = new Point(fx, fy), RadiusX = Compact ? 0.26 : 0.16, RadiusY = Compact ? 1.25 : 0.38 };
             dc.DrawRectangle(bloom, null, new Rect(0, 0, w, h));
-            // crystal needles fanning out of the corner
+            // crystal needles fanning out of the corner, two generations of branches
             double cx = fx * w, cy = fy * h, sx = fx == 0 ? 1 : -1, sy = fy == 0 ? 1 : -1;
-            var pen = new Pen(new SolidColorBrush(Color.FromArgb(0x59, 0xFF, 0xFF, 0xFF)), 0.7);
-            for (int i = 0; i < 5; i++)
+            var pen = new Pen(new SolidColorBrush(Color.FromArgb(0x8C, 0xFF, 0xFF, 0xFF)), 0.8);
+            var penSoft = new Pen(new SolidColorBrush(Color.FromArgb(0x59, 0xFF, 0xFF, 0xFF)), 0.6);
+            for (int i = 0; i < 7; i++)
             {
-                double a = (i / 4.0) * Math.PI / 2;
-                double len = (Compact ? 9 : 15) * (0.65 + 0.35 * Math.Sin(i * 2.3));
+                double a = (i / 6.0) * Math.PI / 2;
+                double len = (Compact ? 11 : 17) * (0.6 + 0.4 * Math.Sin(i * 2.3 + 0.7));
                 var end = new Point(cx + sx * Math.Cos(a) * len, cy + sy * Math.Sin(a) * len);
                 dc.DrawLine(pen, new Point(cx + sx * 1.5, cy + sy * 1.5), end);
-                var mid = new Point(cx + sx * Math.Cos(a) * len * 0.55, cy + sy * Math.Sin(a) * len * 0.55);
-                dc.DrawLine(pen, mid, new Point(mid.X + sx * Math.Cos(a + 0.7) * len * 0.3, mid.Y + sy * Math.Sin(a + 0.7) * len * 0.3));
+                foreach (var (at, side) in new[] { (0.45, 0.7), (0.7, -0.7) })
+                {
+                    var mid = new Point(cx + sx * Math.Cos(a) * len * at, cy + sy * Math.Sin(a) * len * at);
+                    dc.DrawLine(penSoft, mid,
+                        new Point(mid.X + sx * Math.Cos(a + side) * len * 0.28,
+                                  mid.Y + sy * Math.Sin(a + side) * len * 0.28));
+                }
+            }
+            // tiny ice sparkles near the corner
+            for (int i = 0; i < 6; i++)
+            {
+                double px = cx + sx * (3 + (i * 37 % 13)), py = cy + sy * (2.5 + (i * 23 % 9));
+                if (Compact && py > h - 2) continue;
+                double tw = Reduced ? 0.65 : 0.35 + 0.65 * Math.Abs(Math.Sin(_t * 1.6 + i * 1.9 + fx * 3 + fy * 5));
+                dc.PushOpacity(tw);
+                dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF)), null,
+                    new Point(px, py), 0.85, 0.85);
+                dc.Pop();
             }
         }
     }
@@ -262,7 +295,7 @@ public sealed class NewYearView : FrameworkElement
 
     private void DrawGarlandRound(DrawingContext dc, double w, double h, double r)
     {
-        var pts = Perimeter(w, h, r, 4.2, 17);
+        var pts = Perimeter(w, h, r, 5.2, 16);
         if (pts.Count < 4) return;
         var wire = new StreamGeometry();
         using (var c = wire.Open())
@@ -272,7 +305,7 @@ public sealed class NewYearView : FrameworkElement
         }
         wire.Freeze();
         dc.DrawGeometry(null, Wire, wire);
-        for (int i = 0; i < pts.Count; i++) Bulb(dc, pts[i], i, 2.15);
+        for (int i = 0; i < pts.Count; i++) Bulb(dc, pts[i], i, 1.55);
     }
 
     /// <summary>The open island: a garland string sagging along the top edge, bulbs hanging from it.</summary>
@@ -285,16 +318,16 @@ public sealed class NewYearView : FrameworkElement
         var bulbs = new List<Point>();
         using (var c = wire.Open())
         {
-            c.BeginFigure(new Point(x0, 3), false, false);
+            c.BeginFigure(new Point(x0, 2.5), false, false);
             for (int s = 0; s < spans; s++)
             {
                 double a = x0 + (x1 - x0) * s / spans, b = x0 + (x1 - x0) * (s + 1) / spans;
                 for (int i = 1; i <= 16; i++)
                 {
                     double t = i / 16.0, x = a + (b - a) * t;
-                    double y = 3 + Math.Sin(t * Math.PI) * 9;
+                    double y = 2.5 + Math.Sin(t * Math.PI) * 4.5;
                     c.LineTo(new Point(x, y), true, false);
-                    if (i % 2 == 0 && i < 16) bulbs.Add(new Point(x, y + 3.4));
+                    if (i % 2 == 0 && i < 16) bulbs.Add(new Point(x, y + 2.6));
                 }
             }
         }
@@ -303,8 +336,8 @@ public sealed class NewYearView : FrameworkElement
         var drop = new Pen(new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xFF, 0xFF)), 0.7);
         for (int i = 0; i < bulbs.Count; i++)
         {
-            dc.DrawLine(drop, new Point(bulbs[i].X, bulbs[i].Y - 3.4), bulbs[i]);
-            Bulb(dc, bulbs[i], i, 2.4);
+            dc.DrawLine(drop, new Point(bulbs[i].X, bulbs[i].Y - 2.6), bulbs[i]);
+            Bulb(dc, bulbs[i], i, 1.5);
         }
     }
 }

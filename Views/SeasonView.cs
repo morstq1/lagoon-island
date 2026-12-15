@@ -387,32 +387,84 @@ public sealed class SeasonView : FrameworkElement
         }
     }
 
-    // ---- winter: a frosty window at night, snow outside, a candle's warm light on the glass
+    // ---- winter: the basic «Зима» theme from morstq's picture — a dark-blue night inside the
+    // island, falling snow, a crescent moon, the silhouette of a house with a warm window and
+    // fir trees along the bottom, a garland string along the top and a frosty frame on the rim.
+    // Everything hugs the edges so the island's text stays readable; with light graphics the
+    // caller draws it once, still.
 
-    private static readonly Pen WindowFrame = P(B(0x55, 0xA0, 0x74, 0x48), 4);
     private static readonly SolidColorBrush Flake = B(0xF0, 0xFF, 0xFF, 0xFF);
-    private static readonly SolidColorBrush Drift = B(0xF5, 0xF4, 0xF8, 0xFF);
-    private static readonly SolidColorBrush Wax = B(0xFF, 0xFF, 0xF1, 0xDC);
-    private static readonly SolidColorBrush FlameOuter = B(0xFF, 0xFF, 0xA8, 0x3A);
-    private static readonly SolidColorBrush FlameInner = B(0xFF, 0xFF, 0xF2, 0xB8);
+    private static readonly SolidColorBrush Silhouette = B(0xE8, 0x06, 0x12, 0x24);
+    private static readonly SolidColorBrush SnowGround = B(0xE8, 0xDC, 0xEB, 0xFF);
+    private static readonly SolidColorBrush WarmWindow = B(0xFF, 0xFF, 0xC9, 0x5A);
+    private static readonly SolidColorBrush MoonBrush = B(0xFF, 0xF6, 0xEC, 0xC8);
+    private static readonly Color[] GarlandColors =
+    [
+        Color.FromRgb(0xFF, 0x45, 0x3A), Color.FromRgb(0xFF, 0xD6, 0x0A), Color.FromRgb(0x30, 0xD1, 0x58),
+        Color.FromRgb(0x0A, 0x84, 0xFF), Color.FromRgb(0xBF, 0x5A, 0xF2), Color.FromRgb(0xFF, 0x9F, 0x0A),
+    ];
 
     private void DrawWinter(DrawingContext dc, double w, double h)
     {
-        // the candle's light flickers on the glass
-        double flicker = 0.8 + 0.12 * Math.Sin(_t * 9.1) + 0.08 * Math.Sin(_t * 23.7 + 1);
-        var light = new RadialGradientBrush(Color.FromArgb((byte)(0x80 * flicker), 0xFF, 0xA8, 0x4A), Color.FromArgb(0, 0xFF, 0xA8, 0x4A))
-        { Center = new Point(0.08, 1.05), GradientOrigin = new Point(0.08, 1.05), RadiusX = Compact ? 0.35 : 0.45, RadiusY = Compact ? 1.6 : 0.9 };
-        dc.DrawRectangle(light, null, new Rect(0, 0, w, h));
+        // night sky: deep blue at the top, a little lighter towards the snow
+        var sky = new LinearGradientBrush(
+            Color.FromArgb(0xD9, 0x07, 0x16, 0x30), Color.FromArgb(0xC4, 0x14, 0x36, 0x63), 90);
+        dc.DrawRectangle(sky, null, new Rect(0, 0, w, h));
 
-        // frost creeping in from the corners
-        foreach (var (fx, fy) in new[] { (0.0, 0.0), (1.0, 0.0), (1.0, 1.0) })
+        // a few quiet stars
+        for (int i = 0; i < (Compact ? 7 : 22); i++)
         {
-            var frost = new RadialGradientBrush(Color.FromArgb(0x3A, 0xE8, 0xF4, 0xFF), Color.FromArgb(0, 0xE8, 0xF4, 0xFF))
-            { Center = new Point(fx, fy), GradientOrigin = new Point(fx, fy), RadiusX = Compact ? 0.15 : 0.22, RadiusY = Compact ? 0.9 : 0.4 };
-            dc.DrawRectangle(frost, null, new Rect(0, 0, w, h));
+            double sx = ((i * 137) % 97) / 97.0 * w, sy = 6 + ((i * 53) % 41) / 41.0 * Math.Min(h * 0.45, 90);
+            double tw = 0.35 + 0.4 * Math.Abs(Math.Sin(_t * 1.3 + i * 2.2));
+            dc.PushOpacity(tw);
+            dc.DrawEllipse(Flake, null, new Point(sx, sy), 0.8, 0.8);
+            dc.Pop();
         }
 
-        // snow outside
+        // crescent moon, top right, clear of the tab row's middle
+        double mr = Compact ? 5.5 : 11, mx = w - mr - (Compact ? 14 : 30), my = mr + (Compact ? 5 : 16);
+        var halo = new RadialGradientBrush(Color.FromArgb(0x55, 0xF6, 0xEC, 0xC8), Color.FromArgb(0, 0xF6, 0xEC, 0xC8));
+        dc.DrawEllipse(halo, null, new Point(mx, my), mr * 2.6, mr * 2.6);
+        dc.DrawEllipse(MoonBrush, null, new Point(mx, my), mr, mr);
+        dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(0xFF, 0x0B, 0x1E, 0x3A)), null,
+            new Point(mx + mr * 0.45, my - mr * 0.28), mr * 0.86, mr * 0.86);
+
+        // garland string along the top edge, small bulbs in the top padding
+        double gx0 = 16, gx1 = w - 16;
+        if (gx1 - gx0 > 60)
+        {
+            int spans = Math.Max(2, (int)((gx1 - gx0) / 150));
+            var wire = new StreamGeometry();
+            var bulbs = new List<Point>();
+            using (var c = wire.Open())
+            {
+                c.BeginFigure(new Point(gx0, 2.5), false, false);
+                for (int sp = 0; sp < spans; sp++)
+                {
+                    double a = gx0 + (gx1 - gx0) * sp / spans, b = gx0 + (gx1 - gx0) * (sp + 1) / spans;
+                    for (int i = 1; i <= 16; i++)
+                    {
+                        double t = i / 16.0, x = a + (b - a) * t;
+                        double y = 2.5 + Math.Sin(t * Math.PI) * (Compact ? 3.5 : 5);
+                        c.LineTo(new Point(x, y), true, false);
+                        if (i % 2 == 0 && i < 16) bulbs.Add(new Point(x, y + 2.6));
+                    }
+                }
+            }
+            wire.Freeze();
+            dc.DrawGeometry(null, P(B(0x66, 0xFF, 0xFF, 0xFF), 0.7), wire);
+            for (int i = 0; i < bulbs.Count; i++)
+            {
+                var col = GarlandColors[i % GarlandColors.Length];
+                double glow = 0.65 + 0.35 * Math.Sin(_t * 2.6 + i * 1.71);
+                dc.DrawEllipse(new SolidColorBrush(Color.FromArgb((byte)(0x30 * glow), col.R, col.G, col.B)),
+                    null, bulbs[i], 2.9, 2.9);
+                dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(0xE6, col.R, col.G, col.B)),
+                    null, bulbs[i], 1.5, 1.75);
+            }
+        }
+
+        // falling snow
         int limit = Compact ? 16 : _bits.Count;
         for (int i = 0; i < limit && i < _bits.Count; i++)
         {
@@ -422,32 +474,108 @@ public sealed class SeasonView : FrameworkElement
 
         if (!Compact)
         {
-            // the window frame: warm wood along the edge (no cross — it would run through the text)
-            dc.DrawRoundedRectangle(null, WindowFrame, new Rect(2.5, 2.5, w - 5, h - 5), 26, 26);
-            // snow piled on the sill
+            // snowy ground along the bottom, then the silhouettes on it: house left, firs right
+            double ground = Math.Min(46, h * 0.14);
             var drift = new StreamGeometry();
             using (var c = drift.Open())
             {
                 c.BeginFigure(new Point(0, h + 1), true, true);
-                for (double x = 0; x <= w + 8; x += 8) c.LineTo(new Point(x, h - 4.5 - Math.Sin(x * 0.07) * 1.6 - Math.Sin(x * 0.023 + 1) * 1.4), true, true);
+                for (double x = 0; x <= w + 8; x += 8)
+                    c.LineTo(new Point(x, h - ground + Math.Sin(x * 0.02 + 1) * 3 + Math.Sin(x * 0.008) * 2), true, true);
                 c.LineTo(new Point(w + 8, h + 1), true, true);
             }
             drift.Freeze();
-            dc.DrawGeometry(Drift, null, drift);
-            // the candle on the sill
-            double cx = 30, cy = h - 4;
-            dc.DrawRoundedRectangle(Wax, null, new Rect(cx - 4.5, cy - 17, 9, 17), 2, 2);
-            double fl = Math.Sin(_t * 11) * 0.9;
-            var halo = new RadialGradientBrush(Color.FromArgb((byte)(0x90 * flicker), 0xFF, 0xC0, 0x60), Color.FromArgb(0, 0xFF, 0xC0, 0x60));
-            dc.DrawEllipse(halo, null, new Point(cx, cy - 22), 14, 16);
-            dc.DrawEllipse(FlameOuter, null, new Point(cx + fl * 0.4, cy - 22), 3, 5.4 + fl * 0.5);
-            dc.DrawEllipse(FlameInner, null, new Point(cx + fl * 0.3, cy - 21), 1.4, 2.8);
+            dc.DrawGeometry(SnowGround, null, drift);
+            DrawWinterHouse(dc, 34, h - ground + 6, 1.0);
+            DrawFir(dc, w - 30, h - ground + 8, 1.15);
+            DrawFir(dc, w - 58, h - ground + 10, 0.8);
+            DrawFir(dc, 96, h - ground + 10, 0.7);
         }
         else
         {
-            var flameY = h - 6;
-            dc.DrawEllipse(FlameOuter, null, new Point(12, flameY), 1.6, 2.8 + Math.Sin(_t * 11) * 0.3);
+            // folded pill: a thin snowy line along the bottom edge
+            var drift = new StreamGeometry();
+            using (var c = drift.Open())
+            {
+                c.BeginFigure(new Point(0, h + 1), true, true);
+                for (double x = 0; x <= w + 8; x += 8)
+                    c.LineTo(new Point(x, h - 2.6 - Math.Sin(x * 0.05) * 0.8), true, true);
+                c.LineTo(new Point(w + 8, h + 1), true, true);
+            }
+            drift.Freeze();
+            dc.DrawGeometry(SnowGround, null, drift);
         }
+
+        // frosty frame: a soft frozen rim just inside the outline plus corner crystals
+        double r = Math.Min(h / 2, 28);
+        var rim = new RectangleGeometry(new Rect(1.2, 1.2, w - 2.4, h - 2.4),
+            Math.Max(1, r - 1.2), Math.Max(1, r - 1.2));
+        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(0x33, 0xC9, 0xE6, 0xFF)), 5.5), rim);
+        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(0x73, 0xE8, 0xF4, 0xFF)), 1.6), rim);
+        foreach (var (fx, fy) in new[] { (0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0) })
+        {
+            var frost = new RadialGradientBrush(Color.FromArgb(0x4D, 0xE8, 0xF4, 0xFF), Color.FromArgb(0, 0xE8, 0xF4, 0xFF))
+            { Center = new Point(fx, fy), GradientOrigin = new Point(fx, fy), RadiusX = Compact ? 0.24 : 0.15, RadiusY = Compact ? 1.2 : 0.34 };
+            dc.DrawRectangle(frost, null, new Rect(0, 0, w, h));
+            double cx = fx * w, cy = fy * h, sx = fx == 0 ? 1 : -1, sy = fy == 0 ? 1 : -1;
+            var pen = new Pen(new SolidColorBrush(Color.FromArgb(0x8C, 0xFF, 0xFF, 0xFF)), 0.8);
+            for (int i = 0; i < 6; i++)
+            {
+                double a = (i / 5.0) * Math.PI / 2;
+                double len = (Compact ? 10 : 16) * (0.6 + 0.4 * Math.Sin(i * 2.3 + 0.7));
+                dc.DrawLine(pen, new Point(cx + sx * 1.5, cy + sy * 1.5),
+                    new Point(cx + sx * Math.Cos(a) * len, cy + sy * Math.Sin(a) * len));
+            }
+        }
+    }
+
+    /// <summary>A little house silhouette with a snowy roof and one warm window; (x, y) is its base centre.</summary>
+    private void DrawWinterHouse(DrawingContext dc, double x, double y, double s)
+    {
+        double bw = 30 * s, bh = 20 * s;
+        dc.DrawRectangle(Silhouette, null, new Rect(x - bw / 2, y - bh, bw, bh));
+        var roof = new StreamGeometry();
+        using (var c = roof.Open())
+        {
+            c.BeginFigure(new Point(x - bw / 2 - 4 * s, y - bh), true, true);
+            c.LineTo(new Point(x, y - bh - 13 * s), true, true);
+            c.LineTo(new Point(x + bw / 2 + 4 * s, y - bh), true, true);
+        }
+        roof.Freeze();
+        dc.DrawGeometry(Silhouette, null, roof);
+        // snow on the roof
+        dc.DrawLine(new Pen(SnowGround, 2.4 * s) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round },
+            new Point(x - bw / 2 - 3 * s, y - bh - 0.5), new Point(x, y - bh - 13 * s));
+        dc.DrawLine(new Pen(SnowGround, 2.4 * s) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round },
+            new Point(x, y - bh - 13 * s), new Point(x + bw / 2 + 3 * s, y - bh - 0.5));
+        // chimney with a curl of smoke
+        dc.DrawRectangle(Silhouette, null, new Rect(x + 7 * s, y - bh - 15 * s, 5 * s, 9 * s));
+        double flicker = 0.85 + 0.15 * Math.Sin(_t * 7.3);
+        dc.PushOpacity(flicker);
+        dc.DrawRoundedRectangle(WarmWindow, null, new Rect(x - 4.5 * s, y - bh + 6 * s, 9 * s, 8 * s), 1.5, 1.5);
+        dc.Pop();
+        var glow = new RadialGradientBrush(Color.FromArgb(0x66, 0xFF, 0xC9, 0x5A), Color.FromArgb(0, 0xFF, 0xC9, 0x5A));
+        dc.DrawEllipse(glow, null, new Point(x, y - bh + 10 * s), 15 * s, 12 * s);
+    }
+
+    /// <summary>A fir silhouette: three tiers and a snowy tip; (x, y) is its base centre.</summary>
+    private static void DrawFir(DrawingContext dc, double x, double y, double s)
+    {
+        dc.DrawRectangle(Silhouette, null, new Rect(x - 1.8 * s, y - 6 * s, 3.6 * s, 6 * s));
+        for (int tier = 0; tier < 3; tier++)
+        {
+            double tw = (26 - tier * 6) * s, ty = y - 5 * s - tier * 11 * s;
+            var tri = new StreamGeometry();
+            using (var c = tri.Open())
+            {
+                c.BeginFigure(new Point(x - tw / 2, ty), true, true);
+                c.LineTo(new Point(x, ty - 15 * s), true, true);
+                c.LineTo(new Point(x + tw / 2, ty), true, true);
+            }
+            tri.Freeze();
+            dc.DrawGeometry(Silhouette, null, tri);
+        }
+        dc.DrawEllipse(SnowGround, null, new Point(x, y - 5 * s - 2 * 11 * s - 14 * s), 2.2 * s, 1.6 * s);
     }
 
     // ---- liquid glass: colours drifting and blending under the glass, an iridescent rim, a specular sheen

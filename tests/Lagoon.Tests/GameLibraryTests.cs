@@ -193,6 +193,65 @@ public class GameLibraryEpicTests
     }
 }
 
+public class GameLibraryEpicPathsAndCoversTests
+{
+    [Fact]
+    public void ManifestDirsFollowTheRegistryAppDataPath()
+    {
+        var dirs = GameLibrary.EpicManifestDirs(
+            [@"D:\EpicData\EpicGamesLauncher\Data", null, @"E:\Epic\EpicGamesLauncher"],
+            @"C:\ProgramData");
+        Assert.Contains(@"D:\EpicData\EpicGamesLauncher\Data\Manifests", dirs);
+        Assert.Contains(@"E:\Epic\EpicGamesLauncher\Data\Manifests", dirs);
+        Assert.Contains(@"C:\ProgramData\Epic\EpicGamesLauncher\Data\Manifests", dirs);
+        Assert.Equal(dirs.Count, dirs.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+    }
+
+    [Fact]
+    public void PluginManifestsAreMarked()
+    {
+        var app = GameLibrary.ParseEpicManifest(
+            """{ "DisplayName": "Some Plugin", "bIsPlugin": true }""");
+        Assert.NotNull(app);
+        Assert.True(app.IsPlugin);
+    }
+
+    [Fact]
+    public void CatalogCoverUrlNeedsBothIds()
+    {
+        var app = GameLibrary.ParseEpicManifest(
+            """{ "DisplayName": "Fortnite", "CatalogNamespace": "fn", "CatalogItemId": "abc" }""")!;
+        Assert.Contains("/namespace/fn/bulk/items?id=abc", GameLibrary.EpicCatalogCoverUrl(app));
+        var bare = GameLibrary.ParseEpicManifest("""{ "DisplayName": "X" }""")!;
+        Assert.Null(GameLibrary.EpicCatalogCoverUrl(bare));
+    }
+
+    [Fact]
+    public void EpicKeyImagePrefersTallBoxArt()
+    {
+        const string json = """
+            { "abc": { "keyImages": [
+                { "type": "Thumbnail", "url": "https://cdn.example/thumb.jpg" },
+                { "type": "DieselGameBoxTall", "url": "https://cdn.example/tall.jpg" },
+                { "type": "OfferImageWide", "url": "https://cdn.example/wide.jpg" } ] } }
+            """;
+        Assert.Equal("https://cdn.example/tall.jpg", GameCovers.EpicKeyImageUrl(json));
+        Assert.Null(GameCovers.EpicKeyImageUrl("{ broken"));
+    }
+
+    [Fact]
+    public void SteamCoverCandidatesFallBackToHeader()
+    {
+        var game = new GameEntry("steam:570", "Dota 2", GameLibrary.SourceSteam,
+            "steam://rungameid/570",
+            CoverUrl: "https://cdn.cloudflare.steamstatic.com/steam/apps/570/library_600x900.jpg");
+        var urls = GameCovers.CandidateUrls(game);
+        Assert.Equal(2, urls.Count);
+        Assert.EndsWith("library_600x900.jpg", urls[0]);
+        Assert.EndsWith("header.jpg", urls[1]);
+    }
+}
+
 public class GameLibraryDedupeTests
 {
     private static GameEntry Entry(string name, string source, string? cover = null) =>

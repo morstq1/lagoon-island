@@ -27,7 +27,7 @@ public static class LagoonFiles
     // Дальше остров сам обновляет адрес из server_url каждого ответа сервера,
     // а если туннель сменился при выключенном острове — новый адрес присылает бот
     // в чат, и пользователь вставляет его в Настройки → Файлы → «Адрес сервера».
-    public const string DefaultServerUrl = "https://performs-relax-assign-constitute.trycloudflare.com";
+    public const string DefaultServerUrl = "https://cio-refine-sentence-discovered.trycloudflare.com";
 
     public const string BotUsername = "LagoonFiles_bot";
 

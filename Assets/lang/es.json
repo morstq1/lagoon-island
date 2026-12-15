@@ -2162,5 +2162,12 @@
  "Включён": "Activado",
  "Выключен": "Desactivado",
  "Скачать видео": "Descargar vídeo",
- "Ярлык": "Acceso directo"
+ "Ярлык": "Acceso directo",
+ "Открыть Lagoon Launcher": "Abrir Lagoon Launcher",
+ "Отдельное приложение с той же библиотекой игр": "Una app aparte con la misma biblioteca de juegos",
+ "Скачиваю Lagoon Launcher…": "Descargando Lagoon Launcher…",
+ "Скачиваю Lagoon Launcher… {0:0}%": "Descargando Lagoon Launcher… {0:0}%",
+ "Lagoon Launcher скачан": "Lagoon Launcher descargado",
+ "Открываю отдельное приложение": "Abriendo la app aparte",
+ "Не удалось скачать Lagoon Launcher": "No se pudo descargar Lagoon Launcher"
 }

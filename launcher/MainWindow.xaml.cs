@@ -141,7 +141,29 @@ public partial class MainWindow : Window
             _games = t.IsFaulted ? [] : t.Result;
             _play = SharedData.GamePlay();
             RenderList();
+            _ = FetchMissingCoversAsync();
         }, TaskScheduler.FromCurrentSynchronizationContext());
+    }
+
+    /// <summary>Banners not on disk yet (Steam CDN / Epic catalog), cached beside the island's.</summary>
+    private async Task FetchMissingCoversAsync()
+    {
+        var missing = _games.Where(g => ImageOf(g.CoverPath) == null && ImageOf(GameCovers.Cached(g)) == null
+                                        && g.CoverUrl != null).ToList();
+        if (missing.Count == 0) return;
+        bool changed = false;
+        await Parallel.ForEachAsync(missing, new ParallelOptions { MaxDegreeOfParallelism = 4 },
+            async (game, _) =>
+            {
+                var path = await GameCovers.EnsureAsync(game);
+                if (path == null) return;
+                Dispatcher.Invoke(() =>
+                {
+                    int i = _games.FindIndex(g => g.Id == game.Id);
+                    if (i >= 0) { _games[i] = _games[i] with { CoverPath = path }; changed = true; }
+                });
+            });
+        if (changed) RenderList();
     }
 
     private double Minutes(GameEntry g) => _play.TryGetValue(g.Id, out var v) ? v.Minutes : 0;
@@ -266,10 +288,13 @@ public partial class MainWindow : Window
         {
             Height = 224, CornerRadius = new CornerRadius(10), ClipToBounds = true,
         };
-        var art = ImageOf(game.CoverPath);
+        var art = ImageOf(game.CoverPath) ?? ImageOf(GameCovers.Cached(game));
         if (art != null)
         {
-            cover.Background = new ImageBrush(art) { Stretch = Stretch.UniformToFill };
+            var img = new Image { Source = art, Stretch = Stretch.UniformToFill, SnapsToDevicePixels = true };
+            RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+            img.Clip = new RectangleGeometry(new Rect(0, 0, 166, 224), 10, 10);
+            cover.Child = img;
         }
         else
         {

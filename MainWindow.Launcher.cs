@@ -43,19 +43,18 @@ public partial class MainWindow
         add.Click += (_, _) => AddManualGame();
         DockPanel.SetDock(add, Dock.Right);
         tools.Children.Add(add);
-        // the separate Lagoon Launcher app shares this library and data; offer it when it sits beside the island
-        string launcherExe = Path.Combine(AppContext.BaseDirectory, "LagoonLauncher.exe");
-        if (File.Exists(launcherExe))
+        // Lagoon Launcher is a separate app in the island's ecosystem, sharing this library.
+        // The button is always here: it opens the app when it sits beside the island (the
+        // installer puts it there), and downloads it from the latest GitHub release otherwise.
+        var openApp = new Button
         {
-            var openApp = new Button { Style = (Style)FindResource("GhostPill"), Content = L.T("Открыть приложение"), Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(8, 0, 0, 0) };
-            openApp.Click += (_, _) =>
-            {
-                try { Process.Start(new ProcessStartInfo(launcherExe) { UseShellExecute = true }); }
-                catch (Exception ex) { ShowToast("\uE7BA", L.T("Не удалось открыть приложение"), ex.Message); }
-            };
-            DockPanel.SetDock(openApp, Dock.Right);
-            tools.Children.Add(openApp);
-        }
+            Style = (Style)FindResource("AccentPill"), Content = L.T("Открыть Lagoon Launcher"),
+            Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(8, 0, 0, 0),
+            ToolTip = L.T("Отдельное приложение с той же библиотекой игр"),
+        };
+        openApp.Click += async (_, _) => await OpenOrDownloadLauncherAsync(openApp);
+        DockPanel.SetDock(openApp, Dock.Right);
+        tools.Children.Add(openApp);
         var refresh = new Button { Style = (Style)FindResource("GhostPill"), Content = L.T("Обновить"), Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(8, 0, 0, 0) };
         refresh.Click += (_, _) => { _games = null; RenderGamesPage(); };
         DockPanel.SetDock(refresh, Dock.Right);
@@ -113,6 +112,7 @@ public partial class MainWindow
                 _games = t.IsFaulted ? [] : t.Result;
                 if (t.IsFaulted) Log.Write("games: " + t.Exception?.InnerException?.Message);
                 if (TabGames.IsChecked == true) RenderGamesPage();
+                _ = FetchMissingCoversAsync();
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
     }
@@ -125,6 +125,76 @@ public partial class MainWindow
 
     private double GameLastPlayed(GameEntry g) =>
         _settings.GamePlay.TryGetValue(g.Id, out var v) && v.Length > 1 ? v[1] : 0;
+
+    private static string? LauncherExePath()
+    {
+        foreach (var dir in new[]
+                 {
+                     AppContext.BaseDirectory,
+                     Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Lagoon"),
+                 })
+        {
+            var exe = Path.Combine(dir, "LagoonLauncher.exe");
+            if (File.Exists(exe)) return exe;
+        }
+        return null;
+    }
+
+    private bool _launcherDownloading;
+
+    private async Task OpenOrDownloadLauncherAsync(Button button)
+    {
+        if (_launcherDownloading) return;
+        try
+        {
+            var exe = LauncherExePath();
+            if (exe == null)
+            {
+                _launcherDownloading = true;
+                button.Content = L.T("Скачиваю Lagoon Launcher…");
+                try
+                {
+                    exe = await Updater.DownloadLauncherAsync(new Progress<double>(
+                        p => button.Content = L.F("Скачиваю Lagoon Launcher… {0:0}%", p * 100)));
+                    ShowToast("\uE7FC", L.T("Lagoon Launcher скачан"), L.T("Открываю отдельное приложение"));
+                }
+                finally
+                {
+                    _launcherDownloading = false;
+                    button.Content = L.T("Открыть Lagoon Launcher");
+                }
+            }
+            Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Log.Write("launcher open/download: " + ex.Message);
+            ShowToast("\uE7BA", L.T("Не удалось скачать Lagoon Launcher"), ex.Message);
+        }
+    }
+
+    /// <summary>Banners for games whose art is not on disk: Steam CDN / Epic catalog, cached locally.</summary>
+    private async Task FetchMissingCoversAsync()
+    {
+        if (_games == null) return;
+        var missing = _games.Where(g => CoverOf(g) == null
+                                        && (g.CoverUrl != null || GameCovers.Cached(g) != null)).ToList();
+        if (missing.Count == 0) return;
+        bool changed = false;
+        await Parallel.ForEachAsync(missing, new ParallelOptions { MaxDegreeOfParallelism = 4 },
+            async (game, _) =>
+            {
+                var path = await GameCovers.EnsureAsync(game);
+                if (path == null) return;
+                Dispatcher.Invoke(() =>
+                {
+                    if (_games == null) return;
+                    int i = _games.FindIndex(g => g.Id == game.Id);
+                    if (i >= 0) { _games[i] = _games[i] with { CoverPath = path }; changed = true; }
+                });
+            });
+        if (changed && TabGames.IsChecked == true) RenderGamesList();
+    }
 
     private void RenderGamesList()
     {
@@ -192,7 +262,13 @@ public partial class MainWindow
         var cover = new Border { Height = 84, CornerRadius = new CornerRadius(12), ClipToBounds = true };
         var art = CoverOf(game);
         if (art != null)
-            cover.Background = new ImageBrush(art) { Stretch = Stretch.UniformToFill };
+        {
+            // the banner is clipped to the card's rounded corners, so its edges stay smooth
+            var img = new Image { Source = art, Stretch = Stretch.UniformToFill, SnapsToDevicePixels = true };
+            RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+            img.Clip = new RectangleGeometry(new Rect(0, 0, 136, 84), 12, 12);
+            cover.Child = img;
+        }
         else
         {
             // no cover on disk: a calm gradient with the game's initial, not a fake picture
@@ -200,12 +276,20 @@ public partial class MainWindow
             var c1 = Hsv(hash % 360, 0.55, 0.75);
             var c2 = Hsv((hash + 60) % 360, 0.65, 0.45);
             cover.Background = new LinearGradientBrush(c1, c2, 45);
-            cover.Child = new TextBlock
-            {
-                Text = game.Name.Length > 0 ? game.Name[..1].ToUpperInvariant() : "?",
-                FontSize = 34, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White,
-                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-            };
+            var icon = IconOf(game);
+            cover.Child = icon != null
+                ? new Image
+                {
+                    Source = icon, Width = 44, Height = 44,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                }
+                : new TextBlock
+                {
+                    Text = game.Name.Length > 0 ? game.Name[..1].ToUpperInvariant() : "?",
+                    FontSize = 34, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White,
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                };
         }
         stack.Children.Add(cover);
 
@@ -263,11 +347,33 @@ public partial class MainWindow
         return Color.FromRgb((byte)((r + m) * 255), (byte)((g + m) * 255), (byte)((b + m) * 255));
     }
 
+    private ImageSource? IconOf(GameEntry game)
+    {
+        if (game.IconPath is not { Length: > 0 } exe || !File.Exists(exe)
+            || !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return null;
+        if (_coverCache.TryGetValue("icon:" + exe, out var cached)) return cached;
+        ImageSource? img = null;
+        try
+        {
+            using var icon = System.Drawing.Icon.ExtractAssociatedIcon(exe);
+            if (icon != null)
+            {
+                img = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(
+                    icon.Handle, Int32Rect.Empty, BitmapSizeOptions.FromWidthAndHeight(88, 88));
+                img.Freeze();
+            }
+        }
+        catch (Exception ex) { Log.Write("games: icon " + ex.GetType().Name); }
+        _coverCache["icon:" + exe] = img;
+        return img;
+    }
+
     private ImageSource? CoverOf(GameEntry game)
     {
         string? path = game.CoverPath is { Length: > 0 } c && File.Exists(c) ? c
-            : game.IconPath is { Length: > 0 } i && File.Exists(i) && !i.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? i
-            : null;
+            : GameCovers.Cached(game)
+            ?? (game.IconPath is { Length: > 0 } i && File.Exists(i) && !i.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? i
+            : null);
         if (path == null) return null;
         if (_coverCache.TryGetValue(path, out var cached)) return cached;
         ImageSource? img = null;

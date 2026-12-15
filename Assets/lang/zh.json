@@ -2162,5 +2162,12 @@
  "Включён": "已开启",
  "Выключен": "已关闭",
  "Скачать видео": "下载视频",
- "Ярлык": "快捷方式"
+ "Ярлык": "快捷方式",
+ "Открыть Lagoon Launcher": "打开 Lagoon Launcher",
+ "Отдельное приложение с той же библиотекой игр": "独立应用，共享同一游戏库",
+ "Скачиваю Lagoon Launcher…": "正在下载 Lagoon Launcher…",
+ "Скачиваю Lagoon Launcher… {0:0}%": "正在下载 Lagoon Launcher… {0:0}%",
+ "Lagoon Launcher скачан": "Lagoon Launcher 已下载",
+ "Открываю отдельное приложение": "正在打开独立应用",
+ "Не удалось скачать Lagoon Launcher": "无法下载 Lagoon Launcher"
 }
