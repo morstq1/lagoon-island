@@ -781,7 +781,7 @@ public static class GameLibrary
                 segment.Contains("игры", StringComparison.OrdinalIgnoreCase) ||
                 segment.Equals("Steam", StringComparison.OrdinalIgnoreCase) ||
                 segment.Equals("Epic", StringComparison.OrdinalIgnoreCase) ||
-                segment.Equals("GOG", StringComparison.OrdinalIgnoreCase))
+                segment.StartsWith("GOG", StringComparison.OrdinalIgnoreCase))
                 return true;
         }
         return false;
