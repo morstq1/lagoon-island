@@ -315,7 +315,6 @@
             <RadioButton x:Name="TabSystem" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Система" ToolTip="Система" Tag="&#xE7FC;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabSmartHome" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Умный дом" ToolTip="Умный дом" Tag="&#xE80F;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabWidgets" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Виджеты" ToolTip="Виджеты" Tag="&#xE8A9;" Checked="Tab_Checked"/>
-            <RadioButton x:Name="TabGames" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Игры" ToolTip="Игры" Tag="&#xE7FC;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabMail" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Почта" ToolTip="Почта" Tag="&#xE715;" Checked="Tab_Checked"/>
           </v:RubberStack>
           </Grid>
@@ -1616,9 +1615,6 @@
 
             <!-- ======== WIDGETS (built in code: MainWindow.WidgetsPage.cs) ======== -->
             <StackPanel x:Name="WidgetsPage" Width="600" Visibility="Collapsed"/>
-
-            <!-- ======== GAMES (built in code: MainWindow.Launcher.cs) ======== -->
-            <StackPanel x:Name="GamesPage" Width="640" Visibility="Collapsed"/>
 
             <!-- ======== MAIL (built in code: MainWindow.Mail.cs) ======== -->
             <StackPanel x:Name="MailPage" Width="640" Visibility="Collapsed"/>

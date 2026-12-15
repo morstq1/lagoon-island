@@ -2,6 +2,17 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.19.0 — 2026-12-15
+
+- **No launcher inside the island:** the "Games" tab is gone — Lagoon Launcher is a separate app only, as it should be.
+- **Lagoon Launcher looks like the island:** dark glass theme, the island's cards, accent and rounding, no white Windows frame.
+- **Epic Games, searched deeper:** all manifest locations and formats, visible diagnostics where it looked, and a button to point at the Epic folder by hand (remembered).
+- **Banners for new Steam games:** when the CDN has no cover yet, the banner is fetched via Steam appdetails, so fresh games stop showing letter placeholders.
+- **Лаунчера в острове больше нет:** вкладка «Игры» убрана — Lagoon Launcher только отдельным приложением, как и должно быть.
+- **Lagoon Launcher как остров:** тёмное стекло, карточки, акцент и скругления острова, без белой рамки Windows.
+- **Epic Games ищется глубже:** все места и форматы манифестов, видимая диагностика, где искали, и кнопка указать папку Epic вручную (запоминается).
+- **Баннеры новых игр Steam:** если на CDN обложки ещё нет, баннер подтягивается через Steam appdetails — свежие игры больше не показывают буквы-заглушки.
+
 ## 2.18.0 — 2026-12-15
 
 - **Neat garland, smooth edges, more frost:** the New Year garland is smaller and no longer climbs over the tabs, pill and island edges are anti-aliased and clipped to the rounding, and the frost on the pill and island edges is stronger — a proper icy rim, without covering text.

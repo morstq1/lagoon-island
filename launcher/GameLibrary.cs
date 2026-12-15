@@ -23,8 +23,28 @@ public sealed record GameEntry(
     string? IconPath = null,
     string? CoverUrl = null);
 
+/// <summary>What an Epic scan actually did: folders searched, manifests seen, games listed,
+/// and why the rest were skipped. Shown in the launcher when the Epic section is empty.</summary>
+public sealed record EpicDiagnostics(
+    IReadOnlyList<string> SearchedDirs,
+    int Manifests,
+    int Listed,
+    int Incomplete,
+    int Plugins,
+    int Unnamed,
+    int NoTarget,
+    int FromInstallFolders,
+    string? ManualFolder)
+{
+    public static readonly EpicDiagnostics Empty = new([], 0, 0, 0, 0, 0, 0, 0, null);
+}
+
+/// <summary>One full library scan: the games plus the Epic diagnostics.</summary>
+public sealed record DiscoverResult(List<GameEntry> Games, EpicDiagnostics Epic);
+
 /// <summary>
-/// Finds the games already installed on this PC — Steam, Epic, GOG, Xbox (only what is installed
+/// The Lagoon Launcher engine (the island itself has no games tab; this file lives in the
+/// launcher app). Finds the games already installed on this PC — Steam, Epic, GOG, Xbox (only what is installed
 /// locally; the cloud Game Pass library is not readable without the Xbox account) and shortcuts
 /// that live in obviously-game folders. Everything is read-only and needs no admin rights: registry values any
 /// user may read, plus the launchers' own manifest files. Nothing is invented: a game is listed
@@ -41,16 +61,27 @@ public static class GameLibrary
     public const string SourceShortcut = "Ярлык";
     public const string SourceXbox = "Xbox";
 
-    /// <summary>All discovered games, de-duplicated by name+source and sorted by name. Never throws.</summary>
-    public static List<GameEntry> Discover()
+    /// <summary>
+    /// All discovered games, de-duplicated by name+source and sorted by name, plus the Epic
+    /// search diagnostics (where we looked, what we found) so an empty Epic section can say
+    /// honestly why. <paramref name="epicFolder"/> is a folder the user pointed at by hand.
+    /// Never throws.
+    /// </summary>
+    public static DiscoverResult Discover(string? epicFolder = null)
     {
         var all = new List<GameEntry>();
+        var epic = EpicDiagnostics.Empty;
         AddSafely(all, "steam", DiscoverSteam);
-        AddSafely(all, "epic", DiscoverEpic);
+        AddSafely(all, "epic", () =>
+        {
+            var (games, diag) = DiscoverEpic(epicFolder);
+            epic = diag;
+            return games;
+        });
         AddSafely(all, "gog", DiscoverGog);
         AddSafely(all, "xbox", DiscoverXbox);
         AddSafely(all, "shortcuts", DiscoverShortcuts);
-        return DedupeAndSort(all);
+        return new DiscoverResult(DedupeAndSort(all), epic);
     }
 
     private static void AddSafely(List<GameEntry> all, string what, Func<List<GameEntry>> scan)
@@ -70,13 +101,21 @@ public static class GameLibrary
         {
             if (string.IsNullOrWhiteSpace(e.Name) || string.IsNullOrWhiteSpace(e.LaunchTarget)) continue;
             var key = e.Name.Trim() + "\n" + e.Source;
-            if (!byKey.TryGetValue(key, out var kept) || (kept.CoverPath == null && e.CoverPath != null))
+            if (!byKey.TryGetValue(key, out var kept) || Better(e, kept))
                 byKey[key] = e;
         }
         return byKey.Values
             .OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(e => e.Source, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
+    }
+
+    /// <summary>Which copy of the same game to keep: one with a cover, then one launched
+    /// through its launcher URI (auth/updates handled) over a bare .exe.</summary>
+    private static bool Better(GameEntry candidate, GameEntry kept)
+    {
+        if ((candidate.CoverPath != null) != (kept.CoverPath != null)) return candidate.CoverPath != null;
+        return candidate.LaunchTarget.Contains("://") && !kept.LaunchTarget.Contains("://");
     }
 
     // ---------- Steam ----------
@@ -186,7 +225,11 @@ public static class GameLibrary
             Path.Combine(cache, appId + "_library_600x900.jpg"),
             Path.Combine(cache, appId, "library_600x900.jpg"),
             Path.Combine(cache, appId + "_header.jpg"),
-            Path.Combine(cache, appId, "header.jpg"));
+            Path.Combine(cache, appId, "header.jpg"),
+            Path.Combine(cache, appId + "_library_hero.jpg"),
+            Path.Combine(cache, appId, "library_hero.jpg"),
+            Path.Combine(cache, appId + "_capsule_616x353.jpg"),
+            Path.Combine(cache, appId, "capsule_616x353.jpg"));
     }
 
     /// <summary>Steam "apps" that are runtimes/redistributables, not games.</summary>
@@ -201,9 +244,11 @@ public static class GameLibrary
     /// Where Epic keeps its *.item manifests. The default is under ProgramData, but the
     /// launcher records its real data folder in the registry (AppDataPath) — a launcher
     /// installed/moved to another drive keeps the manifests there, and looking only in
-    /// ProgramData finds no Epic games at all on such a PC.
+    /// ProgramData finds no Epic games at all on such a PC. Per-user installs keep them
+    /// under LocalAppData instead.
     /// </summary>
-    internal static List<string> EpicManifestDirs(IEnumerable<string?> appDataPaths, string programData)
+    internal static List<string> EpicManifestDirs(
+        IEnumerable<string?> appDataPaths, string programData, string? localAppData = null)
     {
         var dirs = new List<string>();
         void Add(string? dir)
@@ -213,72 +258,206 @@ public static class GameLibrary
             if (dir.Length == 0) return;
             if (!dirs.Contains(dir, StringComparer.OrdinalIgnoreCase)) dirs.Add(dir);
         }
+        // backslash joins, not Path.Combine: these are Windows paths by construction
         foreach (var appData in appDataPaths)
         {
             if (string.IsNullOrWhiteSpace(appData)) continue;
-            Add(Path.Combine(appData, "Manifests"));          // AppDataPath = ...\EpicGamesLauncher\Data
-            Add(Path.Combine(appData, "Data", "Manifests"));  // AppDataPath = ...\EpicGamesLauncher
+            var root = appData.Trim().Trim('"').Replace('/', '\\').TrimEnd('\\');
+            Add(root + @"\Manifests");          // AppDataPath = ...\EpicGamesLauncher\Data
+            Add(root + @"\Data\Manifests");    // AppDataPath = ...\EpicGamesLauncher
         }
-        Add(Path.Combine(programData, "Epic", "EpicGamesLauncher", "Data", "Manifests"));
-        Add(Path.Combine(programData, "Epic", "UnrealEngineLauncher", "Data", "Manifests"));
+        Add(programData.TrimEnd('\\') + @"\Epic\EpicGamesLauncher\Data\Manifests");
+        Add(programData.TrimEnd('\\') + @"\Epic\UnrealEngineLauncher\Data\Manifests");
+        if (!string.IsNullOrWhiteSpace(localAppData))
+        {
+            var root = localAppData.TrimEnd('\\');
+            Add(root + @"\EpicGamesLauncher\Data\Manifests");
+            Add(root + @"\Epic\EpicGamesLauncher\Data\Manifests");
+            Add(root + @"\UnrealEngineLauncher\Data\Manifests");
+        }
+        return dirs;
+    }
+
+    /// <summary>
+    /// Candidate manifest folders under a folder the user pointed at by hand: whatever level
+    /// they picked (the Manifests folder itself, Data, EpicGamesLauncher, an Epic root),
+    /// one of these is the real one. The picked folder is also walked for *.item files.
+    /// </summary>
+    internal static List<string> EpicManualDirs(string folder)
+    {
+        var root = folder.Trim().Trim('"').Replace('/', '\\').TrimEnd('\\');
+        var dirs = new List<string>();
+        foreach (var suffix in new[]
+                 {
+                     "", "Manifests", @"Data\Manifests", @"EpicGamesLauncher\Data\Manifests",
+                     @"Epic\EpicGamesLauncher\Data\Manifests",
+                     @"UnrealEngineLauncher\Data\Manifests",
+                 })
+        {
+            var dir = suffix.Length == 0 ? root : root + "\\" + suffix;
+            if (!dirs.Contains(dir, StringComparer.OrdinalIgnoreCase)) dirs.Add(dir);
+        }
         return dirs;
     }
 
     private static List<string?> EpicAppDataPaths()
     {
         var paths = new List<string?>();
+        // every registry view Epic has been seen writing to: 32-bit HKLM (the usual one),
+        // 64-bit HKLM with and without WOW6432Node, and per-user HKCU
         foreach (var (hive, view, key) in new[]
                  {
                      (RegistryHive.LocalMachine, RegistryView.Registry32, @"Software\Epic Games\EpicGamesLauncher"),
                      (RegistryHive.LocalMachine, RegistryView.Registry64, @"SOFTWARE\WOW6432Node\Epic Games\EpicGamesLauncher"),
+                     (RegistryHive.LocalMachine, RegistryView.Registry64, @"Software\Epic Games\EpicGamesLauncher"),
                      (RegistryHive.CurrentUser, RegistryView.Default, @"Software\Epic Games\EpicGamesLauncher"),
+                     (RegistryHive.CurrentUser, RegistryView.Registry32, @"Software\Epic Games\EpicGamesLauncher"),
+                     (RegistryHive.LocalMachine, RegistryView.Registry32, @"Software\Microsoft\Windows\CurrentVersion\Uninstall\EpicGamesLauncher"),
+                     (RegistryHive.LocalMachine, RegistryView.Registry64, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\EpicGamesLauncher"),
+                     (RegistryHive.CurrentUser, RegistryView.Default, @"Software\Microsoft\Windows\CurrentVersion\Uninstall\EpicGamesLauncher"),
                  })
         {
             paths.Add(RegistryString(hive, view, key, "AppDataPath"));
             paths.Add(RegistryString(hive, view, key, "InstallLocation"));
+            paths.Add(RegistryString(hive, view, key, "InstallPath"));
         }
         return paths;
     }
 
-    private static List<GameEntry> DiscoverEpic()
+    /// <summary>
+    /// Manifest folders in the typical Epic places on every fixed drive (another Windows
+    /// install, a launcher moved to D:, ...). Existence-checked only — cheap.
+    /// </summary>
+    private static List<string> EpicDriveManifestDirs()
     {
-        var games = new List<GameEntry>();
-        var dirs = EpicManifestDirs(EpicAppDataPaths(),
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData));
-        int manifests = 0, incomplete = 0, vanished = 0, unnamed = 0, plugins = 0;
-        var seenFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var dir in dirs)
+        var dirs = new List<string>();
+        foreach (var root in FixedDriveRoots())
+            foreach (var suffix in new[]
+                     {
+                         @"ProgramData\Epic\EpicGamesLauncher\Data\Manifests",
+                         @"ProgramData\Epic\UnrealEngineLauncher\Data\Manifests",
+                         @"EpicGamesLauncher\Data\Manifests",
+                         @"Epic Games\EpicGamesLauncher\Data\Manifests",
+                         @"Games\EpicGamesLauncher\Data\Manifests",
+                     })
+            {
+                var dir = Path.Combine(root, suffix);
+                if (Directory.Exists(dir)) dirs.Add(dir);
+            }
+        return dirs;
+    }
+
+    /// <summary>
+    /// The MS Store build of the launcher keeps its data inside its package folder:
+    /// %LOCALAPPDATA%\Packages\EpicGames...*\...\Manifests. Bounded walk, name match only.
+    /// </summary>
+    private static List<string> EpicPackageManifestDirs(string localAppData)
+    {
+        var dirs = new List<string>();
+        try
         {
-            string[] files;
+            var packages = Path.Combine(localAppData, "Packages");
+            if (!Directory.Exists(packages)) return dirs;
+            foreach (var package in Directory.GetDirectories(packages, "Epic*"))
+                dirs.AddRange(FindNamedDirs(package, "Manifests", maxDepth: 4));
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"games: epic packages: {ex.GetType().Name}: {ex.Message}");
+        }
+        return dirs;
+    }
+
+    private static IEnumerable<string> FindNamedDirs(string root, string name, int maxDepth)
+    {
+        if (maxDepth < 0) yield break;
+        string[] children;
+        try { children = Directory.GetDirectories(root); }
+        catch { yield break; }
+        foreach (var child in children)
+        {
+            if (FileNameOf(child).Equals(name, StringComparison.OrdinalIgnoreCase))
+                yield return child;
+            else
+                foreach (var deeper in FindNamedDirs(child, name, maxDepth - 1))
+                    yield return deeper;
+        }
+    }
+
+    private static List<string> FixedDriveRoots()
+    {
+        var roots = new List<string>();
+        try
+        {
+            foreach (var drive in DriveInfo.GetDrives())
+                if (drive.IsReady && drive.DriveType == DriveType.Fixed)
+                    roots.Add(drive.RootDirectory.FullName);
+        }
+        catch (Exception ex) { Log.Write($"games: drives: {ex.GetType().Name}: {ex.Message}"); }
+        return roots;
+    }
+
+    /// <summary>*.item files in a folder and its subfolders (bounded), never throws.</summary>
+    internal static List<string> EpicManifestFiles(string dir, int maxDepth = 3)
+    {
+        var files = new List<string>();
+        void Walk(string current, int depth)
+        {
             try
             {
-                if (!Directory.Exists(dir)) continue;
-                files = Directory.GetFiles(dir, "*.item");
+                files.AddRange(Directory.GetFiles(current, "*.item"));
+                if (depth <= 0) return;
+                foreach (var child in Directory.GetDirectories(current))
+                    Walk(child, depth - 1);
             }
             catch (Exception ex)
             {
-                Log.Write($"games: epic manifests {dir}: {ex.GetType().Name}: {ex.Message}");
-                continue;
+                Log.Write($"games: epic manifests {current}: {ex.GetType().Name}: {ex.Message}");
             }
+        }
+        if (Directory.Exists(dir)) Walk(dir, maxDepth);
+        return files;
+    }
+
+    private static (List<GameEntry> Games, EpicDiagnostics Diag) DiscoverEpic(string? manualFolder)
+    {
+        var games = new List<GameEntry>();
+        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var dirs = EpicManifestDirs(EpicAppDataPaths(),
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), localAppData);
+        foreach (var extra in EpicDriveManifestDirs().Concat(EpicPackageManifestDirs(localAppData)))
+            if (!dirs.Contains(extra, StringComparer.OrdinalIgnoreCase)) dirs.Add(extra);
+        var manual = string.IsNullOrWhiteSpace(manualFolder) ? null : manualFolder.Trim();
+        if (manual != null)
+            foreach (var dir in EpicManualDirs(manual))
+                if (!dirs.Contains(dir, StringComparer.OrdinalIgnoreCase)) dirs.Insert(0, dir);
+
+        int manifests = 0, incomplete = 0, noTarget = 0, unnamed = 0, plugins = 0;
+        var searched = new List<string>();
+        var seenFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var dir in dirs)
+        {
+            if (!Directory.Exists(dir)) continue;
+            searched.Add(dir);
+            // a hand-picked folder is walked deeper: the user may have picked a games root
+            var files = EpicManifestFiles(dir, manual != null && dir.StartsWith(manual, StringComparison.OrdinalIgnoreCase) ? 5 : 3);
             foreach (var manifest in files)
             {
-                if (!seenFiles.Add(Path.GetFileName(manifest))) continue;
+                if (!seenFiles.Add(manifest)) continue;
                 manifests++;
                 try
                 {
                     var app = ParseEpicManifest(File.ReadAllText(manifest));
-                    string? name = !string.IsNullOrWhiteSpace(app?.DisplayName) ? app.DisplayName.Trim()
-                        : !string.IsNullOrWhiteSpace(app?.AppName) ? app.AppName.Trim() : null;
+                    string? name = EpicDisplayName(app);
                     if (app == null || name == null) { unnamed++; continue; }
                     if (app.IsPlugin) { plugins++; continue; }   // engine/plugin entries, not games
                     if (app.IsIncompleteInstall) { incomplete++; continue; }   // still downloading
-                    // A manifest can outlive the install. The old code dropped the game then;
-                    // keep it when the launcher URI can still start/repair it, and only drop
-                    // entries with neither a folder nor a launch target.
+                    // A manifest can outlive the install. Keep the game when the launcher URI
+                    // can still start/repair it; drop only entries with no launch target.
                     bool folderGone = !string.IsNullOrWhiteSpace(app.InstallLocation)
                                       && !Directory.Exists(app.InstallLocation);
                     var target = EpicLaunchTarget(app);
-                    if (target == null) { vanished++; continue; }
+                    if (target == null) { noTarget++; continue; }
                     if (folderGone)
                         Log.Write($"games: epic '{name}': install folder missing ({app.InstallLocation}), keeping launcher entry");
 
@@ -298,9 +477,135 @@ public static class GameLibrary
                 }
             }
         }
-        Log.Write($"games: epic dirs=[{string.Join("; ", dirs)}] manifests={manifests} listed={games.Count} " +
-                  $"skipped incomplete={incomplete} vanished={vanished} unnamed={unnamed} plugins={plugins}");
+
+        // No (or not all) manifests: an installed Epic game folder always carries a .egstore
+        // folder. Scan the typical Epic Games roots on every drive (and the hand-picked one)
+        // for those; the manifest copy of a game wins the de-dupe (launcher URI over bare exe).
+        int fromFolders = 0;
+        foreach (var entry in EpicGamesFromInstallFolders(manual))
+        {
+            if (games.Any(g => g.Name.Equals(entry.Name, StringComparison.OrdinalIgnoreCase))) continue;
+            games.Add(entry);
+            fromFolders++;
+        }
+
+        var diag = new EpicDiagnostics(
+            SearchedDirs: searched.Count > 0 ? searched : dirs,
+            Manifests: manifests, Listed: games.Count, Incomplete: incomplete,
+            Plugins: plugins, Unnamed: unnamed, NoTarget: noTarget,
+            FromInstallFolders: fromFolders, ManualFolder: manual);
+        Log.Write($"games: epic dirs=[{string.Join("; ", dirs)}] existing=[{string.Join("; ", searched)}] " +
+                  $"manifests={manifests} listed={games.Count} fromFolders={fromFolders} " +
+                  $"skipped incomplete={incomplete} noTarget={noTarget} unnamed={unnamed} plugins={plugins}" +
+                  (manual != null ? $" manual={manual}" : ""));
+        return (games, diag);
+    }
+
+    /// <summary>DisplayName, else AppName, else the install folder's name — a manifest with
+    /// an empty DisplayName is still a real installed game.</summary>
+    internal static string? EpicDisplayName(EpicApp? app)
+    {
+        if (app == null) return null;
+        if (!string.IsNullOrWhiteSpace(app.DisplayName)) return app.DisplayName.Trim();
+        if (!string.IsNullOrWhiteSpace(app.AppName)) return app.AppName.Trim();
+        if (!string.IsNullOrWhiteSpace(app.InstallLocation))
+        {
+            var folder = FileNameOf(app.InstallLocation);
+            if (folder.Length > 0) return folder;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Installed Epic games found by their install folders: a subfolder of a typical
+    /// "Epic Games" root that contains a .egstore folder and a real game exe.
+    /// </summary>
+    private static List<GameEntry> EpicGamesFromInstallFolders(string? manualFolder)
+    {
+        var games = new List<GameEntry>();
+        var roots = new List<string>();
+        foreach (var drive in FixedDriveRoots())
+            foreach (var suffix in new[]
+                     {
+                         @"Program Files\Epic Games", @"Program Files (x86)\Epic Games",
+                         "Epic Games", @"Games\Epic Games",
+                     })
+            {
+                var root = Path.Combine(drive, suffix);
+                if (Directory.Exists(root)) roots.Add(root);
+            }
+        if (!string.IsNullOrWhiteSpace(manualFolder) && Directory.Exists(manualFolder))
+        {
+            roots.Insert(0, manualFolder);
+            // the picked folder may itself be one game folder
+            if (EpicEntryFromInstallFolder(manualFolder) is { } single) games.Add(single);
+        }
+        foreach (var root in roots.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            string[] children;
+            try { children = Directory.GetDirectories(root); }
+            catch (Exception ex)
+            {
+                Log.Write($"games: epic install root {root}: {ex.GetType().Name}: {ex.Message}");
+                continue;
+            }
+            foreach (var child in children)
+            {
+                if (FileNameOf(child).Equals("Launcher", StringComparison.OrdinalIgnoreCase)) continue;
+                if (EpicEntryFromInstallFolder(child) is { } entry) games.Add(entry);
+            }
+        }
         return games;
+    }
+
+    private static GameEntry? EpicEntryFromInstallFolder(string dir)
+    {
+        try
+        {
+            if (!Directory.Exists(Path.Combine(dir, ".egstore"))) return null;
+            var exe = FindGameExe(dir);
+            if (exe == null) return null;
+            var name = FileNameOf(dir);
+            if (name.Length == 0) return null;
+            return new GameEntry(
+                Id: "epic-folder:" + dir,
+                Name: name,
+                Source: SourceEpic,
+                LaunchTarget: exe,
+                InstallDir: dir,
+                CoverPath: EpicLocalCover(new EpicApp(null, dir, null, null, null, null, false)),
+                IconPath: exe);
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"games: epic install folder {dir}: {ex.GetType().Name}: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>The biggest real exe in a game folder (helpers filtered), bounded walk.</summary>
+    private static string? FindGameExe(string dir)
+    {
+        try
+        {
+            var walk = new EnumerationOptions
+            {
+                RecurseSubdirectories = true,
+                IgnoreInaccessible = true,
+                AttributesToSkip = FileAttributes.ReparsePoint,
+                MaxRecursionDepth = 4,
+            };
+            var candidates = Directory.EnumerateFiles(dir, "*.exe", walk)
+                .Where(p => !p.Contains(@"\.egstore\", StringComparison.OrdinalIgnoreCase))
+                .Select(p => (Path: p, Length: SafeLength(p)))
+                .ToList();
+            return PickGameExecutable(candidates);
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"games: epic exe search {dir}: {ex.GetType().Name}: {ex.Message}");
+            return null;
+        }
     }
 
     /// <summary>Epic sometimes drops cover art into the game's .egstore folder; take it when it is there.</summary>
@@ -1022,12 +1327,14 @@ public static class GameLibrary
         bool IsIncompleteInstall,
         bool IsPlugin = false);
 
-    /// <summary>One Epic *.item manifest (JSON). Null when the file is not a JSON object at all.</summary>
+    /// <summary>One Epic *.item manifest (JSON). Null when the file is not a JSON object at all.
+    /// Tolerates a BOM, trailing commas and comments — real manifests in the wild have all three.</summary>
     internal static EpicApp? ParseEpicManifest(string json)
     {
         try
         {
-            using var doc = JsonDocument.Parse(json);
+            using var doc = JsonDocument.Parse(json.TrimStart('\uFEFF', ' ', '\t', '\r', '\n'),
+                new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
             if (doc.RootElement.ValueKind != JsonValueKind.Object) return null;
             string? Get(string property)
             {
@@ -1037,8 +1344,20 @@ public static class GameLibrary
                         return p.Value.GetString();
                 return null;
             }
-            bool Flag(string property) =>
-                doc.RootElement.TryGetProperty(property, out var v) && v.ValueKind == JsonValueKind.True;
+            bool Flag(string property)
+            {
+                foreach (var p in doc.RootElement.EnumerateObject())
+                {
+                    if (!p.Name.Equals(property, StringComparison.OrdinalIgnoreCase)) continue;
+                    // usually a JSON bool, but some manifests write "true"/1 as well
+                    return p.Value.ValueKind == JsonValueKind.True
+                           || (p.Value.ValueKind == JsonValueKind.String
+                               && bool.TryParse(p.Value.GetString(), out var b) && b)
+                           || (p.Value.ValueKind == JsonValueKind.Number
+                               && p.Value.TryGetInt32(out var n) && n != 0);
+                }
+                return false;
+            }
             var incomplete = Flag("bIsIncompleteInstall");
             var plugin = Flag("bIsPlugin") || Flag("bIsEnginePlugin");
             return new EpicApp(
@@ -1085,15 +1404,32 @@ public static class GameCovers
         return null;
     }
 
-    /// <summary>Banner URLs to try for a game, best first (portrait art before the wide header).</summary>
+    /// <summary>
+    /// Banner URLs to try for a game, best first. Steam portrait art first, then every wide
+    /// shape the CDN keeps; last, the store API entry — newer games keep their art under a
+    /// hashed store_item_assets path, so the plain CDN names 404 for them (checked live:
+    /// How to Fish 4001890 and Fart Together 5117550 have no library_600x900/header on the
+    /// plain CDN, but appdetails names a real header_image).
+    /// </summary>
     internal static List<string> CandidateUrls(GameEntry game)
     {
         var urls = new List<string>();
         if (!string.IsNullOrWhiteSpace(game.CoverUrl)) urls.Add(game.CoverUrl);
-        // Steam: some games have no portrait art on the CDN but do have the wide header
         if (game.Id.StartsWith("steam:", StringComparison.Ordinal)
-            && game.Id[6..].All(char.IsDigit))
-            urls.Add($"https://cdn.cloudflare.steamstatic.com/steam/apps/{game.Id[6..]}/header.jpg");
+            && game.Id[6..].Length > 0 && game.Id[6..].All(char.IsDigit))
+        {
+            var id = game.Id[6..];
+            foreach (var file in new[]
+                     {
+                         "library_600x900.jpg", "header.jpg", "capsule_616x353.jpg",
+                         "library_hero.jpg", "capsule_467x181.jpg", "library_capsule.jpg",
+                     })
+            {
+                var url = $"https://cdn.cloudflare.steamstatic.com/steam/apps/{id}/{file}";
+                if (!urls.Contains(url)) urls.Add(url);
+            }
+            urls.Add($"https://store.steampowered.com/api/appdetails?appids={id}");
+        }
         return urls;
     }
 
@@ -1105,7 +1441,7 @@ public static class GameCovers
             if (Cached(game) is { } hit) return hit;
             var urls = CandidateUrls(game);
             if (urls.Count == 0) return null;
-            var miss = Path.Combine(CacheDir, SafeId(game) + ".miss");
+            var miss = Path.Combine(CacheDir, SafeId(game) + ".miss2");   // versioned: new candidates retry at once
             if (File.Exists(miss) && DateTime.UtcNow - File.GetLastWriteTimeUtc(miss) < TimeSpan.FromDays(1))
                 return null;
             Directory.CreateDirectory(CacheDir);
@@ -1137,9 +1473,9 @@ public static class GameCovers
         var media = resp.Content.Headers.ContentType?.MediaType ?? "";
         if (media.Contains("json", StringComparison.OrdinalIgnoreCase))
         {
-            // Epic catalog entry: pull the banner URL out of keyImages, then fetch that
+            // a JSON entry instead of an image: Epic catalog keyImages, or Steam appdetails
             var json = await resp.Content.ReadAsStringAsync();
-            var imageUrl = EpicKeyImageUrl(json);
+            var imageUrl = EpicKeyImageUrl(json) ?? SteamHeaderImageUrl(json);
             return imageUrl == null ? null : await FetchImageAsync(imageUrl);
         }
         var bytes = await resp.Content.ReadAsByteArrayAsync();
@@ -1149,6 +1485,34 @@ public static class GameCovers
     internal static bool LooksLikeImage(byte[] b) =>
         b.Length > 1024 && ((b[0] == 0xFF && b[1] == 0xD8)                    // JPEG
                             || (b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E)); // PNG
+
+    /// <summary>The header/capsule art URL from a Steam appdetails response, or null.</summary>
+    internal static string? SteamHeaderImageUrl(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            string? Find(JsonElement el)
+            {
+                if (el.ValueKind == JsonValueKind.Object)
+                {
+                    foreach (var key in new[] { "header_image", "capsule_image" })
+                        if (el.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String
+                            && v.GetString() is { } url
+                            && url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                            return url;
+                    foreach (var p in el.EnumerateObject())
+                        if (Find(p.Value) is { } hit) return hit;
+                }
+                else if (el.ValueKind == JsonValueKind.Array)
+                    foreach (var item in el.EnumerateArray())
+                        if (Find(item) is { } hit) return hit;
+                return null;
+            }
+            return Find(doc.RootElement);
+        }
+        catch (JsonException) { return null; }
+    }
 
     /// <summary>The best banner from an Epic catalog response: tall box art first, then wide, then thumbnail.</summary>
     internal static string? EpicKeyImageUrl(string json)

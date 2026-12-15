@@ -173,7 +173,6 @@ public partial class MainWindow
         (["пароли", "пароль", "passwords", "password", "vault"], L.T("Менеджер паролей"), "", () => OpenTab(TabPasswords)),
         (["календарь", "calendar", "напоминания"], L.T("Календарь"), "", () => OpenTab(TabCalendar)),
         (["умный дом", "smart home", "яндекс дом", "алиса", "свет", "лампа"], L.T("Умный дом"), "\uE80F", () => OpenTab(TabSmartHome)),
-        (["игры", "игра", "games", "game", "лаунчер", "steam", "стим"], L.T("Игры"), "\uE7FC", () => OpenTab(TabGames)),
         (["почта", "письма", "mail", "email", "gmail", "яндекс почта"], L.T("Почта"), "\uE715", () => OpenTab(TabMail)),
         (["пинг", "ping", "задержка"], L.T("Пинг в пилюле"), "\uE701", () => { _settings.PingEnabled = !_settings.PingEnabled; _settings.Save(); ApplyPingSettings(); ShowToast("\uE701", L.T("Пинг в пилюле"), _settings.PingEnabled ? L.T("Включён") : L.T("Выключен")); }),
         (["блокировка", "lock", "заблокировать"], L.T("Заблокировать экран"), "\uE72E", () => _ = LockIslandAsync()),

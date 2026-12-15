@@ -23,6 +23,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- the game-library engine lives in the launcher app; tests compile it directly -->
+    <Compile Include="..\..\launcher\GameLibrary.cs" Link="GameLibrary.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- real API answers for Odesa (the spec's default city), saved once -->
     <None Include="Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

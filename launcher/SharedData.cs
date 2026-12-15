@@ -7,9 +7,10 @@ namespace LagoonLauncher;
 
 /// <summary>
 /// The data this launcher shares with the Lagoon island: the island's own
-/// %APPDATA%\Lagoon\settings.json. Only three keys are ours to touch —
+/// %APPDATA%\Lagoon\settings.json. Only four keys are ours to touch —
 /// ManualGames ("name|path" strings), GamePlay (game id -> [minutes, last played
-/// as Unix seconds]) and GameSort ("recent"/"name"/"played") — everything else in
+/// as Unix seconds]), GameSort ("recent"/"name"/"played") and EpicFolder (a folder
+/// the user pointed at when Epic games were not found) — everything else in
 /// the file is the island's and is carried through untouched.
 ///
 /// Every write re-reads the file first and swaps it atomically (temp + move), so
@@ -88,6 +89,14 @@ public static class SharedData
     });
 
     public static void SetGameSort(string sort) => Mutate(root => root["GameSort"] = sort);
+
+    /// <summary>An Epic folder the user pointed at by hand, or "" when none was chosen.</summary>
+    public static string EpicFolder() =>
+        Load()?["EpicFolder"] is JsonValue value && value.TryGetValue<string>(out var folder)
+            ? folder.Trim()
+            : "";
+
+    public static void SetEpicFolder(string folder) => Mutate(root => root["EpicFolder"] = folder.Trim());
 
     // ---------- internals ----------
 

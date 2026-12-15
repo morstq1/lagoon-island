@@ -1,3 +1,4 @@
+using System.IO;
 using Lagoon.Services;
 using Xunit;
 
@@ -246,9 +247,38 @@ public class GameLibraryEpicPathsAndCoversTests
             "steam://rungameid/570",
             CoverUrl: "https://cdn.cloudflare.steamstatic.com/steam/apps/570/library_600x900.jpg");
         var urls = GameCovers.CandidateUrls(game);
-        Assert.Equal(2, urls.Count);
         Assert.EndsWith("library_600x900.jpg", urls[0]);
         Assert.EndsWith("header.jpg", urls[1]);
+        Assert.Equal(urls.Count, urls.Distinct().Count());   // the CoverUrl is not repeated
+    }
+
+    [Fact]
+    public void SteamCoverCandidatesCoverNewerGames()
+    {
+        // How to Fish (4001890) / Fart Together (5117550): the plain CDN names 404, the art
+        // lives under a hashed store_item_assets path that only appdetails names
+        var game = new GameEntry("steam:4001890", "How to Fish", GameLibrary.SourceSteam,
+            "steam://rungameid/4001890",
+            CoverUrl: "https://cdn.cloudflare.steamstatic.com/steam/apps/4001890/library_600x900.jpg");
+        var urls = GameCovers.CandidateUrls(game);
+        Assert.Contains(urls, u => u.EndsWith("capsule_616x353.jpg"));
+        Assert.Contains(urls, u => u.EndsWith("library_hero.jpg"));
+        Assert.Contains(urls, u => u.EndsWith("capsule_467x181.jpg"));
+        Assert.Equal("https://store.steampowered.com/api/appdetails?appids=4001890", urls[^1]);
+    }
+
+    [Fact]
+    public void SteamHeaderImageFromAppDetails()
+    {
+        const string json = """
+            { "4001890": { "success": true, "data": {
+                "name": "How to Fish",
+                "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4001890/abc/header.jpg?t=1",
+                "capsule_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4001890/def/capsule_231x87.jpg?t=1" } } }
+            """;
+        Assert.Contains("/header.jpg", GameCovers.SteamHeaderImageUrl(json));
+        Assert.Null(GameCovers.SteamHeaderImageUrl("""{ "5208630": { "success": false } }"""));
+        Assert.Null(GameCovers.SteamHeaderImageUrl("{ broken"));
     }
 }
 
@@ -381,5 +411,91 @@ public class GameLibraryXboxTests
         Assert.Equal(@"C:\XboxGames\Game\Content\Game.exe", picked);
         Assert.Null(GameLibrary.PickGameExecutable([]));
         Assert.Null(GameLibrary.PickGameExecutable([(@"C:\x\setup.exe", 10)]));
+    }
+}
+
+
+public class GameLibraryEpicDeepSearchTests
+{
+    [Fact]
+    public void ManifestWithBomTrailingCommaAndStringBoolsParses()
+    {
+        var app = GameLibrary.ParseEpicManifest(
+            "\uFEFF{ \"DisplayName\": \"Genshin Impact\", \"AppName\": \"Genshin\", " +
+            "\"bIsIncompleteInstall\": \"false\", \"bIsPlugin\": 0, }");
+        Assert.NotNull(app);
+        Assert.Equal("Genshin Impact", app.DisplayName);
+        Assert.False(app.IsIncompleteInstall);
+        Assert.False(app.IsPlugin);
+
+        var half = GameLibrary.ParseEpicManifest(
+            """{ "DisplayName": "Half", "bIsIncompleteInstall": "true" }""");
+        Assert.True(half!.IsIncompleteInstall);
+    }
+
+    [Fact]
+    public void DisplayNameFallsBackToAppNameThenFolder()
+    {
+        Assert.Equal("Fortnite", GameLibrary.EpicDisplayName(
+            GameLibrary.ParseEpicManifest("""{ "DisplayName": "", "AppName": "Fortnite" }""")));
+        Assert.Equal("AlanWake2", GameLibrary.EpicDisplayName(
+            GameLibrary.ParseEpicManifest(
+                """{ "InstallLocation": "D:\\Epic Games\\AlanWake2" }""")));
+        Assert.Null(GameLibrary.EpicDisplayName(
+            GameLibrary.ParseEpicManifest("""{ "CatalogItemId": "abc" }""")));
+        Assert.Null(GameLibrary.EpicDisplayName(null));
+    }
+
+    [Fact]
+    public void ManifestDirsIncludeLocalAppData()
+    {
+        var dirs = GameLibrary.EpicManifestDirs([], @"C:\ProgramData", @"C:\Users\me\AppData\Local");
+        Assert.Contains(@"C:\Users\me\AppData\Local\EpicGamesLauncher\Data\Manifests", dirs);
+        Assert.Contains(@"C:\ProgramData\Epic\EpicGamesLauncher\Data\Manifests", dirs);
+    }
+
+    [Fact]
+    public void ManualFolderCandidatesCoverEveryLevel()
+    {
+        var dirs = GameLibrary.EpicManualDirs(@"D:\Epic Games");
+        Assert.Contains(@"D:\Epic Games", dirs);
+        Assert.Contains(@"D:\Epic Games\Manifests", dirs);
+        Assert.Contains(@"D:\Epic Games\Data\Manifests", dirs);
+        Assert.Contains(@"D:\Epic Games\EpicGamesLauncher\Data\Manifests", dirs);
+        Assert.Equal(dirs.Count, dirs.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+    }
+
+    [Fact]
+    public void ManifestFilesAreFoundInSubfolders()
+    {
+        var root = Directory.CreateDirectory(
+            Path.Combine(Path.GetTempPath(), "lagoon-epic-test-" + Guid.NewGuid().ToString("N")));
+        try
+        {
+            File.WriteAllText(Path.Combine(root.FullName, "a.item"), "{}");
+            var sub = Directory.CreateDirectory(Path.Combine(root.FullName, "nested", "deeper"));
+            File.WriteAllText(Path.Combine(sub.FullName, "b.item"), "{}");
+            File.WriteAllText(Path.Combine(sub.FullName, "not-a-manifest.json"), "{}");
+
+            var files = GameLibrary.EpicManifestFiles(root.FullName);
+            Assert.Equal(2, files.Count);
+            Assert.Contains(files, f => f.EndsWith("a.item"));
+            Assert.Contains(files, f => f.EndsWith("b.item"));
+            Assert.Empty(GameLibrary.EpicManifestFiles(Path.Combine(root.FullName, "missing")));
+        }
+        finally { root.Delete(recursive: true); }
+    }
+
+    [Fact]
+    public void DedupePrefersLauncherUriOverBareExe()
+    {
+        var result = GameLibrary.DedupeAndSort([
+            new GameEntry("epic-folder:x", "Fortnite", GameLibrary.SourceEpic,
+                @"C:\Epic Games\Fortnite\Fortnite.exe"),
+            new GameEntry("epic:Fortnite", "Fortnite", GameLibrary.SourceEpic,
+                "com.epicgames.launcher://apps/fn%3Aabc%3AFortnite?action=launch&silent=true"),
+        ]);
+        var only = Assert.Single(result);
+        Assert.StartsWith("com.epicgames.launcher://", only.LaunchTarget);
     }
 }

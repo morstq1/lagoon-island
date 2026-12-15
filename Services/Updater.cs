@@ -125,42 +125,6 @@ public static class Updater
     public static Task<string> DownloadZipAsync(UpdateInfo info, IProgress<double>? progress, CancellationToken ct = default) =>
         DownloadFileAsync(info.ZipUrl, info.ZipSize, info.ZipSha256, $"Lagoon-{info.Version}-win-x64.zip", "portable zip", progress, ct);
 
-    /// <summary>
-    /// Lagoon Launcher (the separate games app) from the latest release, verified against
-    /// GitHub's SHA-256 digest like every update, placed beside the island so the Games tab
-    /// finds it next time. Returns the exe path.
-    /// </summary>
-    public static async Task<string> DownloadLauncherAsync(IProgress<double>? progress, CancellationToken ct = default)
-    {
-        var json = await Http.GetStringAsync($"https://api.github.com/repos/{Repo}/releases/latest", ct);
-        using var doc = JsonDocument.Parse(json);
-        string? url = null, sha = null;
-        long size = 0;
-        foreach (var asset in doc.RootElement.GetProperty("assets").EnumerateArray())
-        {
-            if (!(asset.GetProperty("name").GetString() ?? "")
-                    .Equals("LagoonLauncher.exe", StringComparison.OrdinalIgnoreCase)) continue;
-            url = asset.GetProperty("browser_download_url").GetString();
-            size = asset.GetProperty("size").GetInt64();
-            if (asset.TryGetProperty("digest", out var d) && d.GetString() is string dg
-                && dg.StartsWith("sha256:", StringComparison.Ordinal))
-                sha = dg["sha256:".Length..];
-        }
-        var tmp = await DownloadFileAsync(url, size, sha, "LagoonLauncher.exe", "launcher", progress, ct);
-        var dest = Path.Combine(AppContext.BaseDirectory, "LagoonLauncher.exe");
-        try { File.Move(tmp, dest, overwrite: true); }
-        catch (Exception ex)
-        {
-            // island folder not writable (portable on a read-only drive): keep it in app data
-            Log.Write("launcher download: cannot place beside island: " + ex.Message);
-            dest = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "Lagoon", "LagoonLauncher.exe");
-            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
-            File.Move(tmp, dest, overwrite: true);
-        }
-        return dest;
-    }
-
     private static async Task<string> DownloadFileAsync(string? url, long size, string? sha256, string fileName,
                                                         string what, IProgress<double>? progress, CancellationToken ct)
     {

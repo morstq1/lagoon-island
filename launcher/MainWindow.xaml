@@ -1,60 +1,119 @@
 <Window x:Class="LagoonLauncher.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="Lagoon Launcher" Width="1180" Height="760" MinWidth="820" MinHeight="520"
-        WindowStartupLocation="CenterScreen">
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="216"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None" Background="Black">
+    <!-- no white Windows frame: the island surface runs to the window edge,
+         with our own title bar; snap/resize stay native through WindowChrome -->
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="46" ResizeBorderThickness="6"
+                            CornerRadius="16" GlassFrameThickness="0"
+                            UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
 
-        <!-- sidebar: sections are built in code so the counts stay live -->
-        <Border Grid.Column="0" Background="{StaticResource Panel}"
-                BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
-            <DockPanel Margin="14,18,14,14">
-                <StackPanel DockPanel.Dock="Top">
-                    <TextBlock Text="Lagoon" FontSize="21" FontWeight="Bold"/>
-                    <TextBlock x:Name="Subtitle" Text="Библиотека игр" FontSize="12.5"
-                               Foreground="{StaticResource Fg2}" Margin="0,2,0,18"/>
+    <Border x:Name="Root" Background="{StaticResource IslandSurface}"
+            BorderBrush="{StaticResource GlassRim}" BorderThickness="1" CornerRadius="16">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="46"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- title bar: the island pill mark, the name, window buttons -->
+            <Grid Grid.Row="0" Margin="16,0,8,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="38" Height="17" CornerRadius="8.5" Background="Black"
+                            BorderBrush="#E8FFFFFF" BorderThickness="1.4" VerticalAlignment="Center">
+                        <Border Width="4" CornerRadius="2" Background="{StaticResource ClaudeOrange}"
+                                HorizontalAlignment="Left" Margin="4,3,0,3"/>
+                    </Border>
+                    <TextBlock Text="Lagoon Launcher" FontFamily="{StaticResource DisplayFont}"
+                               FontSize="13.5" FontWeight="SemiBold" Margin="11,0,0,0"
+                               VerticalAlignment="Center"/>
                 </StackPanel>
-                <TextBlock x:Name="SidebarNote" DockPanel.Dock="Bottom" TextWrapping="Wrap"
-                           FontSize="11" Foreground="{StaticResource Fg2}" Margin="4,12,4,0"/>
-                <StackPanel x:Name="NavHost"/>
-            </DockPanel>
-        </Border>
-
-        <!-- main column -->
-        <DockPanel Grid.Column="1" Margin="20,18,20,14">
-            <DockPanel DockPanel.Dock="Top">
-                <Button x:Name="AddButton" DockPanel.Dock="Right" Style="{StaticResource AccentButton}"
-                        Content="Добавить игру…" Margin="10,0,0,0"/>
-                <Button x:Name="RefreshButton" DockPanel.Dock="Right" Style="{StaticResource GhostButton}"
-                        Content="Обновить" Margin="10,0,0,0"/>
-                <Grid>
-                    <TextBox x:Name="SearchBox" Style="{StaticResource SearchBox}"/>
-                    <TextBlock x:Name="SearchHint" Text="Поиск по играм" IsHitTestVisible="False"
-                               Foreground="{StaticResource Fg2}" VerticalAlignment="Center" Margin="13,0,0,0"/>
-                </Grid>
-            </DockPanel>
-
-            <DockPanel DockPanel.Dock="Top" Margin="0,14,0,4">
-                <TextBlock x:Name="CountLabel" DockPanel.Dock="Right" VerticalAlignment="Center"
-                           Foreground="{StaticResource Fg2}" FontSize="12.5"/>
-                <StackPanel x:Name="SortHost" Orientation="Horizontal"/>
-            </DockPanel>
-
-            <TextBlock x:Name="StatusLabel" DockPanel.Dock="Bottom" TextWrapping="Wrap"
-                       FontSize="11.5" Foreground="{StaticResource Fg2}" Margin="2,10,2,0"/>
-
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                          Margin="0,8,0,0">
-                <StackPanel>
-                    <WrapPanel x:Name="GridHost"/>
-                    <TextBlock x:Name="EmptyLabel" TextWrapping="Wrap" FontSize="13.5"
-                               Foreground="{StaticResource Fg2}" Margin="4,18,40,0" Visibility="Collapsed"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button x:Name="MinButton" Style="{StaticResource WindowButton}" Content="&#xE921;"/>
+                    <Button x:Name="MaxButton" Style="{StaticResource WindowButton}" Content="&#xE922;"/>
+                    <Button x:Name="CloseButton" Style="{StaticResource CloseButton}" Content="&#xE8BB;"/>
                 </StackPanel>
-            </ScrollViewer>
-        </DockPanel>
-    </Grid>
+            </Grid>
+
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="224"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- sidebar: sections are built in code so the counts stay live -->
+                <Border Grid.Column="0" BorderBrush="{StaticResource TileStroke}" BorderThickness="0,0,1,0">
+                    <DockPanel Margin="14,10,14,16">
+                        <StackPanel DockPanel.Dock="Top">
+                            <TextBlock Text="Lagoon" FontFamily="{StaticResource DisplayFont}"
+                                       FontSize="22" FontWeight="Bold"/>
+                            <TextBlock x:Name="Subtitle" Text="Библиотека игр" FontSize="12.5"
+                                       Foreground="{StaticResource Fg2}" Margin="0,2,0,18"/>
+                        </StackPanel>
+                        <TextBlock x:Name="SidebarNote" DockPanel.Dock="Bottom" TextWrapping="Wrap"
+                                   FontSize="11" Foreground="{StaticResource Fg3}" Margin="4,12,4,0"/>
+                        <StackPanel x:Name="NavHost"/>
+                    </DockPanel>
+                </Border>
+
+                <!-- main column -->
+                <DockPanel Grid.Column="1" Margin="20,10,20,16">
+                    <DockPanel DockPanel.Dock="Top">
+                        <Button x:Name="AddButton" DockPanel.Dock="Right" Style="{StaticResource AccentButton}"
+                                Content="Добавить игру…" Margin="10,0,0,0"/>
+                        <Button x:Name="RefreshButton" DockPanel.Dock="Right" Style="{StaticResource GhostButton}"
+                                Content="Обновить" Margin="10,0,0,0"/>
+                        <Grid>
+                            <TextBox x:Name="SearchBox" Style="{StaticResource SearchBox}"/>
+                            <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="13"
+                                       Foreground="{StaticResource Fg3}" IsHitTestVisible="False"
+                                       VerticalAlignment="Center" Margin="12,0,0,0"/>
+                            <TextBlock x:Name="SearchHint" Text="Поиск по играм" IsHitTestVisible="False"
+                                       Foreground="{StaticResource Fg3}" VerticalAlignment="Center" Margin="35,0,0,0"/>
+                        </Grid>
+                    </DockPanel>
+
+                    <DockPanel DockPanel.Dock="Top" Margin="0,14,0,4">
+                        <TextBlock x:Name="CountLabel" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                   Foreground="{StaticResource Fg2}" FontSize="12.5"/>
+                        <StackPanel x:Name="SortHost" Orientation="Horizontal"/>
+                    </DockPanel>
+
+                    <TextBlock x:Name="StatusLabel" DockPanel.Dock="Bottom" TextWrapping="Wrap"
+                               FontSize="11.5" Foreground="{StaticResource Fg2}" Margin="2,10,2,0"/>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                  Margin="0,8,0,0">
+                        <StackPanel>
+                            <WrapPanel x:Name="GridHost"/>
+                            <TextBlock x:Name="EmptyLabel" TextWrapping="Wrap" FontSize="13.5"
+                                       Foreground="{StaticResource Fg2}" Margin="4,18,40,0" Visibility="Collapsed"/>
+                            <!-- Epic found nothing: the honest search report and a way to point at the folder -->
+                            <Border x:Name="EpicPanel" Style="{StaticResource GameCard}" Cursor="Arrow"
+                                    MaxWidth="640" HorizontalAlignment="Left" Margin="4,18,40,0"
+                                    Padding="18" Visibility="Collapsed">
+                                <StackPanel>
+                                    <TextBlock x:Name="EpicReportLabel" TextWrapping="Wrap" FontSize="13"
+                                               LineHeight="19" Foreground="{StaticResource Fg2}"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                                        <Button x:Name="EpicPickButton" Style="{StaticResource AccentButton}"
+                                                Content="Указать папку Epic вручную"/>
+                                        <Button x:Name="EpicForgetButton" Style="{StaticResource GhostButton}"
+                                                Content="Забыть указанную папку" Margin="10,0,0,0"
+                                                Visibility="Collapsed"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Grid>
+        </Grid>
+    </Border>
 </Window>

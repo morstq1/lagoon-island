@@ -27,6 +27,10 @@ public static class S
     public const string EmptyRecent = "Пока пусто: здесь появятся игры, которые запускали из Lagoon или из этого лаунчера.";
     public const string EmptyXbox = "Установленных игр Xbox на этом ПК не нашлось. Библиотека Game Pass из облака недоступна — видны только игры, уже установленные локально.";
     public const string EmptySection = "В этом разделе игр нет.";
+    public const string EmptyEpic = "Игр Epic на этом ПК не нашлось.";
+    public const string EpicPickFolder = "Указать папку Epic вручную";
+    public const string EpicPickFolderTitle = "Папка Epic Games или манифестов Epic";
+    public const string EpicForgetFolder = "Забыть указанную папку";
     public const string EmptyManual = "Игр, добавленных вручную, пока нет. Кнопка «Добавить игру…» выше добавит любую игру по её .exe.";
 
     // cards and actions
@@ -38,6 +42,28 @@ public static class S
     public const string LaunchFailed = "Не удалось запустить игру";
 
     public const string PlayTimeNote = "Время в игре считается только для сессий, запущенных из Lagoon или из этого лаунчера и дождавшихся конца игры.";
+
+    /// <summary>The honest Epic search report shown when the Epic section is empty:
+    /// where we looked, how many manifests there were, and why games were skipped.</summary>
+    public static string EpicReport(Lagoon.Services.EpicDiagnostics d)
+    {
+        var lines = new List<string> { EmptyEpic };
+        lines.Add(d.SearchedDirs.Count > 0
+            ? "Искал манифесты Epic здесь:\n" + string.Join("\n", d.SearchedDirs.Select(p => "• " + p))
+            : "Папок с манифестами Epic на этом ПК нет.");
+        lines.Add($"Манифестов найдено: {d.Manifests}, игр показано: {d.Listed}.");
+        var skipped = new List<string>();
+        if (d.Incomplete > 0) skipped.Add($"ещё скачиваются: {d.Incomplete}");
+        if (d.Plugins > 0) skipped.Add($"плагины движка: {d.Plugins}");
+        if (d.Unnamed > 0) skipped.Add($"без названия: {d.Unnamed}");
+        if (d.NoTarget > 0) skipped.Add($"нечем запустить: {d.NoTarget}");
+        if (skipped.Count > 0) lines.Add("Пропущено — " + string.Join(", ", skipped) + ".");
+        if (!string.IsNullOrWhiteSpace(d.ManualFolder))
+            lines.Add("Указанная вручную папка: " + d.ManualFolder);
+        lines.Add("Если Epic стоит в необычном месте, укажи его папку кнопкой ниже — " +
+                  "подойдёт папка Epic Games, EpicGamesLauncher или Manifests.");
+        return string.Join("\n\n", lines);
+    }
 
     public static string GamesCount(int count) => count switch
     {

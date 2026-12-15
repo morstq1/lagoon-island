@@ -598,12 +598,15 @@ public sealed class Settings
     /// <summary>Password vault auto-lock after this many idle minutes (0 = never). Only the timeout is a setting — never any password.</summary>
     public int VaultAutoLockMinutes { get; set; } = 5;
 
-    // games launcher: games added by hand ("name|path"), play time the island itself counted
-    // (game id -> [minutes, last played as Unix seconds]; only sessions launched from the island
-    // and watched to their end are counted, never invented), and the library order.
+    // Lagoon Launcher (the separate games app; the island itself has no games tab): games added
+    // by hand ("name|path"), play time the launcher counted (game id -> [minutes, last played as
+    // Unix seconds]; only sessions it launched and watched to their end, never invented), the
+    // library order, and an Epic folder the user pointed at by hand. Kept here so saving island
+    // settings never wipes the launcher's data out of the shared settings.json.
     public List<string> ManualGames { get; set; } = [];
     public Dictionary<string, double[]> GamePlay { get; set; } = [];
     public string GameSort { get; set; } = "recent";
+    public string EpicFolder { get; set; } = "";
 
     // mail: the account and its servers; the password (an app password) is DPAPI-sealed below,
     // sent only to the user's own mail server, never anywhere else.
@@ -764,6 +767,7 @@ public sealed class Settings
         s.ManualGames = (s.ManualGames ?? []).Where(g => !string.IsNullOrWhiteSpace(g)).ToList();
         s.GamePlay ??= [];
         s.GameSort ??= "recent";
+        s.EpicFolder ??= "";
         s.MailEmail ??= ""; s.MailImapHost ??= ""; s.MailSmtpHost ??= "";
         s.PingHost ??= "";
         s.EventFx ??= [];

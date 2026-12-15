@@ -13,10 +13,10 @@ using Path = System.IO.Path;
 namespace LagoonLauncher;
 
 /// <summary>
-/// Lagoon Launcher: the island's games library as its own window. The discovery
-/// engine (GameLibrary.cs) is linked from the island, and the data — manual games,
-/// play time, sort order — lives in the island's settings.json, so both see the
-/// same library. One click on a card launches the game.
+/// Lagoon Launcher: the games library as its own app (the island itself has no games
+/// tab). The discovery engine is GameLibrary.cs in this project; the data — manual
+/// games, play time, sort order, a hand-picked Epic folder — lives in the shared
+/// %APPDATA%\Lagoon\settings.json. One click on a card launches the game.
 /// </summary>
 public partial class MainWindow : Window
 {
@@ -34,6 +34,7 @@ public partial class MainWindow : Window
     ];
 
     private List<GameEntry> _games = [];
+    private EpicDiagnostics _epic = EpicDiagnostics.Empty;
     private Dictionary<string, (double Minutes, double LastPlayed)> _play = [];
     private string _section = "all";
     private string _sort = "recent";
@@ -62,6 +63,22 @@ public partial class MainWindow : Window
         };
         AddButton.Click += (_, _) => AddManualGame();
         RefreshButton.Click += (_, _) => Reload();
+        EpicPickButton.Content = S.EpicPickFolder;
+        EpicForgetButton.Content = S.EpicForgetFolder;
+        EpicPickButton.Click += (_, _) => PickEpicFolder();
+        EpicForgetButton.Click += (_, _) => { SharedData.SetEpicFolder(""); Reload(); };
+        MinButton.Click += (_, _) => WindowState = WindowState.Minimized;
+        MaxButton.Click += (_, _) => WindowState =
+            WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        CloseButton.Click += (_, _) => Close();
+        StateChanged += (_, _) =>
+        {
+            // a maximized borderless window overhangs the screen by the resize border
+            Root.Margin = WindowState == WindowState.Maximized ? new Thickness(6) : new Thickness(0);
+            Root.CornerRadius = WindowState == WindowState.Maximized
+                ? new CornerRadius(0) : new CornerRadius(16);
+            MaxButton.Content = WindowState == WindowState.Maximized ? "\uE923" : "\uE922";
+        };
         // play time may have changed in the island while this window sat in the background
         Activated += (_, _) => { if (!_loading) { _play = SharedData.GamePlay(); RenderList(); } };
 
@@ -76,7 +93,7 @@ public partial class MainWindow : Window
         {
             var count = new TextBlock
             {
-                Foreground = (Brush)FindResource("Fg2"), FontSize = 12,
+                Foreground = (Brush)FindResource("Fg3"), FontSize = 12,
                 VerticalAlignment = VerticalAlignment.Center,
             };
             _navCounts[section.Id] = count;
@@ -125,20 +142,23 @@ public partial class MainWindow : Window
         _loading = true;
         RefreshButton.IsEnabled = false;
         StatusLabel.Text = S.Searching;
+        var epicFolder = SharedData.EpicFolder();
         _ = Task.Run(() =>
         {
-            var found = GameLibrary.Discover();
+            var result = GameLibrary.Discover(epicFolder.Length > 0 ? epicFolder : null);
+            var found = result.Games;
             foreach (var (name, path) in SharedData.ManualGames())
                 found.Add(new GameEntry("manual:" + path, name, GameLibrary.SourceManual, path,
                     Path.GetDirectoryName(path), null, path));
-            return found;
+            return (found, result.Epic);
         }).ContinueWith(t =>
         {
             _loading = false;
             RefreshButton.IsEnabled = true;
             if (t.IsFaulted)
                 Log.Write("launcher: discover " + t.Exception?.InnerException?.Message);
-            _games = t.IsFaulted ? [] : t.Result;
+            _games = t.IsFaulted ? [] : t.Result.found;
+            _epic = t.IsFaulted ? EpicDiagnostics.Empty : t.Result.Epic;
             _play = SharedData.GamePlay();
             RenderList();
             _ = FetchMissingCoversAsync();
@@ -181,7 +201,7 @@ public partial class MainWindow : Window
         foreach (var section in Sections)
         {
             var n = SectionGames(section.Id).Count;
-            _navCounts[section.Id].Text = n > 0 ? n.ToString() : "";
+            _navCounts[section.Id].Text = n.ToString();
         }
 
         var search = SearchBox.Text.Trim();
@@ -202,7 +222,16 @@ public partial class MainWindow : Window
         GridHost.Children.Clear();
         foreach (var game in games) GridHost.Children.Add(GameCard(game));
 
-        EmptyLabel.Visibility = games.Count == 0 && !_loading ? Visibility.Visible : Visibility.Collapsed;
+        bool showEpic = games.Count == 0 && !_loading && search.Length == 0 && _section == "epic";
+        EpicPanel.Visibility = showEpic ? Visibility.Visible : Visibility.Collapsed;
+        if (showEpic)
+        {
+            EpicReportLabel.Text = S.EpicReport(_epic);
+            EpicForgetButton.Visibility = string.IsNullOrWhiteSpace(_epic.ManualFolder)
+                ? Visibility.Collapsed : Visibility.Visible;
+        }
+        EmptyLabel.Visibility = games.Count == 0 && !_loading && !showEpic
+            ? Visibility.Visible : Visibility.Collapsed;
         if (games.Count == 0)
             EmptyLabel.Text = search.Length > 0 ? S.EmptySearch
                 : _games.Count == 0 ? S.EmptyLibrary
@@ -286,14 +315,14 @@ public partial class MainWindow : Window
     {
         var cover = new Border
         {
-            Height = 224, CornerRadius = new CornerRadius(10), ClipToBounds = true,
+            Height = 232, CornerRadius = new CornerRadius(12), ClipToBounds = true,
         };
         var art = ImageOf(game.CoverPath) ?? ImageOf(GameCovers.Cached(game));
         if (art != null)
         {
             var img = new Image { Source = art, Stretch = Stretch.UniformToFill, SnapsToDevicePixels = true };
             RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
-            img.Clip = new RectangleGeometry(new Rect(0, 0, 166, 224), 10, 10);
+            img.Clip = new RectangleGeometry(new Rect(0, 0, 164, 232), 12, 12);
             cover.Child = img;
         }
         else
@@ -323,7 +352,7 @@ public partial class MainWindow : Window
         var badge = new Border
         {
             Width = 46, Height = 46, CornerRadius = new CornerRadius(23),
-            Background = (Brush)FindResource("Green"), Opacity = 0,
+            Background = (Brush)FindResource("Accent"), Opacity = 0,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             Child = new Polygon
@@ -381,6 +410,17 @@ public partial class MainWindow : Window
     }
 
     // ---------- adding and launching ----------
+
+    /// <summary>Epic games were not found: let the user point at the Epic folder and remember it.</summary>
+    private void PickEpicFolder()
+    {
+        var dlg = new OpenFolderDialog { Title = S.EpicPickFolderTitle };
+        if (!string.IsNullOrWhiteSpace(_epic.ManualFolder) && Directory.Exists(_epic.ManualFolder))
+            dlg.InitialDirectory = _epic.ManualFolder;
+        if (dlg.ShowDialog(this) != true) return;
+        SharedData.SetEpicFolder(dlg.FolderName);
+        Reload();
+    }
 
     private void AddManualGame()
     {
