@@ -617,45 +617,6 @@ public sealed class Settings
     /// <summary>Favorite game ids in Lagoon Launcher (the star on a card / game page).</summary>
     public List<string> GameFavorites { get; set; } = [];
 
-    // mail: the account and its servers; the password (an app password) is DPAPI-sealed below,
-    // sent only to the user's own mail server, never anywhere else.
-    public string MailEmail { get; set; } = "";
-    public string MailImapHost { get; set; } = "";
-    public int MailImapPort { get; set; } = 993;
-    public string MailSmtpHost { get; set; } = "";
-    public int MailSmtpPort { get; set; } = 587;
-    /// <summary>Check for new mail in the background and badge the pill.</summary>
-    public bool MailBadge { get; set; } = true;
-
-    private string _mailPassword = "", _mailPasswordSealed = "";
-
-    /// <summary>The mail app password itself: kept in memory only, never written as text.</summary>
-    [JsonIgnore]
-    public string MailPassword
-    {
-        get => _mailPassword;
-        set
-        {
-            value ??= "";
-            if (value == _mailPassword) return;
-            _mailPassword = value;
-            _mailPasswordSealed = Seal(value);
-            Log.Hide(value);
-        }
-    }
-
-    /// <summary>The mail app password as written to the file: encrypted for this Windows user (DPAPI), base64.</summary>
-    public string MailPasswordSealed
-    {
-        get => _mailPasswordSealed;
-        set
-        {
-            _mailPasswordSealed = value ?? "";
-            _mailPassword = Unseal(_mailPasswordSealed);
-            Log.Hide(_mailPassword);
-        }
-    }
-
     // ping monitor: a live graph and number in the pill (off by default; one small probe a second)
     public bool PingEnabled { get; set; }
     /// <summary>Host to ping ("" = the default gateway).</summary>
@@ -727,6 +688,7 @@ public sealed class Settings
         bool existed = File.Exists(FilePath);
         FirstRun = !existed;
         string? plainKey = null;
+        bool hadMailSettings = false;
         try
         {
             if (existed)
@@ -737,6 +699,9 @@ public sealed class Settings
                 // only happens for those old files, not on every start
                 if (text.Contains("\"GeminiVoiceApiKey\":"))
                     plainKey = (JsonNode.Parse(text) as JsonObject)?["GeminiVoiceApiKey"]?.GetValue<string>();
+                // mail tab removed: old Mail* fields (incl. the sealed app password) are
+                // ignored by the deserializer; rewrite the file once so the password is gone
+                hadMailSettings = text.Contains("\"MailPasswordSealed\"") || text.Contains("\"MailEmail\"");
             }
             else s = new Settings();
         }
@@ -750,6 +715,7 @@ public sealed class Settings
             if (s.GeminiVoiceApiKey.Length == 0) s.GeminiVoiceApiKey = plainKey;
             s.Save();   // written again without the plain key
         }
+        if (hadMailSettings) s.Save();   // written again without the old mail fields/password
 
         // a hand-edited file may hold nulls where the defaults belong
         s.HideHotkey ??= "Ctrl+Alt+I";
@@ -766,7 +732,7 @@ public sealed class Settings
         s.VpnAppPath ??= "";
         s.VpnProfile ??= "";
         s.ZapretPath ??= "";
-        if (string.IsNullOrWhiteSpace(s.StartTab)) s.StartTab = "TabHome";
+        if (string.IsNullOrWhiteSpace(s.StartTab) || s.StartTab == "TabMail") s.StartTab = "TabHome";
         s.CustomCommands ??= [];
         s.CustomCommands.RemoveAll(c => c == null || string.IsNullOrWhiteSpace(c.Name) || string.IsNullOrWhiteSpace(c.Value));
         s.NewYearMode ??= "auto";
@@ -780,7 +746,6 @@ public sealed class Settings
         s.GameSort ??= "recent";
         s.EpicFolder ??= "";
         s.GameFavorites = (s.GameFavorites ?? []).Where(g => !string.IsNullOrWhiteSpace(g)).Distinct().ToList();
-        s.MailEmail ??= ""; s.MailImapHost ??= ""; s.MailSmtpHost ??= "";
         s.PingHost ??= "";
         s.EventFx ??= [];
         s.NotifyQuietFrom = ((s.NotifyQuietFrom % 24) + 24) % 24;

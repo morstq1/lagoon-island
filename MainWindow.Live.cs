@@ -68,7 +68,6 @@ public partial class MainWindow
         Safely("widgets", InitWidgets);
         Safely("welcome", InitWelcome);
 
-        Safely("mail", InitMail);
         Safely("ping", InitPing);
         Safely("timer page", InitTimerPage);
         Safely("second timer", InitSecondTimer);

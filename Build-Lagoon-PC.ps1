@@ -2,7 +2,7 @@
 # Правый клик по файлу -> "Запуск с помощью PowerShell" или "Run with PowerShell".
 # Что делает: ставит .NET 10 SDK и Inno Setup 6 (если их нет),
 # публикует Lagoon и собирает dist\Lagoon-<версия из Lagoon.csproj>-setup.exe
-# (сейчас это 2.21.5).
+# (сейчас это 2.21.6).
 # Сборка прекращается при ошибке тестов или публикации.
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
@@ -64,7 +64,7 @@ Copy-Item publish/launcher/LagoonLauncher.exe publish/Lagoon/LagoonLauncher.exe 
 # Установщик, версия берётся из Lagoon.csproj (как в build.yml)
 [xml]$proj = Get-Content 'Lagoon.csproj'
 $ver = ($proj.Project.PropertyGroup | Where-Object Version | Select-Object -First 1).Version
-if (-not $ver) { $ver = '2.21.5' }
+if (-not $ver) { $ver = '2.21.6' }
 Write-Host "Версия: $ver"
 Write-Host 'Собираю установщик...'
 & $iscc /Q "/DAppVer=$ver" installer\Lagoon.iss

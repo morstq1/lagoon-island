@@ -113,4 +113,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $setup = (Get-ChildItem dist/*-setup.exe).FullName
-          gh release create $env:GITHUB_REF_NAME $setup Lagoon-win-x64.zip publish/launcher/LagoonLauncher.exe --title "Lagoon $env:GITHUB_REF_NAME" --generate-notes
+          $files = @($setup, (Resolve-Path Lagoon-win-x64.zip).Path, (Resolve-Path publish/launcher/LagoonLauncher.exe).Path)
+          $lines = foreach ($f in $files) { "$(Get-FileHash $f -Algorithm SHA256 | Select-Object -ExpandProperty Hash)  $(Split-Path $f -Leaf)" }
+          $lines | Set-Content SHA256SUMS.txt -Encoding ascii
+          gh release create $env:GITHUB_REF_NAME $setup Lagoon-win-x64.zip publish/launcher/LagoonLauncher.exe SHA256SUMS.txt --title "Lagoon $env:GITHUB_REF_NAME" --generate-notes

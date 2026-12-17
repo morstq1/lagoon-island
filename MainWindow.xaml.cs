@@ -3846,9 +3846,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private RadioButton[] Tabs => [TabHome, TabMusic, TabWeather, TabChat, TabTimer, TabClip, TabFiles, TabNotes, TabPasswords, TabCalendar, TabSystem, TabSmartHome, TabWidgets, TabMail, TabSettings];
+    private RadioButton[] Tabs => [TabHome, TabMusic, TabWeather, TabChat, TabTimer, TabClip, TabFiles, TabNotes, TabPasswords, TabCalendar, TabSystem, TabSmartHome, TabWidgets, TabSettings];
 
-    private FrameworkElement[] AllPages => [HomePage, MusicPage, WeatherPage, ChatPage, TimerPage, ClipPage, FilesPage, NotesPage, PasswordsPage, CalendarPage, SystemPage, SmartHomePage, WidgetsPage, MailPage, SettingsPage];
+    private FrameworkElement[] AllPages => [HomePage, MusicPage, WeatherPage, ChatPage, TimerPage, ClipPage, FilesPage, NotesPage, PasswordsPage, CalendarPage, SystemPage, SmartHomePage, WidgetsPage, SettingsPage];
 
     private FrameworkElement CurrentPage
     {
@@ -4057,7 +4057,6 @@ public partial class MainWindow : Window
         else if (TabSmartHome.IsChecked == true) RenderSmartHome();
         else if (TabWidgets.IsChecked == true) RenderWidgetsPage();
         else if (TabFiles.IsChecked == true) RenderFilesPage();
-        else if (TabMail.IsChecked == true) RenderMailPage();
         Remeasure();
     }
 

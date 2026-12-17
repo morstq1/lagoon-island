@@ -2,6 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.21.6 — 2026-12-17
+
+- **Mail tab removed:** the Mail page, its tab, the unread badge in the pill, the Alt+Space «mail» command and the whole IMAP/SMTP client are gone. Old mail settings are ignored and the saved mail app password is erased from settings.json on first start. Everything else stays: microphone fix, Telegram in the pill, notch, Essentials, classic 29×30 navigation.
+- **Вкладка «Почта» удалена:** страница почты, её вкладка, счётчик непрочитанных в пилюле, команда Alt+Space «почта» и весь IMAP/SMTP-клиент убраны. Старые настройки почты игнорируются, сохранённый пароль приложения стирается из settings.json при первом запуске. Остальное на месте: фикс микрофона, Telegram в пилюле, чёлка, «Важно», классическая навигация 29×30.
+
 ## 2.21.5 — 2026-12-17
 
 - **Navigation, final form:** one centered row of 14 tabs 29×30 with a 2-DIP gap, vector icons and a single rubber selection; Settings is a visible gear; no dots, title, burger or overflow. Both garland strings hide while the island is expanded.

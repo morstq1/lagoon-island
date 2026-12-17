@@ -165,15 +165,6 @@
                     Margin="0,0,6,0" Visibility="Collapsed">
               <TextBlock x:Name="UnreadText" FontSize="10.5" FontWeight="SemiBold" Foreground="White"/>
             </Border>
-            <!-- unread mail (MainWindow.Mail.cs) -->
-            <Border x:Name="MailBadge" Background="{DynamicResource AccentBlue}" CornerRadius="8" Padding="6,1"
-                    Margin="0,0,6,0" Visibility="Collapsed" Cursor="Hand" ToolTip="Почта">
-              <StackPanel Orientation="Horizontal">
-                <v:VectorIcon Text="&#xE715;" FontSize="10" Foreground="White"
-                           VerticalAlignment="Center" Margin="0,0,4,0"/>
-                <TextBlock x:Name="MailBadgeText" FontSize="10.5" FontWeight="SemiBold" Foreground="White"/>
-              </StackPanel>
-            </Border>
             <!-- live ping: a tiny graph and the number (MainWindow.Ping.cs) -->
             <StackPanel x:Name="PingSlot" Orientation="Horizontal" VerticalAlignment="Center"
                         Margin="0,0,6,0" Visibility="Collapsed">
@@ -321,7 +312,6 @@
             <RadioButton x:Name="TabSystem" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Система" ToolTip="Система" Tag="&#xE950;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabSmartHome" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Умный дом" ToolTip="Умный дом" Tag="&#xF08C;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabWidgets" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Виджеты" ToolTip="Виджеты" Tag="&#xE8A9;" Checked="Tab_Checked"/>
-            <RadioButton x:Name="TabMail" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Почта" ToolTip="Почта" Tag="&#xE715;" Checked="Tab_Checked"/>
             </v:RubberStack>
           </Grid>
           <ScrollViewer x:Name="PagesScroll" Grid.Row="2" Margin="0,6,0,0" VerticalScrollBarVisibility="Auto"
@@ -1607,9 +1597,6 @@
 
             <!-- ======== WIDGETS (built in code: MainWindow.WidgetsPage.cs) ======== -->
             <StackPanel x:Name="WidgetsPage" Width="600" Visibility="Collapsed"/>
-
-            <!-- ======== MAIL (built in code: MainWindow.Mail.cs) ======== -->
-            <StackPanel x:Name="MailPage" Width="640" Visibility="Collapsed"/>
 
             <!-- ======== SETTINGS: sidebar + one section at a time ======== -->
             <Grid x:Name="SettingsPage" Width="660" Height="430" Visibility="Collapsed">

@@ -11,7 +11,7 @@ X = '{http://schemas.microsoft.com/winfx/2006/xaml}'
 W = '{http://schemas.microsoft.com/winfx/2006/xaml/presentation}'
 V = '{clr-namespace:Lagoon.Views}'
 EXPECTED = ['TabHome','TabMusic','TabWeather','TabChat','TabTimer','TabClip','TabFiles',
-            'TabNotes','TabPasswords','TabCalendar','TabSystem','TabSmartHome','TabWidgets','TabMail']
+            'TabNotes','TabPasswords','TabCalendar','TabSystem','TabSmartHome','TabWidgets']
 
 def named(root, name):
     return next(e for e in root.iter() if e.get(X+'Name') == name)
@@ -32,7 +32,7 @@ def main():
         assert tab.get('Style') == '{StaticResource TabButton}'
         assert tab.get('Checked') == 'Tab_Checked' and tab.get('GroupName') == 'Tabs'
         assert tab.get('ToolTip') == tab.get('Content') and tab.get('Visibility') is None
-    assert len({tab.get('Tag') for tab in tabs + [settings]}) == 15
+    assert len({tab.get('Tag') for tab in tabs + [settings]}) == 14
     names = {e.get(X+'Name') for e in window.iter()}
     assert not names.intersection({'PageTitle','PageDots','DotsRow','SectionPicker','MoreTabsButton',
                                   'MenuButton','HideHeaderButton','TabStripShift','IconsHover','IconsAlways'})
@@ -52,7 +52,7 @@ def main():
     assert '_mode == Mode.Expanded || ExpandedView.Visibility == Visibility.Visible' in (ROOT/'MainWindow.Atmosphere.cs').read_text()
     assert 'if (Compact && !SuppressGarland && gx1 - gx0 > 60)' in (ROOT/'Views/SeasonView.cs').read_text()
     assert 'const double chrome = 6 + 30 + 30 + 6 + 8;' in all_main
-    print('PASS: 14 page buttons + settings gear; same tab IDs, dimensions, gap, vector path template, no dots/overflow, both expanded garlands suppressed')
+    print('PASS: 13 page buttons + settings gear; same tab IDs, dimensions, gap, vector path template, no dots/overflow, both expanded garlands suppressed')
     if len(sys.argv)>1:
         with zipfile.ZipFile(sys.argv[1]) as before:
             orig = {i.filename for i in before.infolist() if not i.is_dir()}
