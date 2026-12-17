@@ -79,12 +79,14 @@ public partial class MainWindow
         var rect = IslandPlacement.IslandRect(Place, bounds, work, _settings.IslandEdgeOffset,
             visualWidth, visualHeight, CompactHeight * UiScale);
         if (!_settings.Docked) return rect;
+        // a small gap from the physical edge: the gradient transition stays visible
+        const double notchGap = 6;
         return NotchEdge switch
         {
-            ScreenEdge.Left => rect with { Left = bounds.Left },
-            ScreenEdge.Right => rect with { Left = bounds.Right - visualWidth },
-            ScreenEdge.Bottom => rect with { Top = bounds.Bottom - visualHeight },
-            _ => rect with { Top = bounds.Top },
+            ScreenEdge.Left => rect with { Left = bounds.Left + notchGap },
+            ScreenEdge.Right => rect with { Left = bounds.Right - visualWidth - notchGap },
+            ScreenEdge.Bottom => rect with { Top = bounds.Bottom - visualHeight - notchGap },
+            _ => rect with { Top = bounds.Top + notchGap },
         };
     }
 

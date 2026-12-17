@@ -2,6 +2,13 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.21.2 — 2026-12-17
+
+- **Notch:** hangs a little below the screen edge with a visible smooth gradient from bezel black into the island colour and wider soft shoulders — the melt reads instead of a hard cut.
+- **Message sound:** a new soft synthesized «Drop» instead of the old tone (Settings → event sounds can still pick any other, or none).
+- **Звук сообщений:** новый мягкий синтезированный «Капля» вместо прежнего тона (в настройках звуков событий можно выбрать другой или выключить).
+- **Чёлка:** висит чуть ниже края экрана, видимый плавный градиент от чёрной рамки к цвету острова, плечи шире и мягче — слияние читается, резкого обрыва нет.
+
 ## 2.21.1 — 2026-12-17
 
 - **Settings → Essentials:** island style (notch/classic), position, dark theme, theme and character shortcuts, open on hover, make way for the cursor, start with Windows, interface language and update checks — the settings people actually reach for, first in the list.

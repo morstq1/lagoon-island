@@ -17,8 +17,10 @@ public partial class MainWindow : Window
 {
     private enum Mode { Compact, Expanded, Toast, Claude, Drop, Command }
 
-    /// <summary>Floating pill keeps a small gap; docked it grows straight out of the screen edge.</summary>
-    private double IslandTopMargin => (DockedNow ? 0 : 8) + _editTopRoom;
+    /// <summary>Floating pill keeps a small gap; the notch hangs a little below the edge
+    /// (morstq: «пусть он будет чуть ниже и будет видно переход») so the black-to-body
+    /// gradient reads as a melt into the bezel instead of a hard cut at the screen edge.</summary>
+    private double IslandTopMargin => (DockedNow ? 6 : 8) + _editTopRoom;
     /// <summary>Extra room over the pill while its size is edited on the taskbar (grip and bar above it).</summary>
     private double _editTopRoom;
     private const double CompactHeight = 36;

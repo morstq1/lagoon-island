@@ -379,7 +379,7 @@ public partial class MainWindow
     {
         bool vertical = edge is ScreenEdge.Left or ScreenEdge.Right;
         double w = vertical ? height : width, h = vertical ? width : height;
-        double ear = Math.Min(8, Math.Min(w / 8, h / 5));
+        double ear = Math.Min(14, Math.Min(w / 6, h / 3));   // wide soft shoulders, smoother than a MacBook notch
         double r = Math.Clamp(radius, 1, Math.Max(1, Math.Min(w / 2, h - ear)));
         var g = new StreamGeometry();
         using (var c = g.Open())

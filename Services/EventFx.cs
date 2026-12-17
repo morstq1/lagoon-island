@@ -54,7 +54,7 @@ public sealed class EventFxChoice
 public static class EventFx
 {
     /// <summary>Built-in sound names, for a settings picker ("none" first).</summary>
-    public static readonly string[] Sounds = ["none", "default", "chime", "pop", "ding", "soft"];
+    public static readonly string[] Sounds = ["none", "default", "chime", "pop", "ding", "soft", "drop"];
 
     /// <summary>Animation names, for a settings picker ("none" first).</summary>
     public static readonly string[] Animations = ["none", "pulse", "wave", "flash", "jump", "shake"];
@@ -69,7 +69,7 @@ public static class EventFx
         [nameof(IslandEvent.ChargerPlugged)] = new() { Sound = "pop", Animation = "pulse" },
         [nameof(IslandEvent.DownloadDone)] = new() { Sound = "ding", Animation = "wave" },
         [nameof(IslandEvent.DiscordCall)] = new() { Sound = "default", Animation = "flash" },
-        [nameof(IslandEvent.Notification)] = new() { Sound = "soft", Animation = "pulse" },
+        [nameof(IslandEvent.Notification)] = new() { Sound = "drop", Animation = "pulse" },
         [nameof(IslandEvent.TimerDone)] = new() { Sound = "ding", Animation = "jump" },
         [nameof(IslandEvent.UpdateReady)] = new() { Sound = "chime", Animation = "wave" },
     };
@@ -223,6 +223,9 @@ public static class EventFx
         "pop" => [new(420, 940, 0.09, 0.60, 0.0)],
         "ding" => [new(1568, 1568, 0.55, 0.55, 0.30)],
         "soft" => [new(659.3, 659.3, 0.14, 0.28, 0.0), new(880, 880, 0.22, 0.28, 0.0)],
+        // «Капля»: the message sound — a soft marimba-like drop down, then a quiet
+        // sparkle up. Short, low volume, no system sound, synthesized in memory.
+        "drop" => [new(1046.5, 784, 0.12, 0.30, 0.25), new(1318.5, 1318.5, 0.20, 0.24, 0.20)],
         _ => null,
     };
 

@@ -127,10 +127,25 @@ public partial class MainWindow
                 _ => (new Point(.5, 0), new Point(.5, 1)),
             };
         }
-        fill.GradientStops.Add(new GradientStop(_settings.Docked ? Colors.Black : A((liquid || pane) && !DockedNow ? body : 1), 0));          // the top meets the screen edge: solid
-        fill.GradientStops.Add(new GradientStop(A(body), 0.14));
-        fill.GradientStops.Add(new GradientStop(A(body), 0.5));
-        fill.GradientStops.Add(new GradientStop(A(bottom), 1));
+        if (_settings.Docked)
+        {
+            // visible melt: pure bezel black at the edge, easing into the island colour
+            // over the top half — no hard line where the notch meets the screen edge
+            Color Mix(double t) => Color.FromArgb(
+                (byte)Math.Round(Math.Clamp(body, 0, 1) * 255),
+                (byte)Math.Round(c.R * t), (byte)Math.Round(c.G * t), (byte)Math.Round(c.B * t));
+            fill.GradientStops.Add(new GradientStop(Colors.Black, 0));
+            fill.GradientStops.Add(new GradientStop(Mix(0.35), 0.22));
+            fill.GradientStops.Add(new GradientStop(Mix(0.78), 0.48));
+            fill.GradientStops.Add(new GradientStop(A(bottom), 1));
+        }
+        else
+        {
+            fill.GradientStops.Add(new GradientStop(A((liquid || pane) && !DockedNow ? body : 1), 0));
+            fill.GradientStops.Add(new GradientStop(A(body), 0.14));
+            fill.GradientStops.Add(new GradientStop(A(body), 0.5));
+            fill.GradientStops.Add(new GradientStop(A(bottom), 1));
+        }
         if (fade && !Services.Motion.Reduced && IslandShape.Fill is LinearGradientBrush old && old.GradientStops.Count == 4)
         {
             for (int i = 0; i < 4; i++)

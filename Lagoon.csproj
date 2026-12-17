@@ -21,7 +21,7 @@
          instead of JIT-compiling the whole app on every login (a bigger download, a faster pill) -->
     <PublishReadyToRun Condition="'$(RuntimeIdentifier)' == 'win-x64'">true</PublishReadyToRun>
 
-    <Version>2.21.1</Version>
+    <Version>2.21.2</Version>
     <Product>Lagoon</Product>
     <AssemblyTitle>Lagoon</AssemblyTitle>
     <Description>Lagoon, a Lagoon-style island for Windows: music, lyrics, weather, timers, screenshots, chat and more at the top of the screen.</Description>

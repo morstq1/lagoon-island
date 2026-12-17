@@ -205,7 +205,7 @@ public partial class MainWindow
         pickers.Children.Add(EventFxPicker(
             L.T("Звук"), "FxSound" + ev,
             [("none", L.T("Без звука")), ("default", L.T("Обычный")), ("chime", L.T("Колокольчик")),
-             ("pop", L.T("Хлопок")), ("ding", L.T("Динь")), ("soft", L.T("Мягкий")), ("file", L.T("Свой файл…"))],
+             ("pop", L.T("Хлопок")), ("ding", L.T("Динь")), ("soft", L.T("Мягкий")), ("drop", L.T("Капля")), ("file", L.T("Свой файл…"))],
             IsSoundFile(choice.Sound) ? "file" : choice.Sound,
             id =>
             {
