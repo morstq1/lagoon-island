@@ -2,6 +2,13 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.21.3 — 2026-12-17
+
+- **Messages:** choose how they arrive — «In the island» (default, toast in the pill) or «System» (ordinary Windows notifications; the island only counts unread and keeps history). Settings → Essentials.
+- **Auto-layout dictionary ×4.26:** 987,013 word forms instead of 231,956 (full Russian paradigms from the same BSD-3 Hunspell source), still under a megabyte packed.
+- **Сообщения:** выбор, как они приходят — «В острове» (по умолчанию, тост в пилюле) или «Системно» (обычные уведомления Windows; остров только считает непрочитанные и ведёт историю). Настройки → «Важно».
+- **Словарь автораскладки ×4,26:** 987 013 словоформ вместо 231 956 (полные русские парадигмы из того же BSD-3 источника), в упакованном виде меньше мегабайта.
+
 ## 2.21.2 — 2026-12-17
 
 - **Notch:** hangs a little below the screen edge with a visible smooth gradient from bezel black into the island colour and wider soft shoulders — the melt reads instead of a hard cut.

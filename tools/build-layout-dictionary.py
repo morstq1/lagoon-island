@@ -4,22 +4,28 @@ used by the automatic layout switcher (Services/LayoutSwitcher.cs).
 
 Sources (Hunspell dictionaries, see THIRD-PARTY-NOTICES.md):
   * Russian: wooorm/dictionaries `dictionaries/ru` (BSD-3-Clause).
-    The .dic already lists ~146k entries including many inflected forms,
-    so the bases are taken as-is. Expanding every affix rule would produce
-    ~1.44M forms (~4.3 MB gzipped) — too much for a layout switcher and a
-    source of false positives.
+    The .dic lists ~146k entries (many already inflected); they are kept
+    as-is and expanded through the .aff suffix rules (the Russian affix
+    file has no prefixes). Full expansion is ~1.44M forms; only expanded
+    forms of at most 11 letters are kept (~899k Russian forms in total).
+    Longer forms are dropped on purpose: the plausibility check in
+    LayoutSwitcher already converts 99.6% of mistyped long forms and
+    false-converts only 0.016% of correctly typed ones (measured over
+    all 537k dropped forms), so carrying them would mostly cost memory
+    (the packed list stays in RAM: ~5.1 MB instead of ~7.8 MB).
   * English: wooorm/dictionaries `dictionaries/en` ((MIT AND BSD), SCOWL).
-    ~48k bases are expanded through the .aff prefix/suffix rules, giving
-    ~86k forms.
+    ~50k bases are expanded through the .aff prefix/suffix rules,
+    including prefix+suffix cross-products where both rules allow it,
+    giving ~88k forms.
 
 Words are lowercased, filtered to plain letters of the language
-(2..24 chars), sorted, front-coded (shared prefix length + suffix)
-and gzipped. LayoutSwitcher decompresses the resource once, lazily.
+(2..24 chars; Russian affix forms additionally at most 11, see above),
+sorted, front-coded (shared prefix length + suffix) and gzipped.
+LayoutSwitcher decompresses the resource once, lazily, on a background
+thread at Start().
 
 Usage:
   build-layout-dictionary.py RU.dic RU.aff EN.dic EN.aff [output.gz]
-The .aff argument for Russian is accepted for symmetry; only the
-English affix rules are applied (see above).
 """
 
 import gzip
@@ -30,6 +36,8 @@ import sys
 
 RU_ALPHABET = "абвгдеёжзийклмнопрстуфхцчшщъыьэюя"
 EN_ALPHABET = "abcdefghijklmnopqrstuvwxyz"
+# Longest Russian affix form kept; dictionary bases are kept at any length.
+RU_EXPANDED_MAX_LEN = 11
 
 
 def clean(word, alphabet):
@@ -54,25 +62,33 @@ def parse_aff(path):
     return classes
 
 
+_condition_cache = {}
+
+
 def condition_ok(cond, word, kind):
     if cond == ".":
         return True
-    pattern, i = "", 0
-    while i < len(cond):
-        c = cond[i]
-        if c == "[":
-            j = cond.index("]", i)
-            pattern += cond[i:j + 1]
-            i = j + 1
-        elif c == ".":
-            pattern += "."
-            i += 1
-        else:
-            pattern += re.escape(c)
-            i += 1
+    key = (cond, kind)
+    pattern = _condition_cache.get(key)
+    if pattern is None:
+        text, i = "", 0
+        while i < len(cond):
+            c = cond[i]
+            if c == "[":
+                j = cond.index("]", i)
+                text += cond[i:j + 1]
+                i = j + 1
+            elif c == ".":
+                text += "."
+                i += 1
+            else:
+                text += re.escape(c)
+                i += 1
+        pattern = re.compile(text + "$" if kind == "SFX" else text)
+        _condition_cache[key] = pattern
     if kind == "SFX":
-        return re.search(pattern + "$", word) is not None
-    return re.match(pattern, word) is not None
+        return pattern.search(word) is not None
+    return pattern.match(word) is not None
 
 
 def read_dic(path):
@@ -87,43 +103,64 @@ def read_dic(path):
     return entries
 
 
-def russian_words(dic_path):
-    words = set()
-    for base, _flags in read_dic(dic_path):
-        word = clean(base, RU_ALPHABET)
-        if word:
-            words.add(word)
-    return words
+def expand_words(dic_path, aff_path, alphabet, expanded_max_len=None):
+    """Dictionary bases plus their affix forms.
 
-
-def english_words(dic_path, aff_path):
+    A base is always kept (subject to clean()); an affix form is kept
+    only when it is at most expanded_max_len letters, if that is set.
+    Prefix+suffix combinations are generated where both rules carry
+    the cross-product flag.
+    """
     classes = parse_aff(aff_path)
     words = set()
     for base, flags in read_dic(dic_path):
-        forms = {base}
+        word = clean(base, alphabet)
+        if word:
+            words.add(word)
+        prefixes = []  # (add, stem, cross_product)
+        suffixes = []  # (stem, add, cross_product)
         for flag in flags:
             for kind in ("PFX", "SFX"):
                 if (kind, flag) not in classes:
                     continue
-                _cross, rules = classes[(kind, flag)]
+                cross, rules = classes[(kind, flag)]
                 for strip, add, cond in rules:
                     if not condition_ok(cond, base, kind):
                         continue
+                    add = "" if add == "0" else add
                     if kind == "SFX":
                         if strip != "0" and not base.endswith(strip):
                             continue
                         stem = base[:-len(strip)] if strip != "0" else base
-                        forms.add(stem + ("" if add == "0" else add))
+                        suffixes.append((stem, add, cross))
                     else:
                         if strip != "0" and not base.startswith(strip):
                             continue
                         stem = base[len(strip):] if strip != "0" else base
-                        forms.add(("" if add == "0" else add) + stem)
+                        prefixes.append((add, stem, cross))
+        forms = [add + stem for add, stem, _ in prefixes]
+        forms += [stem + add for stem, add, _ in suffixes]
+        # cross-product: the suffix stem still carries whatever the
+        # prefix rule stripped from the front of the base — drop it
+        forms += [p_add + s_stem[len(base) - len(p_stem):] + s_add
+                  for p_add, p_stem, p_cross in prefixes if p_cross
+                  for s_stem, s_add, s_cross in suffixes if s_cross
+                  if len(s_stem) >= len(base) - len(p_stem)]
         for form in forms:
-            word = clean(form, EN_ALPHABET)
-            if word:
+            word = clean(form, alphabet)
+            if word and (expanded_max_len is None
+                         or len(word) <= expanded_max_len):
                 words.add(word)
     return words
+
+
+def russian_words(dic_path, aff_path):
+    return expand_words(dic_path, aff_path, RU_ALPHABET,
+                        expanded_max_len=RU_EXPANDED_MAX_LEN)
+
+
+def english_words(dic_path, aff_path):
+    return expand_words(dic_path, aff_path, EN_ALPHABET)
 
 
 def front_code(words):
@@ -147,10 +184,10 @@ def main(argv):
     if len(argv) < 5:
         print(__doc__)
         return 2
-    ru_dic, _ru_aff, en_dic, en_aff = argv[1:5]
+    ru_dic, ru_aff, en_dic, en_aff = argv[1:5]
     output = argv[5] if len(argv) > 5 else "Assets/layout-words.gz"
 
-    ru = russian_words(ru_dic)
+    ru = russian_words(ru_dic, ru_aff)
     en = english_words(en_dic, en_aff)
 
     payload = b"LGWD1" + struct.pack("<ii", len(ru), len(en)) \

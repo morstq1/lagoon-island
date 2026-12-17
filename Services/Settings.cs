@@ -291,6 +291,9 @@ public sealed class Settings
     public List<string> GameStatsApps { get; set; } = [];
     public bool Karaoke { get; set; } = true;
     public bool MirrorNotifications { get; set; } = true;
+    /// <summary>How messages arrive: "island" (default — toast in the pill) or "system"
+    /// (ordinary Windows notifications; the island only counts unread and keeps history).</summary>
+    public string NotifyDisplay { get; set; } = "island";
     public bool MirrorAllApps { get; set; }
     public string CalendarIcs { get; set; } = "";
     /// <summary>Files parked on the shelf (paths only, the files stay where they are).</summary>

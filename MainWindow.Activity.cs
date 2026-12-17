@@ -148,6 +148,7 @@ public partial class MainWindow
         if (verdict == NotifyVerdict.Muted) return;   // a muted app: ignored altogether
         _unread++;
         Log.Write("taskbar blink: " + name);
+        if (_settings.NotifyDisplay == "system") return;   // Windows shows it; island only counts
         if (FocusMode.IsOn || verdict == NotifyVerdict.Quiet) return;   // quiet: only the counter grows
         FlashEdge(app);
         FireEventFx(IslandEvent.Notification);

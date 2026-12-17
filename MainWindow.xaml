@@ -1686,6 +1686,15 @@
                     <CheckBox x:Name="EssHoverSwitch" Style="{StaticResource Switch}" Click="EssBehavior_Click" Content="Раскрывать при наведении"/>
                     <CheckBox x:Name="EssYieldSwitch" Style="{StaticResource Switch}" Click="EssBehavior_Click" Content="Уступать курсору"/>
                     <CheckBox x:Name="EssAutostartSwitch" Style="{StaticResource Switch}" Click="EssAutostart_Click" Content="Запускать вместе с Windows"/>
+                    <DockPanel Margin="0,4,0,0">
+                      <TextBlock Text="Сообщения приходят" FontSize="13" VerticalAlignment="Center"/>
+                      <Border Background="{DynamicResource TileBg}" CornerRadius="13" Padding="2" HorizontalAlignment="Right">
+                        <StackPanel Orientation="Horizontal">
+                          <RadioButton x:Name="EssNotifyIsland" Style="{StaticResource Segment}" GroupName="EssNotify" Content="В острове" Checked="EssNotify_Checked"/>
+                          <RadioButton x:Name="EssNotifySystem" Style="{StaticResource Segment}" GroupName="EssNotify" Content="Системно" Checked="EssNotify_Checked"/>
+                        </StackPanel>
+                      </Border>
+                    </DockPanel>
                   </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Tile}">

@@ -28,6 +28,8 @@ public partial class MainWindow
             EssYieldSwitch.IsChecked = _settings.YieldToCursor;
             EssAutostartSwitch.IsChecked = Autostart.IsEnabled;
             EssAutoUpdateSwitch.IsChecked = _settings.AutoUpdateCheck;
+            EssNotifyIsland.IsChecked = _settings.NotifyDisplay != "system";
+            EssNotifySystem.IsChecked = _settings.NotifyDisplay == "system";
 
             EssPositionBox.Items.Clear();
             foreach (var (id, name) in new[]
@@ -110,6 +112,13 @@ public partial class MainWindow
         if (_fillingEssentials || _settingsLoading) return;
         if (EssLanguageBox.SelectedItem is LanguageOption opt && opt.Code != _settings.Language)
             SwitchLanguage(opt.Code);
+    }
+
+    private void EssNotify_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_fillingEssentials || _settingsLoading || !IsLoaded) return;
+        _settings.NotifyDisplay = EssNotifySystem.IsChecked == true ? "system" : "island";
+        _settings.Save();
     }
 
     private void EssGoLook_Click(object sender, RoutedEventArgs e) => OpenSettingsSection(1);

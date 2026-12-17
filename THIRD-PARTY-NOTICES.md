@@ -4,9 +4,12 @@ Lagoon itself is MIT-licensed (see `LICENSE`). The built-in word lists used
 by the automatic layout switcher (`Assets/layout-words.gz`, embedded in the
 assembly) are derived from the Hunspell dictionaries below. The derivation
 is a modified version of the original data: words were lowercased, filtered
-to plain letters of the language (2–24 characters), the English bases were
-expanded through the affix rules, and the result was sorted, front-coded
-and gzipped (see `tools/build-layout-dictionary.py`).
+to plain letters of the language (2–24 characters), both the Russian and
+the English bases were expanded through the affix rules (Russian affix
+forms longer than 11 letters were dropped; English prefix+suffix
+cross-products are included), and the result was sorted, front-coded
+and gzipped (see `tools/build-layout-dictionary.py`). The shipped lists
+hold 899,063 Russian and 87,950 English forms.
 
 ## Russian dictionary
 

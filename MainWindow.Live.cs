@@ -437,6 +437,7 @@ public partial class MainWindow
             var verdict = NotifyVerdictFor(m.App);
             if (verdict == NotifyVerdict.Muted) continue;   // a muted app: ignored altogether
             _unread++;
+            if (_settings.NotifyDisplay == "system") continue;   // Windows shows it; island only counts
             if (FocusMode.IsOn || verdict == NotifyVerdict.Quiet) continue; // quiet: only the counter grows
             Brush? badge = m.Logo != null ? new ImageBrush(m.Logo) { Stretch = Stretch.UniformToFill } : null;
             var msg = m;
