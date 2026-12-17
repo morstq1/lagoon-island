@@ -25,7 +25,7 @@ public class LayoutSwitcherTests
     [InlineData("rfr", "как")]
     [InlineData("xnj", "что")]
     // dictionary words: the typed form looks plausible, only the built-in
-    // Russian dictionary (~146k words) knows the other reading is real
+    // Russian dictionary (~899k forms) knows the other reading is real
     [InlineData(",b,kbjntrf", "библиотека")]
     [InlineData("rkfdbfnehf", "клавиатура")]
     [InlineData("vjybnjh", "монитор")]
@@ -83,7 +83,7 @@ public class LayoutSwitcherTests
     [InlineData("ерфтлы", "thanks")]
     [InlineData("сщьзгеук", "computer")]
     [InlineData("пп", "gg")]
-    // dictionary words from the built-in English list (~86k with affix forms)
+    // dictionary words from the built-in English list (~88k with affix forms)
     [InlineData("цштвщцы", "windows")]
     [InlineData("лунищфкв", "keyboard")]
     [InlineData("вшсешщтфкн", "dictionary")]
@@ -488,7 +488,7 @@ public class LayoutSwitcherTests
 
     [Fact]
     public void BuiltInDictionaryIsLoaded() =>
-        // ~146k Russian + ~86k English words in the embedded resource
+        // ~899k Russian + ~88k English word forms in the embedded resource
         Assert.True(LayoutSwitcher.DictionaryWordCount > 200_000,
             $"dictionary has only {LayoutSwitcher.DictionaryWordCount} words");
 
@@ -499,7 +499,8 @@ public class LayoutSwitcherTests
     [InlineData("клавиатура", false, true)]
     [InlineData("работа", false, true)]
     [InlineData("абажур", false, true)]       // first Russian entry
-    [InlineData("ёршик", false, true)]        // last Russian entry
+    [InlineData("ёршик", false, true)]
+    [InlineData("ёршику", false, true)]       // last Russian entry
     [InlineData("ркф", false, false)]
     [InlineData("windows", false, false)]
     [InlineData("windows", true, true)]

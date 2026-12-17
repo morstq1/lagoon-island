@@ -12,7 +12,7 @@ namespace Lagoon.Services;
 /// punctuation): the island deletes it, switches the keyboard layout and types it again correctly.
 /// Only the Russian/English pair, only in other programs (never in Lagoon itself, never in
 /// password fields), and only when the word clearly looks like the other language — a list of
-/// common words, built-in Russian/English dictionaries (~232k words, embedded compressed)
+/// common words, built-in Russian/English dictionaries (~987k word forms, embedded compressed)
 /// and a plausibility check, so correct text is left alone.
 /// </summary>
 public static class LayoutSwitcher
@@ -514,18 +514,20 @@ public static class LayoutSwitcher
 
     internal static int BuiltInNeverConvertCount => NeverConvert.Count;
 
-    // Built-in dictionaries of correct words: ~146k Russian and ~86k English
-    // (Hunspell word lists, see THIRD-PARTY-NOTICES.md), front-coded and
-    // gzipped into an embedded resource (~0.5 MB). Loaded once, lazily, on
-    // the first word check; if anything goes wrong the lists stay empty and
-    // the common-word lists plus the plausibility check still work.
+    // Built-in dictionaries of correct words: ~899k Russian forms (full
+    // paradigms, expanded forms capped at 11 letters) and ~88k English
+    // (Hunspell word lists, see THIRD-PARTY-NOTICES.md and
+    // tools/build-layout-dictionary.py), front-coded and gzipped into an
+    // embedded resource (~0.8 MB). Loaded once, lazily, on the first word
+    // check; if anything goes wrong the lists stay empty and the
+    // common-word lists plus the plausibility check still work.
     //
-    // The words are NOT unpacked into 232k strings (that was ~11 MB of RAM
-    // for a word check that runs once per typed word). The decompressed
-    // front-coded bytes stay as they are (~1.8 MB for both languages) with
-    // a sparse index: every 128th word decoded, so a lookup binary-searches
-    // the index and then decodes at most 128 entries. Same answers, about
-    // 9 MB less memory.
+    // The words are NOT unpacked into ~987k strings (that would be tens of
+    // MB of RAM for a word check that runs once per typed word). The
+    // decompressed front-coded bytes stay as they are (~5.1 MB for both
+    // languages) with a sparse index: every 128th word decoded, so a
+    // lookup binary-searches the index and then decodes at most 128
+    // entries. Same answers, far less memory.
     private static readonly Lazy<(WordList Ru, WordList En)> DictionaryWords =
         new(LoadDictionaryWords);
 
@@ -546,9 +548,9 @@ public static class LayoutSwitcher
                 .GetManifestResourceStream("Lagoon.layout-words.gz");
             if (resource == null) return (WordList.Empty, WordList.Empty);
             using var gzip = new GZipStream(resource, CompressionMode.Decompress);
-            // presized: growing by doubling would copy the ~1.8 MB several times
+            // presized: growing by doubling would copy the ~5.1 MB several times
             // and leave the freed pages in the working set
-            using var buffer = new MemoryStream(2_000_000);
+            using var buffer = new MemoryStream(5_200_000);
             gzip.CopyTo(buffer);
             var data = buffer.ToArray();
             // header: "LGWD1" + int32 ru count + int32 en count, then
@@ -593,7 +595,7 @@ public static class LayoutSwitcher
             var offsets = new List<int>((count + BlockSize - 1) / BlockSize);
             var words = new List<string>(offsets.Capacity);
             // two reused buffers, swapped: allocating a fresh byte[] per word
-            // (232k of them) churned the GC heap at warmup and the touched
+            // (~987k of them) churned the GC heap at warmup and the touched
             // pages stayed in the working set long after
             var current = new byte[64];
             var next = new byte[64];
@@ -794,34 +796,64 @@ public static class LayoutSwitcher
     internal static bool IsT9Protected(string word) =>
         T9Protected.Contains(word) || IsNeverConvert(word);
 
+    // Everyday words in their correct form, derived from the common
+    // mistyping lists above (TypedInEnglish read in Russian, TypedInRussian
+    // read in English). Only FindTypoCorrection uses them, to break ties
+    // between correction candidates, so they are built lazily on the first
+    // ambiguous typo rather than at class load.
+    private static readonly Lazy<(HashSet<string> Ru, HashSet<string> En)> CommonWords =
+        new(BuildCommonWords);
+
+    private static (HashSet<string> Ru, HashSet<string> En) BuildCommonWords()
+    {
+        var enToRu = new Dictionary<char, char>();
+        var ruToEn = new Dictionary<char, char>();
+        foreach (var (en, ru) in LetterKeys.Values)
+        {
+            enToRu[en] = ru;
+            ruToEn[ru] = en;
+        }
+        HashSet<string> Convert(IEnumerable<string> words, Dictionary<char, char> map) =>
+            words.Select(w => new string(
+                w.Select(c => map.TryGetValue(c, out var mapped) ? mapped : c).ToArray()))
+                .ToHashSet();
+        return (Convert(TypedInEnglish, enToRu), Convert(TypedInRussian, ruToEn));
+    }
+
     /// <summary>
     /// The one obvious correction for a typo, or null. Deliberately cautious:
-    /// only a transposed pair, a missing letter or an extra letter, and only
-    /// when exactly one dictionary word is that close. Letter replacement is
-    /// not offered — the dictionary holds word bases, so a valid form it
-    /// lacks ("работу", "какая") is one replacement away from a different
-    /// real word ("работа", "какао") and must not be "fixed" into it.
+    /// only a transposed pair, a missing letter or an extra letter. Letter
+    /// replacement is not offered — a valid form the dictionary lacks is one
+    /// replacement away from a different real word and must not be "fixed"
+    /// into it. When several dictionary words are that close, the everyday
+    /// one wins if exactly one candidate is a common word: since the
+    /// dictionary grew full Russian paradigms (~899k forms), obscure
+    /// inflected forms compete with the obvious correction ("привте" is one
+    /// edit from both "привет" and "прите", "привеет" from "привет" and
+    /// "привете"), and giving up on every ambiguity would stop fixing the
+    /// most common typos. A tie with no common word, or with two, is still
+    /// left alone ("adress" could be "dress" or "address").
     /// </summary>
     internal static string? FindTypoCorrection(string word, bool english)
     {
         if (word.Length < 4 || IsT9Protected(word) || IsKnownWord(word, english)) return null;
         string alphabet = english ? "abcdefghijklmnopqrstuvwxyz" : "абвгдеёжзийклмнопрстуфхцчшщъыьэюя";
-        string? found = null;
-        bool Consider(string variant)
+        var candidates = new HashSet<string>();
+        void Consider(string variant)
         {
-            if (variant == word || !IsKnownWord(variant, english)) return false;
-            if (found != null && found != variant) return true;   // ambiguous: give up
-            found = variant;
-            return false;
+            if (variant != word && IsKnownWord(variant, english)) candidates.Add(variant);
         }
         for (int i = 0; i + 1 < word.Length; i++)   // transposed neighbours: "привте" -> "привет"
-            if (Consider(word[..i] + word[i + 1] + word[i] + word[(i + 2)..])) return null;
+            Consider(word[..i] + word[i + 1] + word[i] + word[(i + 2)..]);
         for (int i = 0; i < word.Length; i++)       // an extra letter: "привеет" -> "привет"
-            if (Consider(word[..i] + word[(i + 1)..])) return null;
+            Consider(word[..i] + word[(i + 1)..]);
         for (int i = 0; i <= word.Length; i++)      // a missing letter: "компютер" -> "компьютер"
             foreach (char c in alphabet)
-                if (Consider(word[..i] + c + word[i..])) return null;
-        return found;
+                Consider(word[..i] + c + word[i..]);
+        if (candidates.Count <= 1) return candidates.FirstOrDefault();
+        var common = english ? CommonWords.Value.En : CommonWords.Value.Ru;
+        var everyday = candidates.Where(common.Contains).ToList();
+        return everyday.Count == 1 ? everyday[0] : null;
     }
 
     /// <summary>Apply the typed word's case pattern to its correction (first letter).</summary>
@@ -956,6 +988,7 @@ public static class LayoutSwitcher
             try
             {
                 _ = DictionaryWordCount;
+                _ = CommonWords.Value;   // T9 tie-break sets: same reason, not in the hook
                 // the decompress/index peak is over: hand its pages back now
                 // instead of letting them sit in the working set all day
                 GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);

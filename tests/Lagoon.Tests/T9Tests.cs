@@ -6,7 +6,11 @@ namespace Lagoon.Tests;
 public class T9Tests
 {
     // a transposed pair, a missing letter and an extra letter are fixed
-    // when exactly one dictionary word is that close
+    // when exactly one dictionary word is that close — or when several
+    // are, but exactly one of them is an everyday word: since the
+    // dictionary grew full Russian paradigms, "привте" is also one edit
+    // from "прите" and "привеет" from "привете", and "helo" from "helot",
+    // but the common word ("привет"/"hello") is the obvious correction
     [Theory]
     [InlineData("привте", false, "привет")]
     [InlineData("компютер", false, "компьютер")]
@@ -14,6 +18,7 @@ public class T9Tests
     [InlineData("клавиаутра", false, "клавиатура")]
     [InlineData("libary", true, "library")]
     [InlineData("freind", true, "friend")]
+    [InlineData("helo", true, "hello")]
     public void TyposAreFixed(string word, bool english, string expected) =>
         Assert.Equal(expected, LayoutSwitcher.FindTypoCorrection(word, english));
 
@@ -32,7 +37,7 @@ public class T9Tests
     [InlineData("пацаны", false)]
     [InlineData("hello", true)]
     [InlineData("windows", true)]
-    [InlineData("helo", true)]         // ambiguous: hero/help/hello/halo
+    [InlineData("adress", true)]       // ambiguous, no everyday winner: dress/address
     [InlineData("пк", false)]          // exceptions stay exceptions
     public void CorrectAndSlangWordsAreLeftAlone(string word, bool english) =>
         Assert.Null(LayoutSwitcher.FindTypoCorrection(word, english));

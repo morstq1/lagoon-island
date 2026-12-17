@@ -174,7 +174,9 @@ public partial class MainWindow
         _updateCts?.Cancel();
     }
 
-    private async Task StartUpdate()
+    private async Task StartUpdate() => await StartUpdate(retried: false);
+
+    private async Task StartUpdate(bool retried)
     {
         if (_update == null || _updating) return;
         if (!CanUpdateInPlace)
@@ -183,6 +185,15 @@ public partial class MainWindow
             return;
         }
         var info = _update;
+        // releases are replaced in place (only the latest stays on GitHub): a cached
+        // UpdateInfo can point at a deleted asset and the download answers 404.
+        // Re-check right before downloading and take the fresh release if it moved.
+        try
+        {
+            var fresh = await Updater.CheckAsync();
+            if (fresh != null && fresh.Tag != info.Tag) { _update = fresh; info = fresh; }
+        }
+        catch { /* offline/rate-limited: try the cached info, the retry below covers a 404 */ }
         _updating = true;
         _updateCts = new CancellationTokenSource();
         var ct = _updateCts.Token;
@@ -250,6 +261,16 @@ public partial class MainWindow
             UpdateStatus.Text = HomeUpdateSub.Text = L.T("Обновление отменено");
             ShowToast("", L.T("Обновление отменено"), null);
             ResetUpdateUi();
+        }
+        catch (System.Net.Http.HttpRequestException ex) when (!retried &&
+               ex.StatusCode is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.Gone)
+        {
+            // the release we cached was replaced and its asset deleted (404): one
+            // fresh check and one retry with the current release instead of failing
+            Log.Write("update: cached release gone (" + (int?)ex.StatusCode + "), re-checking");
+            ResetUpdateUi();
+            try { _update = await Updater.CheckAsync() ?? _update; } catch { }
+            await StartUpdate(retried: true);
         }
         catch (Exception ex)
         {

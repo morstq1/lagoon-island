@@ -6,6 +6,8 @@ All notable changes to Lagoon. Русская версия каждого пун
 
 - **Messages:** choose how they arrive — «In the island» (default, toast in the pill) or «System» (ordinary Windows notifications; the island only counts unread and keeps history). Settings → Essentials.
 - **Auto-layout dictionary ×4.26:** 987,013 word forms instead of 231,956 (full Russian paradigms from the same BSD-3 Hunspell source), still under a megabyte packed.
+- **Updater:** re-checks the latest release right before downloading and retries once on 404 — a cached release replaced on GitHub no longer breaks the update.
+- **Обновление:** перепроверяет последний релиз перед скачиванием и повторяет один раз при 404 — заменённый на GitHub релиз больше не ломает обновление.
 - **Сообщения:** выбор, как они приходят — «В острове» (по умолчанию, тост в пилюле) или «Системно» (обычные уведомления Windows; остров только считает непрочитанные и ведёт историю). Настройки → «Важно».
 - **Словарь автораскладки ×4,26:** 987 013 словоформ вместо 231 956 (полные русские парадигмы из того же BSD-3 источника), в упакованном виде меньше мегабайта.
 
