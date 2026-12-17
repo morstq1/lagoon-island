@@ -1,0 +1,25 @@
+PASS: 14 page buttons + settings gear; same tab IDs, dimensions, gap, vector path template, no dots/overflow, both expanded garlands suppressed
+PASS: original source preservation; only 15 whitelisted originals changed; all other source files identical
+  App.xaml
+  Build-Lagoon-PC.ps1
+  CHANGELOG.md
+  Lagoon.csproj
+  MainWindow.Atmosphere.cs
+  MainWindow.Customize.cs
+  MainWindow.Essentials.cs
+  MainWindow.Glass.cs
+  MainWindow.Position.cs
+  MainWindow.xaml
+  MainWindow.xaml.cs
+  Services/WeatherService.cs
+  Views/RubberStack.cs
+  Views/SeasonView.cs
+  installer/Lagoon.iss
+Assets/lang: 2164 reference keys, 6 languages
+launcher/Assets/lang: 68 reference keys, 6 languages
+\bGetDefaultAudioEndpoint\s*\(\s*DataFlow\.Capture {'Services/AudioService.cs': 2}
+\bEnumerateAudioEndPoints\s*\(\s*DataFlow\.Capture {}
+\bWithLoopbackCapture\s*\( {}
+\bGetSystemAudioCaptureDevices\s*\( {'Services/ScreenRecording.cs': 1}
+\bnew\s+WaveIn\b {'Services/GeminiLiveVoice.cs': 1}
+Static capture API inventory: PASS (not runtime evidence)

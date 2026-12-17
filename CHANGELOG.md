@@ -2,6 +2,13 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.21.5 — 2026-12-17
+
+- **Navigation, final form:** one centered row of 14 tabs 29×30 with a 2-DIP gap, vector icons and a single rubber selection; Settings is a visible gear; no dots, title, burger or overflow. Both garland strings hide while the island is expanded.
+- **Навигация в финальном виде:** один центральный ряд из 14 вкладок 29×30 с зазором 2, векторные иконки и единая резиновая подсветка; настройки — видимая шестерёнка; без точек, заголовка, бургера и «Ещё». Обе гирлянды скрываются в развёрнутом острове.
+- **Launcher button no longer freezes the island:** starting LagoonLauncher.exe and moving the downloaded file now happen in the background (Windows/antivirus inspecting a 65 MB exe blocked the UI thread), download progress updates every 5%, three-minute timeout, honest toast on failure.
+- **Кнопка лаунчера больше не вешает остров:** запуск LagoonLauncher.exe и перенос скачанного файла теперь в фоне (проверка 65-МБ exe Windows и антивирусом блокировала UI-поток), прогресс скачивания раз в 5%, таймаут три минуты, честный тост при ошибке.
+
 ## 2.21.4 — 2026-12-17
 
 - **Navigation reverted:** the tab strip is back to the 2.20.5 look — all tabs equal 29×30 with a 2px gap, the rubber pill under the active tab, dots and page name at rest, no burger header and no separate strip. Everything else from 2.21.x stays: microphone, Telegram, notch, Essentials, message sound and display choice, the ×4 dictionary.

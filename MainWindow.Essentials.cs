@@ -8,8 +8,6 @@ namespace Lagoon;
 /// Settings → «Важно»: the handful of settings people actually reach for, in one place.
 /// Every control here drives the same setting as its full section — nothing is duplicated
 /// in storage, and RefreshEssentials keeps both copies in step.
-/// Also the compact tab strip: eight main tabs stay visible, the rest live behind «Ещё»
-/// (the active secondary tab shows itself so the strip always says where you are).
 /// </summary>
 public partial class MainWindow
 {

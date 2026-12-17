@@ -226,8 +226,6 @@ public partial class MainWindow
         bool top = Place == IslandPlace.Top;
         if (HideMenuItem != null)
             HideMenuItem.Header = L.T(top ? "Спрятать (смахнуть вверх)" : "Спрятать остров");
-        if (HideHeaderButton != null)
-            HideHeaderButton.ToolTip = L.T(top ? "Спрятать (или смахните вверх)" : "Спрятать (или смахните за край)");
         if (AlignButton != null)
             AlignButton.ToolTip = L.T(top ? "Поставить остров ровно по центру вверху экрана" : "Поставить остров ровно посередине его края");
     }

@@ -31,35 +31,38 @@ public partial class MainWindow
             // already here: beside the island (installer/portable put it there), or the
             // fallback folder a previous download landed in when beside was not writable
             foreach (var path in new[] { LauncherBesideIsland, LauncherFallback })
-                if (File.Exists(path)) { StartLauncher(path); return; }
+                if (File.Exists(path)) { await StartLauncherAsync(path); return; }
 
             ShowToast("\uE7FC", L.T("Открыть Lagoon Launcher"),
                       L.T("Скачиваю лаунчер…"), ms: 60000, keep: true);
             int shown = -1;
             var progress = new Progress<double>(p =>
             {
-                int pct = (int)(p * 100);
+                int pct = (int)(p * 100) / 5 * 5;   // every 5%: a toast rebuild per percent churned the UI
                 if (pct == shown) return;
                 shown = pct;
                 ShowToast("\uE7FC", L.T("Открыть Lagoon Launcher"),
                           L.F("Скачиваю лаунчер… {0}%", pct), ms: 60000, keep: true);
             });
-            var downloaded = await Updater.DownloadLauncherAsync(progress);
+            using var downloadCts = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+            var downloaded = await Updater.DownloadLauncherAsync(progress, downloadCts.Token);
 
-            string target = LauncherBesideIsland;
-            try { File.Move(downloaded, target, overwrite: true); }
-            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+            // moving a 65 MB exe can take a while (antivirus scans it): never on the UI thread
+            var (target, fellBack) = await Task.Run(() =>
             {
-                // the island's folder is not writable (e.g. Program Files): keep the
-                // launcher in the user's own Lagoon folder instead, and say so honestly
-                Log.Write("launcher: beside the island not writable (" + ex.GetType().Name + "), using AppData");
-                target = LauncherFallback;
-                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                File.Move(downloaded, target, overwrite: true);
+                try { File.Move(downloaded, LauncherBesideIsland, overwrite: true); return (LauncherBesideIsland, false); }
+                catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+                {
+                    Log.Write("launcher: beside the island not writable (" + ex.GetType().Name + "), using AppData");
+                    Directory.CreateDirectory(Path.GetDirectoryName(LauncherFallback)!);
+                    File.Move(downloaded, LauncherFallback, overwrite: true);
+                    return (LauncherFallback, true);
+                }
+            });
+            if (fellBack)
                 ShowToast("\uE7FC", L.T("Открыть Lagoon Launcher"),
                           L.T("Лаунчер сохранён в папку Lagoon в AppData"), ms: 5000);
-            }
-            StartLauncher(target);
+            await StartLauncherAsync(target);
         }
         catch (Exception ex)
         {
@@ -70,13 +73,16 @@ public partial class MainWindow
         finally { _launcherBusy = false; }
     }
 
-    private void StartLauncher(string path)
+    private async Task StartLauncherAsync(string path)
     {
-        Process.Start(new ProcessStartInfo(path)
+        // Process.Start with UseShellExecute can block for seconds while Windows and the
+        // antivirus inspect a 65 MB exe — on the UI thread that froze the whole island
+        // («Lagoon не отвечает»). Start it in the background; the island stays alive.
+        await Task.Run(() => Process.Start(new ProcessStartInfo(path)
         {
             UseShellExecute = true,
             WorkingDirectory = Path.GetDirectoryName(path) ?? AppContext.BaseDirectory,
-        });
+        }));
         Log.Write("launcher: started " + path);
         if (_mode != Mode.Compact) SetMode(Mode.Compact);
     }

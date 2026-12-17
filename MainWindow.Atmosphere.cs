@@ -52,8 +52,15 @@ public partial class MainWindow
         NewYearLayer.Reduced = AtmosphereReduced;
         NewYearLayer.Compact = _mode is Mode.Compact or Mode.Toast or Mode.Claude;
         NewYearLayer.Docked = DockedNow;
-        // the «Зима» scene has its own garland along the top: two strings at once looked like clutter
-        NewYearLayer.SuppressGarland = Season.Kind == "winter" && Season.Visibility == Visibility.Visible;
+        // No string over expanded navigation; the winter scene owns the compact string when present.
+        bool navigationVisible = _mode == Mode.Expanded || ExpandedView.Visibility == Visibility.Visible;
+        if (Season.SuppressGarland != navigationVisible)
+        {
+            Season.SuppressGarland = navigationVisible;
+            Season.InvalidateVisual();
+        }
+        NewYearLayer.SuppressGarland = navigationVisible ||
+            (Season.Kind == "winter" && Season.Visibility == Visibility.Visible);
         NewYearLayer.Radius = Radius(Math.Max(12, Island.ActualHeight));
         if (on) NewYearLayer.InvalidateVisual();
         UpdateAtmosphereTimer();

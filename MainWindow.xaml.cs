@@ -233,6 +233,11 @@ public partial class MainWindow : Window
             {
                 await Task.Delay(1500);
                 if (action.StartsWith("lang:")) { SwitchLanguage(action[5..]); return; }   // test the language switch
+                if (action == "navcheck")
+                {
+                    await RunNavigationCheckAsync(args.ElementAtOrDefault(r + 2) ?? System.IO.Path.Combine(System.IO.Path.GetTempPath(), "lagoon-navigation"));
+                    return;
+                }
                 if (action == "themeswitch")   // test (2.1): glass themes switched over a page that stands still: the picture shown where the theme has one, gone where it has none
                 {
                     Settings.ReadOnly = true;
@@ -463,7 +468,7 @@ public partial class MainWindow : Window
                     _settings.TabOrder = ["TabHome", "TabNotes", "TabMusic", "TabTimer", "TabClip", "TabSystem"]; _settings.HiddenTabs = ["TabChat", "TabCalendar", "TabWeather"];
                     ApplyTabLayout();
                     TabSystem.IsChecked = true; await Task.Delay(2500);
-                    ShowTabIcons(true, false); await Task.Delay(600); Shot("5-system-mixer-tabs");
+                    await Task.Delay(600); Shot("5-system-mixer-tabs");
                     Log.Write($"customize: tabs shown={string.Join(",", PageTabs.Select(t => t.Name))}");
                     Application.Current.Shutdown();
                     return;
@@ -998,42 +1003,28 @@ public partial class MainWindow : Window
                     Application.Current.Shutdown();
                     return;
                 }
-                if (action == "livecheck")   // test (2.0.1): page dots vs tab icons, closing cards under the cursor, the command bar's shortcut (nothing is saved)
+                if (action == "livecheck")   // test: persistent tab icons, closing cards under the cursor, the command bar's shortcut (nothing is saved)
                 {
                     Settings.ReadOnly = true;
                     Island.IsHitTestVisible = false; _settings.ExpandOnHover = false;
                     await Task.Delay(3000);
                     _pinnedOpen = true; Expand(); await Task.Delay(900);
-                    string Dots() => string.Join(",", DotsRow.Children.OfType<UIElement>().Select(d => d.Opacity.ToString("0.0")));
-                    string Icons() => string.Join(",", PageTabs.Select(t => t.Opacity.ToString("0.0")));
-                    bool Overlap() => DotsRow.Children.OfType<UIElement>().Any(d => d.Opacity > 0.05) && PageTabs.Any(t => t.Opacity > 0.05);
                     void Report(string what)
                     {
-                        Log.Write($"livecheck: dots {what}: dots [{Dots()}], icons [{Icons()}] -> {(Overlap() ? "FAIL: dots over icons" : "ok")}");
-                        // the pill under the tabs sits on the chosen tab (its layout place, not a frame of its scale animation)
                         var chosen = PageTabs.FirstOrDefault(t => t.IsChecked == true);
-                        if (chosen == null || chosen.Opacity < 0.5) return;
+                        bool visible = PageTabs.All(t => t.IsVisible && t.Opacity == 1 && t.IsEnabled);
+                        Log.Write($"livecheck: tabs {what}: {PageTabs.Length}, visible={visible} -> {(visible ? "ok" : "FAIL")}");
+                        if (chosen == null) return;
                         var at = VisualTreeHelper.GetOffset(chosen);
                         var pill = TabStrip.TestState;
                         double off = Math.Max(Math.Abs(pill.From - at.X), Math.Abs(pill.To - (at.X + chosen.ActualWidth)));
-                        Log.Write($"livecheck: pill {what}: {pill.From:0}…{pill.To:0}{(pill.Moving ? " (moving)" : "")}, tab {at.X:0}…{at.X + chosen.ActualWidth:0} -> {(off <= 2 ? "ok" : pill.Moving ? "still on its way" : $"FAIL: off by {off:0} px")}");
+                        Log.Write($"livecheck: pill {what}: {(off <= 2 ? "ok" : $"FAIL: off by {off:0} px")}");
                     }
-                    // A5: icons always, then the layout changed (a tab hidden, the order changed), then shown again
-                    var mode = _settings.TabIcons; var hidden = _settings.HiddenTabs.ToList(); var order = _settings.TabOrder.ToList();
-                    _settings.TabIcons = "always"; ApplyTabIconsMode(); await Task.Delay(400); Report("always, start");
-                    _settings.HiddenTabs = [.. hidden, "TabWeather"]; ApplyTabLayout(); await Task.Delay(400); Report("always, a tab hidden");
-                    _settings.TabOrder = [.. OrderedTabs().Select(t => t.Name).Reverse()]; ApplyTabLayout(); await Task.Delay(400); Report("always, order reversed");
-                    await Task.Delay(1500); Report("always, order reversed, 2 s later");
-                    _settings.HiddenTabs = hidden; _settings.TabOrder = order; ApplyTabLayout(); await Task.Delay(400); Report("always, back");
-                    await Task.Delay(1500); Report("always, back, 2 s later");
-                    _settings.TabIcons = "hover"; ApplyTabIconsMode(); await Task.Delay(400); Report("hover, mouse away");
-                    _settings.HiddenTabs = [.. hidden, "TabWeather"]; ApplyTabLayout(); await Task.Delay(400);
-                    ShowTabIcons(true, animate: true); await Task.Delay(700); Report("hover, layout changed while folded, then the mouse came");
-                    _settings.HiddenTabs = hidden; ApplyTabLayout(); ShowTabIcons(false, animate: false); await Task.Delay(400);
-                    ShowTabIcons(true, animate: true); await Task.Delay(600); Report("hover, mouse on the tabs");
-                    _settings.HiddenTabs = [.. hidden, "TabWeather"]; ApplyTabLayout(); await Task.Delay(400); Report("hover, mouse on the tabs, a tab hidden");
-                    ShowTabIcons(false, animate: true); await Task.Delay(600); Report("hover, mouse left");
-                    _settings.HiddenTabs = hidden; ApplyTabLayout(); _settings.TabIcons = mode; ApplyTabIconsMode();
+                    var hidden = _settings.HiddenTabs.ToList(); var order = _settings.TabOrder.ToList();
+                    _settings.HiddenTabs = []; ApplyTabLayout(); await Task.Delay(1500); Report("all tabs");
+                    _settings.HiddenTabs = ["TabWeather"]; ApplyTabLayout(); await Task.Delay(1500); Report("one explicitly hidden");
+                    _settings.TabOrder = [.. OrderedTabs().Select(t => t.Name).Reverse()]; ApplyTabLayout(); await Task.Delay(1500); Report("order reversed");
+                    _settings.HiddenTabs = hidden; _settings.TabOrder = order; ApplyTabLayout(); await Task.Delay(1500); Report("restored");
                     // A7: five cards, closed one by one under the cursor, then Clear all; the island must neither fold nor shrink
                     TabHome.IsChecked = true; await Task.Delay(400);
                     for (int i = 0; i < 5; i++) HomeMissed.Add(new("", null, "Card " + i, "body", DateTime.Now, null));
@@ -1115,15 +1106,13 @@ public partial class MainWindow : Window
                     Application.Current.Shutdown();
                     return;
                 }
-                if (action == "menutest2")   // test: the Dynamic menu — the island menu from the ☰ button grows out of a pill, items rise in; the cross; pictures of the menu only (with --cover)
+                if (action == "menutest2")   // test: the Dynamic menu — the island context menu grows out of a pill, items rise in; pictures of the menu only (with --cover)
                 {
                     var dir = args.ElementAtOrDefault(r + 2) ?? System.IO.Path.GetTempPath();
                     Settings.ReadOnly = true;
                     Island.IsHitTestVisible = false; _settings.ExpandOnHover = false;
-                    _settings.MenuButton = true; ApplyLook();
                     await Task.Delay(3500);
                     _pinnedOpen = true; Expand(); await Task.Delay(900);
-                    Log.Write($"menutest2: button visible={MenuButton.IsVisible}, {MenuButton.ActualWidth:0}x{MenuButton.ActualHeight:0}");
                     int shot = 0;
                     void Shot(string what)
                     {
@@ -1148,7 +1137,9 @@ public partial class MainWindow : Window
                         CaptureService.SavePng(rtb, System.IO.Path.Combine(dir, $"menu-{++shot}-{what}.png"));
                     }
                     string St() { var s = Views.MenuMorph.Last; return $"shape {s.W:0}x{s.H:0} r{s.R:0.0} of {s.FullW:0}x{s.FullH:0}, first item {s.Item:0.00}, from {(s.Bottom ? "bottom" : "top")}-{(s.Right ? "right" : "left")}"; }
-                    MenuButton_Click(MenuButton, new RoutedEventArgs());
+                    IslandMenu.PlacementTarget = Island;
+                    IslandMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+                    IslandMenu.IsOpen = true;
                     foreach (var ms in new[] { 40, 80, 120, 200, 400, 900 })
                     {
                         await Task.Delay(ms - (shot == 0 ? 0 : new[] { 40, 80, 120, 200, 400, 900 }[shot - 1]));
@@ -1156,7 +1147,7 @@ public partial class MainWindow : Window
                     }
                     IslandMenu.IsOpen = false;
                     await Task.Delay(500);
-                    Log.Write($"menutest2: closed, menu open={IslandMenu.IsOpen}, cross={MenuToggle.Open}");
+                    Log.Write($"menutest2: closed, menu open={IslandMenu.IsOpen}");
                     Application.Current.Shutdown();
                     return;
                 }
@@ -1363,7 +1354,7 @@ public partial class MainWindow : Window
                     Island.IsHitTestVisible = false; _settings.ExpandOnHover = false;
                     await Task.Delay(3500);
                     _pinnedOpen = true; Expand(); await Task.Delay(600);
-                    TabHome.IsChecked = true; ShowTabIcons(true, animate: false); await Task.Delay(1200);
+                    TabHome.IsChecked = true; await Task.Delay(1200);
                     int shot = 0;
                     void Shot(FrameworkElement el, string what)
                     {
@@ -1410,7 +1401,7 @@ public partial class MainWindow : Window
                         ((RadioButton)SettingsNav.Children[0]).IsChecked = true; await Task.Delay(1200);
                         await Move(SettingsNav, (RadioButton)SettingsNav.Children[3], "settings-down", SettingsNav);
                     }
-                    ShowTabIcons(false, animate: false); await Task.Delay(300);
+                    await Task.Delay(300);
                     Shot(TabArea, "tabs-resting");
                     Application.Current.Shutdown();
                     return;
@@ -3878,13 +3869,14 @@ public partial class MainWindow : Window
                 page.Measure(new Size(page.Width, double.PositiveInfinity));
                 // header 32 + its margins, the page, the bottom margin; a long page stops at a share of
                 // the work area and scrolls inside (PagesScroll) instead of covering the whole screen
-                double want = 8 + 32 + 8 + page.DesiredSize.Height + 10;
+                const double chrome = 6 + 30 + 30 + 6 + 8;
+                double want = chrome + page.DesiredSize.Height;
                 double work = _hwnd != IntPtr.Zero
                     ? System.Windows.Forms.Screen.FromHandle(_hwnd).WorkingArea.Height / Dpi
                     : SystemParameters.WorkArea.Height;
                 double height = Services.IslandSizing.ExpandedHeight(want, work, UiScale, IslandTopMargin);
-                PagesScroll.MaxHeight = Math.Max(120, height - (8 + 32 + 8 + 10));
-                return new Size(page.Width + 24, height);
+                PagesScroll.MaxHeight = Math.Max(0, height - chrome);
+                return new Size(page.Width + 36, height);
             }
             case Mode.Toast:
                 return new Size(Math.Clamp(ToastWidth(), 260, 420), 58);
@@ -3918,6 +3910,8 @@ public partial class MainWindow : Window
     {
         var old = _mode;
         _mode = mode;
+        Season.Compact = mode is Mode.Compact or Mode.Toast or Mode.Claude;
+        Season.InvalidateVisual();
         ApplyAtmosphere();   // the garland follows the pill / the open island
         NoteModeForMemoryTrim(mode);
         if (mode == Mode.Expanded && old != Mode.Expanded) HomeMissed.Refresh(fold: true);
@@ -3936,7 +3930,12 @@ public partial class MainWindow : Window
         {
             if (m == mode || view.Visibility != Visibility.Visible) continue;
             var v = view;
-            MorphOut(v, () => { if (_mode != m) v.Visibility = Visibility.Collapsed; });
+            MorphOut(v, () =>
+            {
+                if (_mode == m) return;
+                v.Visibility = Visibility.Collapsed;
+                if (m == Mode.Expanded) ApplyAtmosphere(); // restore compact garlands only after the dock has faded
+            });
         }
 
         if (old != mode)
@@ -4035,7 +4034,6 @@ public partial class MainWindow : Window
 
         PagesScroll?.ScrollToTop();
         Reveal(CurrentPage, 0.98, slide, 0);
-        UpdatePageDots();
         if (_mode == Mode.Expanded)
         {
             Kick(1.5);

@@ -22,6 +22,8 @@ public sealed class SeasonView : FrameworkElement
 
     /// <summary>The island is folded: a quieter scene (no flowers or umbrella over the pill's text).</summary>
     public bool Compact { get; set; }
+    /// <summary>Keep the top string away from navigation, including its closing transition.</summary>
+    public bool SuppressGarland { get; set; }
     /// <summary>Light theme: liquid glass's edge is brighter there.</summary>
     public bool Light { get; set; }
 
@@ -431,7 +433,7 @@ public sealed class SeasonView : FrameworkElement
 
         // garland string along the top edge, small bulbs in the top padding
         double gx0 = 16, gx1 = w - 16;
-        if (gx1 - gx0 > 60)
+        if (Compact && !SuppressGarland && gx1 - gx0 > 60)
         {
             int spans = Math.Max(2, (int)((gx1 - gx0) / 150));
             var wire = new StreamGeometry();

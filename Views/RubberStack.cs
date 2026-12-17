@@ -52,8 +52,14 @@ public sealed class RubberStack : StackPanel
         _rim.GradientStops.Add(new GradientStop(Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF), 0.5));
         _rim.GradientStops.Add(new GradientStop(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF), 1));
         AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler((_, e) => { if (e.OriginalSource is ToggleButton t && t.Parent == this) Choose(t); }));
-        Loaded += (_, _) => { foreach (var t in Children.OfType<ToggleButton>()) Adopt(t); _chosen ??= Children.OfType<ToggleButton>().FirstOrDefault(t => t.IsChecked == true); Retarget(snap: true); };
-        IsVisibleChanged += (_, _) => { if (!IsVisible) Stop(); };
+        AddHandler(ToggleButton.UncheckedEvent, new RoutedEventHandler((_, e) =>
+        {
+            // Settings is a radio button outside the dock but in the same group.
+            // Invalidate the old pill immediately if it no longer has a selected tab.
+            if (ReferenceEquals(e.OriginalSource, _chosen)) InvalidateVisual();
+        }));
+        Loaded += (_, _) => { foreach (var t in Children.OfType<ToggleButton>()) Adopt(t); _chosen = Children.OfType<ToggleButton>().FirstOrDefault(t => t.IsChecked == true); Retarget(snap: true); };
+        IsVisibleChanged += (_, _) => { if (!IsVisible) Stop(); else Retarget(snap: true); };
     }
 
     protected override void OnVisualChildrenChanged(DependencyObject? added, DependencyObject? removed)
@@ -81,11 +87,12 @@ public sealed class RubberStack : StackPanel
         if (t.IsLoaded) Hook(); else t.Loaded += (_, _) => Hook();
     }
 
-    private static TextBlock? FindIcon(DependencyObject d)
+    private static FrameworkElement? FindIcon(DependencyObject d)
     {
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++)
         {
             var c = VisualTreeHelper.GetChild(d, i);
+            if (c is VectorIcon vi) return vi;
             if (c is TextBlock { Text.Length: 1 } tb) return tb;   // the icon glyph (the label is a ContentPresenter)
             if (FindIcon(c) is { } deeper) return deeper;
         }
@@ -178,7 +185,7 @@ public sealed class RubberStack : StackPanel
     protected override void OnPreviewMouseMove(MouseEventArgs e)
     {
         base.OnPreviewMouseMove(e);
-        if (!_pressed || e.LeftButton != MouseButtonState.Pressed || _chosen == null) return;
+        if (!_pressed || e.LeftButton != MouseButtonState.Pressed || _chosen == null || _chosen.IsChecked != true) return;
         double at = Along(e);
         if (!_dragging)
         {
@@ -217,6 +224,8 @@ public sealed class RubberStack : StackPanel
     }
 
     /// <summary>Tests (no mouse is moved): the pill's two edges and how fast they move.</summary>
+    internal bool TestHasPill => _chosen is { IsChecked: true, IsVisible: true } && !_target.IsEmpty;
+
     internal (double From, double To, double FromSpeed, double ToSpeed, bool Moving) TestState => (_a.X, _b.X, _a.V, _b.V, _ticking);
 
     // ------------------------------------------------------------------ frames (only while something moves)
@@ -260,7 +269,7 @@ public sealed class RubberStack : StackPanel
     protected override void OnRender(DrawingContext dc)
     {
         base.OnRender(dc);
-        if (_chosen == null || _target.IsEmpty) return;
+        if (!TestHasPill) return;
         double a = Math.Min(_a.X, _b.X), b = Math.Max(_a.X, _b.X);
         double len = Math.Max(b - a, 24), rest = Length(_target);
         // area preserving: stretched longer, it gets thinner (and fatter when squeezed)

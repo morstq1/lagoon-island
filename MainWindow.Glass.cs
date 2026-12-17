@@ -54,8 +54,6 @@ public partial class MainWindow
         _frostLoop.Start();
         ApplyGlass();
         SetupAura();
-        UpdatePageDots();
-        ApplyTabIconsMode();
     }
 
     // ================================================================ fill: tint + transparent bottom
@@ -693,105 +691,6 @@ public partial class MainWindow
         if (show) AuraHost.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(700)));
     }
 
-    // ================================================================ header: page dots
-
-    private bool _iconsShown;
-
-    private void UpdatePageDots()
-    {
-        if (DotsRow == null) return;
-        if (DotsRow.Children.Count == 0)
-        {
-            foreach (var tab in PageTabs)
-            {
-                var dot = new Border { Height = 6, Width = 6, CornerRadius = new CornerRadius(3), Margin = new Thickness(0, 0, 6, 0), Cursor = Cursors.Hand, Tag = tab };
-                var t = tab;
-                dot.MouseLeftButtonUp += (_, _) => t.IsChecked = true;
-                DotsRow.Children.Add(dot);
-            }
-        }
-        var current = PageTabs.FirstOrDefault(t => t.IsChecked == true);
-        foreach (Border dot in DotsRow.Children)
-        {
-            bool on = dot.Tag == current;
-            dot.SetResourceReference(Border.BackgroundProperty, on ? "Fg" : "Fg3");
-            dot.BeginAnimation(WidthProperty, new DoubleAnimation(on ? 18 : 6, TimeSpan.FromMilliseconds(320)) { EasingFunction = new SpringEase { DampingRatio = 0.6 } });
-        }
-        PageTitle.Text = current?.Content as string ?? (TabSettings.IsChecked == true ? L.T("Настройки") : "");
-    }
-
-    private void ApplyTabIconsMode()
-    {
-        bool always = _settings.TabIcons == "always";
-        ShowTabIcons(always, animate: false);
-    }
-
-    private readonly DispatcherTimer _iconsHide = new() { Interval = TimeSpan.FromMilliseconds(160) };
-
-    private void TabArea_MouseEnter(object sender, MouseEventArgs e)
-    {
-        _iconsHide.Stop();
-        if (_settings.TabIcons != "always") ShowTabIcons(true, animate: true);
-    }
-
-    private void TabArea_MouseLeave(object sender, MouseEventArgs e)
-    {
-        if (_settings.TabIcons == "always") return;
-        // a short grace period: crossing a gap between icons must not flicker the strip
-        _iconsHide.Tick -= HideIconsTick;
-        _iconsHide.Tick += HideIconsTick;
-        _iconsHide.Start();
-    }
-
-    private void HideIconsTick(object? sender, EventArgs e)
-    {
-        _iconsHide.Stop();
-        if (!TabArea.IsMouseOver) ShowTabIcons(false, animate: true);
-    }
-
-    /// <summary>Dots melt into icons one after another (and back) - opacity, scale and a little drift together.</summary>
-    private void ShowTabIcons(bool show, bool animate)
-    {
-        if (_iconsShown == show && animate) return;
-        _iconsShown = show;
-        TabStrip.IsHitTestVisible = show;
-        TabStrip.Opacity = 1;
-        TabStripShift.X = 0;
-
-        var tabs = PageTabs;
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var soft = new SineEase { EasingMode = EasingMode.EaseInOut };
-        for (int i = 0; i < tabs.Length; i++)
-        {
-            var tab = tabs[i];
-            if (tab.RenderTransform is not ScaleTransform st || st.IsFrozen)
-            {
-                st = new ScaleTransform(1, 1);
-                tab.RenderTransform = st;
-                tab.RenderTransformOrigin = new Point(0.5, 0.5);
-            }
-            int order = show ? i : tabs.Length - 1 - i;
-            var begin = TimeSpan.FromMilliseconds(animate ? order * (show ? 16 : 10) : 0);
-            var dur = TimeSpan.FromMilliseconds(animate ? (show ? 300 : 200) : 0);
-            tab.BeginAnimation(OpacityProperty, new DoubleAnimation(show ? 1 : 0, dur) { BeginTime = begin, EasingFunction = soft });
-            st.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(show ? 1 : 0.55, dur) { BeginTime = begin, EasingFunction = ease });
-            st.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(show ? 1 : 0.55, dur) { BeginTime = begin, EasingFunction = ease });
-        }
-
-        // dots shrink away in the same rhythm, the page name slides aside
-        for (int i = 0; i < DotsRow.Children.Count; i++)
-        {
-            var dot = (UIElement)DotsRow.Children[i];
-            int order = show ? i : DotsRow.Children.Count - 1 - i;
-            dot.BeginAnimation(OpacityProperty, new DoubleAnimation(show ? 0 : 1, TimeSpan.FromMilliseconds(animate ? 220 : 0))
-            {
-                BeginTime = TimeSpan.FromMilliseconds(animate ? order * 12 + (show ? 0 : 90) : 0), EasingFunction = soft,
-            });
-        }
-        // The title belongs to a separate header row and remains visible in both modes.
-        PageDots.IsHitTestVisible = !show;
-    }
-
     // ================================================================ settings: sidebar, look controls
 
     private void BuildSettingsNav()
@@ -882,7 +781,6 @@ public partial class MainWindow
             _ => MotionExpressive,
         }).IsChecked = true;
         (_settings.FastAnimations ? SpeedFast : SpeedNormal).IsChecked = true;
-        (_settings.TabIcons == "always" ? IconsAlways : IconsHover).IsChecked = true;
         foreach (RadioButton chip in AuraChips.Children)
             chip.IsChecked = (string)chip.Tag == _settings.Aura;
     }
@@ -969,11 +867,4 @@ public partial class MainWindow
         _settings.Save();
     }
 
-    private void Icons_Checked(object sender, RoutedEventArgs e)
-    {
-        if (_settingsLoading || IconsAlways == null) return;
-        _settings.TabIcons = IconsAlways.IsChecked == true ? "always" : "hover";
-        _settings.Save();
-        ApplyTabIconsMode();
-    }
 }

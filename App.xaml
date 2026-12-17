@@ -347,11 +347,12 @@
       <Setter Property="Foreground" Value="{DynamicResource Fg2}"/>
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Focusable" Value="True"/>
       <Setter Property="Width" Value="29"/>
       <Setter Property="Height" Value="30"/>
-      <Setter Property="Margin" Value="0,0,2,0"/>
+      <Setter Property="Margin" Value="1,0,1,0"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="AutomationProperties.Name" Value="{Binding Content, RelativeSource={RelativeSource Self}}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
@@ -371,11 +372,14 @@
               <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="16" Opacity="0"/>
               <Border Background="Transparent" CornerRadius="15">
                 <v:VectorIcon Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
-                           FontSize="13" Width="16"
+                           FontSize="18" Width="18" Foreground="{TemplateBinding Foreground}"
                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
             </Grid>
             <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Hover" Property="Opacity" Value="0.16"/>
+              </Trigger>
               <Trigger Property="IsMouseOver" Value="True">
                 <Trigger.EnterActions>
                   <BeginStoryboard>
