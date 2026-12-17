@@ -2,6 +2,13 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.21.1 — 2026-12-17
+
+- **Settings → Essentials:** island style (notch/classic), position, dark theme, theme and character shortcuts, open on hover, make way for the cursor, start with Windows, interface language and update checks — the settings people actually reach for, first in the list.
+- **Tab strip:** eight main tabs stay visible with bigger icons; clipboard, notes, passwords, calendar, widgets and mail wait behind the «More» grid button, and the open secondary tab shows itself in the strip.
+- **Настройки → «Важно»:** вид острова (чёлка/классический), положение, тёмная тема, переходы к теме и персонажу, раскрытие при наведении, уступать курсору, запуск с Windows, язык интерфейса и проверка обновлений — самое нужное первым разделом.
+- **Полоса вкладок:** восемь главных вкладок видны с иконками крупнее; буфер, заметки, пароли, календарь, виджеты и почта — за кнопкой «Ещё», открытая второстепенная вкладка показывает себя в полосе.
+
 ## 2.21.0 — 2026-12-17
 
 - **Privacy:** music visualisation uses the render endpoint meter instead of loopback recording. Discord detection uses the Windows privacy registry and output sessions, never capture endpoint enumeration. Microphone recording defaults to off for new settings. Embedded chat and smart-home pages deny microphone permission.

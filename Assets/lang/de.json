@@ -2154,5 +2154,9 @@
   "Сервер файлов недоступен. Укажите адрес в Настройки → Файлы.": "Dateiserver nicht erreichbar. Gib die Adresse unter Einstellungen → Dateien ein.",
   "Чёлка": "Notch",
   "Классический": "Klassisch",
-  "Визуализация уровня звука (без записи)": "Pegelvisualisierung (ohne Aufnahme)"
+  "Визуализация уровня звука (без записи)": "Pegelvisualisierung (ohne Aufnahme)",
+  "Важно": "Wichtig",
+  "Вид острова": "Inselstil",
+  "Ещё": "Mehr",
+  "Самое нужное — в одном месте. Остальное по разделам слева.": "Das Wichtigste an einem Ort. Alles andere steht in den Bereichen links."
 }

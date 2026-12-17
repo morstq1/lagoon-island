@@ -248,6 +248,7 @@ public partial class MainWindow
         UpdatePageDots();
         // new dots come up visible: put them (and the tabs shown again) in the state the strip is in
         ShowTabIcons(_iconsShown || _settings.TabIcons == "always", animate: false);
+        ApplyStripCompaction();
     }
 
 

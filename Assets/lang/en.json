@@ -2154,5 +2154,9 @@
   "Сервер файлов недоступен. Укажите адрес в Настройки → Файлы.": "File server unavailable. Enter the address in Settings → Files.",
   "Чёлка": "Notch",
   "Классический": "Classic",
-  "Визуализация уровня звука (без записи)": "Audio level visualisation (no recording)"
+  "Визуализация уровня звука (без записи)": "Audio level visualisation (no recording)",
+  "Важно": "Essentials",
+  "Вид острова": "Island style",
+  "Ещё": "More",
+  "Самое нужное — в одном месте. Остальное по разделам слева.": "The essentials in one place. Everything else is in the sections on the left."
 }

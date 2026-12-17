@@ -251,6 +251,7 @@ public partial class MainWindow
         RefreshClaudeHooksUi();
         RefreshCodexHooksUi();
         RefreshFilesSettings();
+        RefreshEssentials();
         _settingsLoading = false;
     }
 

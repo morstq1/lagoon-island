@@ -4033,6 +4033,7 @@ public partial class MainWindow : Window
             page.Visibility = Visibility.Collapsed;
 
         PagesScroll?.ScrollToTop();
+        ApplyStripCompaction();
         Reveal(CurrentPage, 0.98, slide, 0);
         UpdatePageDots();
         if (_mode == Mode.Expanded)
