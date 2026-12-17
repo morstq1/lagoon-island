@@ -43,8 +43,13 @@ public partial class MainWindow
         _seasonLast = now;
         bool folded = _mode is Mode.Compact or Mode.Toast or Mode.Claude;
         Season.Compact = folded;
-        // nobody sees it: hidden, over a game or full-screen app — don't spend anything on it
-        if (_hidden || _fullscreenHidden || _gameMode || !IsVisible) return;
+        // nobody sees it: hidden, over a game or full-screen app — don't spend anything on it,
+        // and don't wake 30x a second to check: once a second is plenty to notice it is back
+        if (_hidden || _fullscreenHidden || _gameMode || !IsVisible)
+        {
+            _seasonTimer.Interval = TimeSpan.FromMilliseconds(1000);
+            return;
+        }
         if (Lite)
         {
             // light graphics: a still picture of the season. It used to InvalidateVisual on

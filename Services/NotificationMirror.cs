@@ -168,6 +168,7 @@ public sealed class NotificationMirror
                     logo = new BitmapImage();
                     logo.BeginInit();
                     logo.CacheOption = BitmapCacheOption.OnLoad;
+                    logo.DecodePixelWidth = 64;   // the badge is tiny; never decode a full-size logo
                     logo.StreamSource = ms;
                     logo.EndInit();
                     logo.Freeze();

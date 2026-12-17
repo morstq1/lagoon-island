@@ -161,6 +161,17 @@ public partial class MainWindow
 
             await _chat.EnsureCoreWebView2Async(env);
             var core = _chat.CoreWebView2;
+            // a web page must never open the microphone/camera by itself (antivirus rightly
+            // flags it, and the island's own voice button is the explicit way): deny outright
+            core.PermissionRequested += (_, e) =>
+            {
+            if (e.PermissionKind is Microsoft.Web.WebView2.Core.CoreWebView2PermissionKind.Microphone
+            or Microsoft.Web.WebView2.Core.CoreWebView2PermissionKind.Camera
+            or Microsoft.Web.WebView2.Core.CoreWebView2PermissionKind.Geolocation
+            or Microsoft.Web.WebView2.Core.CoreWebView2PermissionKind.Notifications
+            or Microsoft.Web.WebView2.Core.CoreWebView2PermissionKind.ClipboardRead)
+            e.State = Microsoft.Web.WebView2.Core.CoreWebView2PermissionState.Deny;
+            };
             // tell the island when you type (only that a key was pressed - never what)
             await core.AddScriptToExecuteOnDocumentCreatedAsync(
                 "addEventListener('keydown',e=>{try{chrome.webview.postMessage(e.key==='Enter'&&!e.shiftKey?'enter':'key')}catch(_){}},true);");

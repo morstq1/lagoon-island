@@ -288,7 +288,7 @@ public partial class MainWindow
                 if (bar.Content is UIElement content) content.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(200)));
             }
             _settings.Save();
-            if (_widgets.Count == 0) _widgetTimer.Stop();
+            if (_widgets.Count == 0) { _widgetTimer.Stop(); _viz.Stop(); _vizTimer.Stop(); }
         }
         if (_pinnedOpen || _mode != Mode.Compact) { _pinnedOpen = false; SetMode(Mode.Compact); }
         if (TabWidgets.IsChecked == true) RenderWidgetsPage();

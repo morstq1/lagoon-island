@@ -21,6 +21,9 @@ public partial class MainWindow
     private void WatchKeyboard()
     {
         if (_demoMedia != null) return;
+        // both notices off: don't read Caps Lock / foreground layout 4x a second for nothing.
+        // The sentinels reset, so switching a notice on later can't fire a false "changed".
+        if (!_settings.ShowCapsLock && !_settings.ShowKeyboardLayout) { _capsWas = null; _layoutWas = 0; return; }
         bool caps = (GetKeyState(0x14) & 1) != 0;
         if (_capsWas != null && caps != _capsWas && _settings.ShowCapsLock)
             ShowKeyPill("", caps ? L.T("Caps Lock включён") : L.T("Caps Lock выключен"), null,
