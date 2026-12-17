@@ -130,42 +130,4 @@ public partial class MainWindow
             ((RadioButton)SettingsNav.Children[index]).IsChecked = true;
     }
 
-    // ================================================================ compact tab strip
-
-    /// <summary>Tabs that always sit in the strip; the rest wait behind «Ещё».</summary>
-    private RadioButton[] MainStripTabs => [TabHome, TabMusic, TabWeather, TabChat, TabTimer, TabFiles, TabSystem, TabSmartHome];
-
-    private RadioButton[] SecondaryStripTabs => [TabClip, TabNotes, TabPasswords, TabCalendar, TabWidgets, TabMail];
-
-    /// <summary>Secondary tabs hide unless they are the open page; «Ещё» stays last.</summary>
-    private void ApplyStripCompaction()
-    {
-        foreach (var t in SecondaryStripTabs)
-            if (!_settings.HiddenTabs.Contains(t.Name))
-                t.Visibility = t.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        if (MoreTabsButton != null && TabStrip.Children.Contains(MoreTabsButton))
-        {
-            TabStrip.Children.Remove(MoreTabsButton);
-            TabStrip.Children.Add(MoreTabsButton);
-            MoreTabsButton.Visibility = SecondaryStripTabs.Any(t => !_settings.HiddenTabs.Contains(t.Name))
-                ? Visibility.Visible : Visibility.Collapsed;
-        }
-    }
-
-    private void MoreTabs_Click(object sender, RoutedEventArgs e)
-    {
-        var menu = new ContextMenu
-        {
-            PlacementTarget = MoreTabsButton,
-            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
-        };
-        foreach (var tab in SecondaryStripTabs.Where(t => !_settings.HiddenTabs.Contains(t.Name)))
-        {
-            var item = new MenuItem { Header = tab.Content, IsCheckable = true, IsChecked = tab.IsChecked == true };
-            var target = tab;
-            item.Click += (_, _) => { target.IsChecked = true; };
-            menu.Items.Add(item);
-        }
-        menu.IsOpen = true;
-    }
 }

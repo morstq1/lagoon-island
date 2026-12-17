@@ -720,19 +720,6 @@ public partial class MainWindow
         PageTitle.Text = current?.Content as string ?? (TabSettings.IsChecked == true ? L.T("Настройки") : "");
     }
 
-    private void SectionPicker_Click(object sender, RoutedEventArgs e)
-    {
-        var menu = new ContextMenu { PlacementTarget = SectionPicker,
-            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
-        foreach (var tab in PageTabs.Append(TabSettings))
-        {
-            var item = new MenuItem { Header = tab.Content, IsCheckable = true, IsChecked = tab.IsChecked == true };
-            item.Click += (_, _) => { tab.IsChecked = true; };
-            menu.Items.Add(item);
-        }
-        menu.IsOpen = true;
-    }
-
     private void ApplyTabIconsMode()
     {
         bool always = _settings.TabIcons == "always";

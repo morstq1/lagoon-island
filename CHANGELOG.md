@@ -2,6 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.21.4 — 2026-12-17
+
+- **Navigation reverted:** the tab strip is back to the 2.20.5 look — all tabs equal 29×30 with a 2px gap, the rubber pill under the active tab, dots and page name at rest, no burger header and no separate strip. Everything else from 2.21.x stays: microphone, Telegram, notch, Essentials, message sound and display choice, the ×4 dictionary.
+- **Навигация возвращена:** полоса вкладок как в 2.20.5 — все вкладки одинаковые 29×30 с зазором 2, резиновая пилюля под активной, точки и название страницы в покое, без бургер-заголовка и отдельной полосы. Остальное из 2.21.x на месте: микрофон, Telegram, чёлка, «Важно», звук и выбор показа сообщений, словарь ×4.
+
 ## 2.21.3 — 2026-12-17
 
 - **Messages:** choose how they arrive — «In the island» (default, toast in the pill) or «System» (ordinary Windows notifications; the island only counts unread and keeps history). Settings → Essentials.
