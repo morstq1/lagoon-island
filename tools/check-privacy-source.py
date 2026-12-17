@@ -7,7 +7,7 @@ checks = {
     r'\bEnumerateAudioEndPoints\s*\(\s*DataFlow\.Capture': {},
     r'\bWithLoopbackCapture\s*\(': {},
     r'\bGetSystemAudioCaptureDevices\s*\(': {'Services/ScreenRecording.cs': 1},
-    r'\bnew\s+WaveIn\b': {'Services/GeminiLiveVoice.cs': 1},
+    r'\bnew\s+WaveIn\b': {'Services/GeminiLiveVoice.cs': 1, 'Services/AudD.cs': 1},
 }
 for pattern, expected in checks.items():
     observed = {}

@@ -3869,7 +3869,7 @@ public partial class MainWindow : Window
                 page.Measure(new Size(page.Width, double.PositiveInfinity));
                 // header 32 + its margins, the page, the bottom margin; a long page stops at a share of
                 // the work area and scrolls inside (PagesScroll) instead of covering the whole screen
-                const double chrome = 6 + 30 + 30 + 6 + 8;
+                const double chrome = 6 + 42 + 46 + 4 + 8;
                 double want = chrome + page.DesiredSize.Height;
                 double work = _hwnd != IntPtr.Zero
                     ? System.Windows.Forms.Screen.FromHandle(_hwnd).WorkingArea.Height / Dpi
@@ -4026,14 +4026,16 @@ public partial class MainWindow : Window
     {
         if (HomePage == null || TabSettings == null) return; // during InitializeComponent
         int index = Array.IndexOf(PageTabs.Append(TabSettings).ToArray(), sender as RadioButton);   // in the order the user sees
-        double slide = index > _tabIndex ? 26 : index < _tabIndex ? -26 : 0;
+        double slide = index > _tabIndex ? 10 : index < _tabIndex ? -10 : 0;
+        if (WorkspaceTitle != null && sender is RadioButton selected)
+            WorkspaceTitle.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(ContentControl.Content)) { Source = selected });
         _tabIndex = Math.Max(0, index);
 
         foreach (var page in AllPages)
             page.Visibility = Visibility.Collapsed;
 
         PagesScroll?.ScrollToTop();
-        Reveal(CurrentPage, 0.98, slide, 0);
+        Reveal(CurrentPage, 1, slide, 0);
         if (_mode == Mode.Expanded)
         {
             Kick(1.5);

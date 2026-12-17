@@ -58,11 +58,11 @@ public partial class MainWindow
                     string label = prefix + "-" + tab.Name;
                     Check(_mode == Mode.Expanded && CurrentPage.IsVisible && Tabs.Count(t => t.IsChecked == true) == 1 && tab.IsChecked == true, label + " active page");
                     var visible = TabStrip.Children.OfType<RadioButton>().Where(t => t.IsVisible).ToArray();
-                    Check(visible.Length == 14 && visible.All(t => Math.Abs(t.ActualWidth - 29) < 1 && Math.Abs(t.ActualHeight - 30) < 1 && t.Opacity == 1 && t.IsEnabled), label + " 14 visible buttons, 29x30");
-                    if (visible.Length == 14)
+                    Check(visible.Length == 13 && visible.All(t => Math.Abs(t.ActualWidth - 34) < 1 && Math.Abs(t.ActualHeight - 34) < 1 && t.Opacity == 1 && t.IsEnabled), label + " 13 visible buttons, 34x34");
+                    if (visible.Length == 13)
                     {
                         var offsets = visible.Select(t => VisualTreeHelper.GetOffset(t)).ToArray();
-                        Check(offsets.Zip(offsets.Skip(1), (a, b) => Math.Abs(b.X - a.X - 31) < 1 && Math.Abs(b.Y - a.Y) < 1).All(x => x), label + " one row, 2 DIP gaps");
+                        Check(offsets.Zip(offsets.Skip(1), (a, b) => Math.Abs(b.X - a.X - 36) < 1 && Math.Abs(b.Y - a.Y) < 1).All(x => x), label + " one row, 2 DIP gaps");
                     }
                     Check(TabStrip.TestHasPill == (tab != TabSettings), label + " no stale or double selection");
                     if (tab != TabSettings)

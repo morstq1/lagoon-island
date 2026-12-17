@@ -72,24 +72,24 @@
       <Setter Property="Background" Value="{DynamicResource TileBg}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource TileStroke}"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="CornerRadius" Value="16"/>
-      <Setter Property="Padding" Value="10,8"/>
+      <Setter Property="CornerRadius" Value="11"/>
+      <Setter Property="Padding" Value="12,10"/>
     </Style>
 
     <!-- section headers: title-style capitalisation (MainWindow turns old ALL-CAPS text into it), a size you can read -->
     <Style x:Key="Caption" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="11.5"/>
+      <Setter Property="FontSize" Value="12.5"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Foreground" Value="{DynamicResource Fg2}"/>
     </Style>
 
     <Style x:Key="Body" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontSize" Value="13"/>
       <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
     </Style>
 
     <Style x:Key="Muted" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontSize" Value="12"/>
       <Setter Property="Foreground" Value="{DynamicResource Fg2}"/>
     </Style>
 
@@ -177,7 +177,7 @@
       <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
       <Setter Property="Background" Value="{DynamicResource ChipBg}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource TileStroke}"/>
-      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontSize" Value="12"/>
       <Setter Property="Padding" Value="10,5"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Focusable" Value="False"/>
@@ -189,8 +189,8 @@
                 <ScaleTransform x:Name="S"/>
               </Grid.RenderTransform>
               <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                      BorderThickness="1" CornerRadius="16"/>
-              <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="16" Opacity="0"/>
+                      BorderThickness="1" CornerRadius="8"/>
+              <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="8" Opacity="0"/>
               <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Grid>
             <ControlTemplate.Triggers>
@@ -199,8 +199,8 @@
                   <BeginStoryboard>
                     <Storyboard>
                       <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0.1" Duration="0:0:0.14"/>
-                      <DoubleAnimation Storyboard.TargetName="S" Storyboard.TargetProperty="ScaleX" To="1.04" Duration="0:0:0.22" EasingFunction="{StaticResource Bounce}"/>
-                      <DoubleAnimation Storyboard.TargetName="S" Storyboard.TargetProperty="ScaleY" To="1.04" Duration="0:0:0.22" EasingFunction="{StaticResource Bounce}"/>
+                      <DoubleAnimation Storyboard.TargetName="S" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.22" EasingFunction="{StaticResource Bounce}"/>
+                      <DoubleAnimation Storyboard.TargetName="S" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.22" EasingFunction="{StaticResource Bounce}"/>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.EnterActions>
@@ -218,8 +218,8 @@
                 <Trigger.EnterActions>
                   <BeginStoryboard>
                     <Storyboard>
-                      <DoubleAnimation Storyboard.TargetName="S" Storyboard.TargetProperty="ScaleX" To="0.94" Duration="0:0:0.08"/>
-                      <DoubleAnimation Storyboard.TargetName="S" Storyboard.TargetProperty="ScaleY" To="0.94" Duration="0:0:0.08"/>
+                      <DoubleAnimation Storyboard.TargetName="S" Storyboard.TargetProperty="ScaleX" To="0.98" Duration="0:0:0.08"/>
+                      <DoubleAnimation Storyboard.TargetName="S" Storyboard.TargetProperty="ScaleY" To="0.98" Duration="0:0:0.08"/>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.EnterActions>
@@ -275,7 +275,7 @@
                   </Border.RenderTransform>
                   <Grid>
                     <!-- soft top highlight so the chip looks lit, not flat -->
-                    <Border CornerRadius="12">
+                    <Border CornerRadius="8">
                       <Border.Background>
                         <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
                           <GradientStop Color="#40FFFFFF" Offset="0"/>
@@ -348,8 +348,8 @@
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Focusable" Value="True"/>
-      <Setter Property="Width" Value="29"/>
-      <Setter Property="Height" Value="30"/>
+      <Setter Property="Width" Value="34"/>
+      <Setter Property="Height" Value="34"/>
       <Setter Property="Margin" Value="1,0,1,0"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
       <Setter Property="AutomationProperties.Name" Value="{Binding Content, RelativeSource={RelativeSource Self}}"/>
@@ -360,7 +360,7 @@
               <Grid.RenderTransform>
                 <ScaleTransform x:Name="S"/>
               </Grid.RenderTransform>
-              <Border x:Name="Sel" Background="{DynamicResource ChipBg}" CornerRadius="16" Opacity="0" BorderThickness="1">
+              <Border x:Name="Sel" Background="{DynamicResource ChipBg}" CornerRadius="10" Opacity="0" BorderThickness="1">
                 <Border.BorderBrush>
                   <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                     <GradientStop Color="#66FFFFFF" Offset="0"/>
@@ -369,8 +369,8 @@
                   </LinearGradientBrush>
                 </Border.BorderBrush>
               </Border>
-              <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="16" Opacity="0"/>
-              <Border Background="Transparent" CornerRadius="15">
+              <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="10" Opacity="0"/>
+              <Border Background="Transparent" CornerRadius="10">
                 <v:VectorIcon Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
                            FontSize="18" Width="18" Foreground="{TemplateBinding Foreground}"
                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -448,8 +448,8 @@
           <ControlTemplate TargetType="RadioButton">
             <Grid>
               <Border x:Name="Sel" Background="{DynamicResource ChipBg}" BorderBrush="{DynamicResource TileStroke}"
-                      BorderThickness="1" CornerRadius="12" Opacity="0"/>
-              <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="12" Opacity="0"/>
+                      BorderThickness="1" CornerRadius="8" Opacity="0"/>
+              <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="8" Opacity="0"/>
               <Border Background="Transparent" Padding="12,5">
                 <ContentPresenter HorizontalAlignment="Center"/>
               </Border>
@@ -709,8 +709,8 @@
         <Setter.Value>
           <ControlTemplate TargetType="TextBox">
             <Grid>
-              <Border Background="{DynamicResource ChipBg}" BorderBrush="{DynamicResource TileStroke}" BorderThickness="1" CornerRadius="13"/>
-              <Border x:Name="Focus" BorderBrush="{DynamicResource AccentBlue}" BorderThickness="1.5" CornerRadius="13" Opacity="0"/>
+              <Border Background="{DynamicResource ChipBg}" BorderBrush="{DynamicResource TileStroke}" BorderThickness="1" CornerRadius="8"/>
+              <Border x:Name="Focus" BorderBrush="{DynamicResource AccentBlue}" BorderThickness="1.5" CornerRadius="8" Opacity="0"/>
               <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Margin="11,5"/>
             </Grid>
             <ControlTemplate.Triggers>
@@ -832,8 +832,8 @@
         <Setter.Value>
           <ControlTemplate TargetType="PasswordBox">
             <Grid>
-              <Border Background="{DynamicResource ChipBg}" BorderBrush="{DynamicResource TileStroke}" BorderThickness="1" CornerRadius="13"/>
-              <Border x:Name="Focus" BorderBrush="{DynamicResource AccentBlue}" BorderThickness="1.5" CornerRadius="13" Opacity="0"/>
+              <Border Background="{DynamicResource ChipBg}" BorderBrush="{DynamicResource TileStroke}" BorderThickness="1" CornerRadius="8"/>
+              <Border x:Name="Focus" BorderBrush="{DynamicResource AccentBlue}" BorderThickness="1.5" CornerRadius="8" Opacity="0"/>
               <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Margin="11,5"/>
             </Grid>
             <ControlTemplate.Triggers>
@@ -899,8 +899,8 @@
         <Setter.Value>
           <ControlTemplate TargetType="ToggleButton">
             <Grid Background="Transparent">
-              <Border x:Name="Bg" Background="{DynamicResource ChipBg}" BorderBrush="{DynamicResource TileStroke}" BorderThickness="1" CornerRadius="13"/>
-              <Border x:Name="Ring" BorderBrush="{DynamicResource AccentBlue}" BorderThickness="1.5" CornerRadius="13" Opacity="0"/>
+              <Border x:Name="Bg" Background="{DynamicResource ChipBg}" BorderBrush="{DynamicResource TileStroke}" BorderThickness="1" CornerRadius="8"/>
+              <Border x:Name="Ring" BorderBrush="{DynamicResource AccentBlue}" BorderThickness="1.5" CornerRadius="8" Opacity="0"/>
               <TextBlock x:Name="Chevron" Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10"
                          Foreground="{DynamicResource Fg2}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"
                          RenderTransformOrigin="0.5,0.5">
@@ -1090,7 +1090,7 @@
     <!-- wide tile: filled colour chip + label on one line -->
     <Style x:Key="WideAction" TargetType="Button">
       <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
-      <Setter Property="Height" Value="50"/>
+      <Setter Property="Height" Value="54"/>
       <Setter Property="Margin" Value="3"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Focusable" Value="False"/>
@@ -1099,10 +1099,10 @@
           <ControlTemplate TargetType="Button">
             <Grid RenderTransformOrigin="0.5,0.5">
               <Grid.RenderTransform><ScaleTransform x:Name="S"/></Grid.RenderTransform>
-              <Border Background="{DynamicResource TileBg}" BorderBrush="{DynamicResource TileStroke}" BorderThickness="1" CornerRadius="20"/>
-              <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="20" Opacity="0"/>
+              <Border Background="{DynamicResource TileBg}" BorderBrush="{DynamicResource TileStroke}" BorderThickness="1" CornerRadius="10"/>
+              <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="10" Opacity="0"/>
               <StackPanel Orientation="Horizontal" Margin="12,0" VerticalAlignment="Center">
-                <Border Width="30" Height="30" CornerRadius="15" Background="{TemplateBinding Background}">
+                <Border Width="30" Height="30" CornerRadius="8" Background="{TemplateBinding Background}">
                   <v:VectorIcon Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
                              FontSize="14" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
@@ -1145,20 +1145,20 @@
             <StackPanel Background="Transparent">
               <Grid Width="46" Height="46" RenderTransformOrigin="0.5,0.5">
                 <Grid.RenderTransform><ScaleTransform x:Name="S"/></Grid.RenderTransform>
-                <Ellipse Fill="{TemplateBinding Background}"/>
-                <Ellipse x:Name="Hover" Fill="{DynamicResource Fg}" Opacity="0"/>
+                <Border Background="{TemplateBinding Background}" CornerRadius="10"/>
+                <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="10" Opacity="0"/>
                 <v:VectorIcon Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
                            FontSize="17" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Grid>
               <ContentPresenter HorizontalAlignment="Center" Margin="0,4,0,0"
-                                TextElement.FontSize="10" TextElement.Foreground="{DynamicResource Fg2}"/>
+                                TextElement.FontSize="11" TextElement.Foreground="{DynamicResource Fg2}"/>
             </StackPanel>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Trigger.EnterActions><BeginStoryboard><Storyboard>
                   <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0.1" Duration="0:0:0.16"/>
-                  <DoubleAnimation Storyboard.TargetName="S" Storyboard.TargetProperty="ScaleX" To="1.08" Duration="0:0:0.3" EasingFunction="{StaticResource Bounce}"/>
-                  <DoubleAnimation Storyboard.TargetName="S" Storyboard.TargetProperty="ScaleY" To="1.08" Duration="0:0:0.3" EasingFunction="{StaticResource Bounce}"/>
+                  <DoubleAnimation Storyboard.TargetName="S" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.3" EasingFunction="{StaticResource Bounce}"/>
+                  <DoubleAnimation Storyboard.TargetName="S" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.3" EasingFunction="{StaticResource Bounce}"/>
                 </Storyboard></BeginStoryboard></Trigger.EnterActions>
                 <Trigger.ExitActions><BeginStoryboard><Storyboard>
                   <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.3"/>
@@ -1168,8 +1168,8 @@
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
                 <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                  <DoubleAnimation Storyboard.TargetName="S" Storyboard.TargetProperty="ScaleX" To="0.88" Duration="0:0:0.08"/>
-                  <DoubleAnimation Storyboard.TargetName="S" Storyboard.TargetProperty="ScaleY" To="0.88" Duration="0:0:0.08"/>
+                  <DoubleAnimation Storyboard.TargetName="S" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.08"/>
+                  <DoubleAnimation Storyboard.TargetName="S" Storyboard.TargetProperty="ScaleY" To="0.96" Duration="0:0:0.08"/>
                 </Storyboard></BeginStoryboard></Trigger.EnterActions>
                 <Trigger.ExitActions><BeginStoryboard><Storyboard>
                   <DoubleAnimation Storyboard.TargetName="S" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.4" EasingFunction="{StaticResource Bounce}"/>
@@ -1185,7 +1185,7 @@
     <!-- settings sidebar item -->
     <Style x:Key="SideNav" TargetType="RadioButton">
       <Setter Property="Foreground" Value="{DynamicResource Fg2}"/>
-      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontSize" Value="13"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Focusable" Value="False"/>
       <Setter Property="Margin" Value="0,0,0,2"/>
@@ -1193,8 +1193,8 @@
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
             <Grid>
-              <Border x:Name="Sel" Background="{DynamicResource ChipBg}" CornerRadius="12" Opacity="0"/>
-              <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="12" Opacity="0"/>
+              <Border x:Name="Sel" Background="{DynamicResource ChipBg}" CornerRadius="8" Opacity="0"/>
+              <Border x:Name="Hover" Background="{DynamicResource Fg}" CornerRadius="8" Opacity="0"/>
               <StackPanel Orientation="Horizontal" Margin="10,8">
                 <v:VectorIcon Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
                            FontSize="13" VerticalAlignment="Center" Width="20"/>

@@ -2,6 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.22.0 — 2026-12-17
+
+- **Minimalist redesign:** new shell with the section title, clock and weather in the header and the tab dock at the bottom (13 tabs 34×34, all visible, rubber selection, Settings gear); geometric cards and buttons, calmer hover/press animation, larger type. Home actions first, bigger music cover and timer dial, wider settings sidebar with visible scrollbar. No functions removed: mail stays removed, AudD recognition, microphone fix, Telegram in the pill, notch and Essentials all stay.
+- **Минималистичный редизайн:** новая оболочка — заголовок раздела, часы и погода в шапке, док вкладок внизу (13 вкладок 34×34, все на виду, резиновая подсветка, шестерёнка настроек); геометрические карточки и кнопки, спокойнее анимации наведения/нажатия, крупнее шрифт. На Главной действия первыми, крупнее обложка музыки и циферблат таймера, шире боковая панель настроек с видимой прокруткой. Функции не удалены: почты по-прежнему нет, AudD, фикс микрофона, Telegram в пилюле, чёлка и «Важно» на месте.
+
 ## 2.21.6 — 2026-12-17
 
 - **Mail tab removed:** the Mail page, its tab, the unread badge in the pill, the Alt+Space «mail» command and the whole IMAP/SMTP client are gone. Old mail settings are ignored and the saved mail app password is erased from settings.json on first start. Everything else stays: microphone fix, Telegram in the pill, notch, Essentials, classic 29×30 navigation.

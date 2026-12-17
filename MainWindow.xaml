@@ -144,7 +144,7 @@
             <Ellipse x:Name="RecDot" Width="10" Height="10" Fill="{DynamicResource Danger}" Visibility="Collapsed"/>
           </StackPanel>
 
-          <TextBlock x:Name="CompactTime" Grid.Column="1" Text="00:00" FontSize="13" FontWeight="SemiBold"
+          <TextBlock x:Name="CompactTime" Grid.Column="1" Text="00:00" FontSize="14" FontWeight="SemiBold"
                      HorizontalAlignment="Center" VerticalAlignment="Center"
                      MaxWidth="300" TextTrimming="CharacterEllipsis"/>
           <!-- karaoke: the line being sung, whole (the island sizes itself to it) -->
@@ -278,27 +278,26 @@
         <!-- ================= EXPANDED ================= -->
         <Grid x:Name="ExpandedView" Opacity="0" Visibility="Collapsed" Margin="10,6,10,8" VerticalAlignment="Top">
           <Grid.RowDefinitions>
-            <RowDefinition Height="30"/>
-            <RowDefinition Height="30"/>
+            <RowDefinition Height="42"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="46"/>
           </Grid.RowDefinitions>
-          <!-- Status only; Settings remains directly accessible as the fifteenth section, outside the 14-tab dock. -->
-          <Grid Margin="3,0,3,0">
-            <v:CharacterView x:Name="MenuBuddy" VerticalAlignment="Center" HorizontalAlignment="Left" Visibility="Collapsed"
-                             ToolTip="Нажми на меня"/>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-              <TextBlock x:Name="ExpandedTime" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
-              <v:VectorIcon Text="{Binding Text, ElementName=CompactWeatherIcon}" Foreground="{Binding Foreground, ElementName=CompactWeatherIcon}"
-                            FontSize="13" VerticalAlignment="Center" Margin="0,0,4,0"/>
-              <TextBlock Text="{Binding Text, ElementName=CompactTemp}" FontSize="13" Foreground="{DynamicResource Fg2}" VerticalAlignment="Center"/>
+          <Grid Margin="8,0,8,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="WorkspaceTitle" Text="{Binding Content, ElementName=TabHome}" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+              <v:CharacterView x:Name="MenuBuddy" VerticalAlignment="Center" Visibility="Collapsed" ToolTip="Нажми на меня"/>
+              <TextBlock x:Name="ExpandedTime" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,12,0"/>
+              <v:VectorIcon Text="{Binding Text, ElementName=CompactWeatherIcon}" Foreground="{Binding Foreground, ElementName=CompactWeatherIcon}" FontSize="13" VerticalAlignment="Center" Margin="0,0,4,0"/>
+              <TextBlock Text="{Binding Text, ElementName=CompactTemp}" FontSize="12" Foreground="{DynamicResource Fg2}" VerticalAlignment="Center" Margin="0,0,8,0"/>
             </StackPanel>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-            <RadioButton x:Name="TabSettings" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Настройки" ToolTip="Настройки" Tag="&#xE713;" Checked="Tab_Checked"/>
-            </StackPanel>
+            <RadioButton Grid.Column="2" x:Name="TabSettings" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Настройки" ToolTip="Настройки" Tag="&#xE713;" Checked="Tab_Checked"/>
           </Grid>
-          <!-- A single, always-visible centered dock. RubberStack draws the one moving selection. -->
-          <Grid x:Name="TabArea" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Background="Transparent">
-            <v:RubberStack x:Name="TabStrip" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Rim="True" PillRadius="15">
+          <Grid x:Name="TabArea" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" Background="Transparent" Margin="0,6,0,0">
+            <Border Background="{DynamicResource TileBg}" BorderBrush="{DynamicResource TileStroke}" BorderThickness="1" CornerRadius="13" Padding="4,2">
+            <v:RubberStack x:Name="TabStrip" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Rim="True" PillRadius="10">
             <RadioButton x:Name="TabHome" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Главная" ToolTip="Главная" Tag="&#xE80F;" IsChecked="True" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabMusic" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Музыка" ToolTip="Музыка" Tag="&#xE8D6;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabWeather" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Погода" ToolTip="Погода" Tag="&#xE706;" Checked="Tab_Checked"/>
@@ -313,9 +312,9 @@
             <RadioButton x:Name="TabSmartHome" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Умный дом" ToolTip="Умный дом" Tag="&#xF08C;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabWidgets" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Виджеты" ToolTip="Виджеты" Tag="&#xE8A9;" Checked="Tab_Checked"/>
             </v:RubberStack>
+            </Border>
           </Grid>
-          <ScrollViewer x:Name="PagesScroll" Grid.Row="2" Margin="0,6,0,0" VerticalScrollBarVisibility="Auto"
-                        HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
+          <ScrollViewer x:Name="PagesScroll" Grid.Row="1" Margin="0,4,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
           <Grid x:Name="Pages">
 
             <!-- ======== HOME ======== -->
@@ -347,6 +346,7 @@
                           VerticalAlignment="Center" Content="Позже" Click="HomeUpdateLater_Click"/>
                 </Grid>
               </Border>
+              <WrapPanel x:Name="ActionsGrid" Margin="0,0,0,6"/>
               <Grid x:Name="HomeStrips" Margin="4,6,4,0">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="*"/>
@@ -361,12 +361,12 @@
                       <ColumnDefinition Width="*"/>
                       <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <Border x:Name="HomeArt" Width="44" Height="44" CornerRadius="12" Background="{DynamicResource ChipBg}">
+                    <Border x:Name="HomeArt" Width="52" Height="52" CornerRadius="9" Background="{DynamicResource ChipBg}">
                       <v:VectorIcon x:Name="HomeArtPlaceholder" Text="&#xE8D6;" FontSize="16"
                                  Foreground="{DynamicResource Fg3}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
-                      <TextBlock x:Name="HomeTrack" Text="Ничего не играет" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock x:Name="HomeTrack" Text="Ничего не играет" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                       <TextBlock x:Name="HomeArtist" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -393,13 +393,12 @@
                   </Grid>
                 </Border>
               </Grid>
-              <WrapPanel x:Name="ActionsGrid" Margin="0,8,0,0"/>
               <!-- Claude Code's plan (its task list), live from its hooks -->
               <Border x:Name="ClaudePlanTile" Style="{StaticResource Tile}" Margin="4,8,4,0" Padding="14,10,14,8" Visibility="Collapsed">
                 <v:TaskListView x:Name="ClaudePlanList"/>
               </Border>
               <!-- the notifications the island has shown (messages, Claude, timers, downloads): a stack, swipe one away -->
-              <v:NotificationStack x:Name="HomeMissed" Margin="4,12,4,0"/>
+
               <!-- apps you dropped here: click to open -->
               <Border x:Name="HomeApps" Style="{StaticResource Tile}" Margin="4,8,4,0" Padding="10,8,10,6" MinHeight="64">
                 <StackPanel>
@@ -421,6 +420,7 @@
                   </StackPanel>
                 </StackPanel>
               </Border>
+              <v:NotificationStack x:Name="HomeMissed" Margin="4,12,4,0"/>
             </StackPanel>
 
             <!-- ======== MUSIC ======== -->
@@ -439,10 +439,10 @@
                       <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <!-- the cover as a record: turns while the music plays, the ring is the song's progress, the hole plays / pauses -->
-                    <v:MusicRecordView x:Name="ArtRecord" Width="80" Height="80" VerticalAlignment="Center"/>
+                    <v:MusicRecordView x:Name="ArtRecord" Width="100" Height="100" VerticalAlignment="Center"/>
                     <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
                       <!-- the song's name as a weight wave: bold swells around the mouse, and sweeps by itself while it plays -->
-                      <v:WeightWaveText x:Name="TrackTitle" Text="Ничего не играет" FontSize="16" HorizontalAlignment="Left"/>
+                      <v:WeightWaveText x:Name="TrackTitle" Text="Ничего не играет" FontSize="19" HorizontalAlignment="Left"/>
                       <TextBlock x:Name="TrackArtist" Text="Включите музыку в любом плеере" FontSize="12.5"
                                  Foreground="{DynamicResource Fg2}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
                       <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
@@ -837,12 +837,12 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                   </Grid.ColumnDefinitions>
-                  <Grid Width="132" Height="132">
+                  <Grid Width="156" Height="156">
                     <Ellipse Stroke="{DynamicResource TrackBg}" StrokeThickness="7"/>
                     <Path x:Name="TimerRing" Stroke="{DynamicResource Accent}" StrokeThickness="7"
                           StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                      <TextBlock x:Name="TimerBig" Text="05:00" FontSize="30" FontFamily="{StaticResource DisplayFont}"
+                      <TextBlock x:Name="TimerBig" Text="05:00" FontSize="34" FontFamily="{StaticResource DisplayFont}"
                                  HorizontalAlignment="Center"/>
                       <TextBlock x:Name="TimerPhase" Style="{StaticResource Muted}" HorizontalAlignment="Center"/>
                     </StackPanel>
@@ -1161,7 +1161,7 @@
                               Content="Код на один раз" Click="LockOnce_Click"/>
                     </WrapPanel>
                     <Grid Margin="0,4,0,0">
-                      <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="166"/><ColumnDefinition/></Grid.ColumnDefinitions>
                       <TextBlock Text="Затемнение вокруг окна" FontSize="11" VerticalAlignment="Center"/>
                       <Slider x:Name="ReadingDimSlider" Grid.Column="1" Style="{StaticResource SoftSlider}"
                               Minimum="0.2" Maximum="0.85" ValueChanged="ReadingDim_Changed"/>
@@ -1618,7 +1618,7 @@
                 </DockPanel>
                 <v:RubberStack x:Name="SettingsNav" PillRadius="12"/>
               </DockPanel>
-              <ScrollViewer x:Name="SettingsScroll" Grid.Column="1" Margin="12,0,0,0" VerticalScrollBarVisibility="Hidden">
+              <ScrollViewer x:Name="SettingsScroll" Grid.Column="1" Margin="16,0,0,0" VerticalScrollBarVisibility="Auto">
                 <Grid x:Name="SettingsSections">
                   <StackPanel Tag="Важно|&#xE83F;">
                 <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="2,0,0,8"
