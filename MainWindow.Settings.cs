@@ -209,6 +209,8 @@ public partial class MainWindow
             CustomAiBaseUrlBox.Text = _settings.CustomAiBaseUrl;
         if (CustomAiApiKeyBox.Password != _settings.CustomAiApiKey && !CustomAiApiKeyBox.IsKeyboardFocusWithin)
             CustomAiApiKeyBox.Password = _settings.CustomAiApiKey;
+        if (AuddApiKeyBox.Password != _settings.AuddApiKey && !AuddApiKeyBox.IsKeyboardFocusWithin)
+            AuddApiKeyBox.Password = _settings.AuddApiKey;
         if (CustomAiModelBox.Text != _settings.CustomAiModel && !CustomAiModelBox.IsKeyboardFocusWithin)
             CustomAiModelBox.Text = _settings.CustomAiModel;
         VoiceVolumeSlider.Value = Math.Clamp(_settings.GeminiVoiceVolume, 0, 100);
@@ -589,6 +591,18 @@ public partial class MainWindow
         _settings.CustomAiApiKey = key;
         _settings.Save();
     }
+
+    private void AuddApiKeyBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_settingsLoading) return;
+        var key = AuddApiKeyBox.Password.Trim().Trim('"', '\'').Trim();
+        if (key == _settings.AuddApiKey) return;
+        _settings.AuddApiKey = key;
+        _settings.Save();
+    }
+
+    private void AuddGetKey_Click(object sender, RoutedEventArgs e) =>
+        SafeShell.OpenUrl("https://dashboard.audd.io/");
 
     private void CustomAiBaseUrlBox_Changed(object sender, System.Windows.Controls.TextChangedEventArgs e)
     {

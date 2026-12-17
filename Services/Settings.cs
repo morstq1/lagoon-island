@@ -488,6 +488,36 @@ public sealed class Settings
         }
     }
 
+
+    private string _auddKey = "", _auddKeySealed = "";
+
+    /// <summary>The user's AudD key (song recognition): in memory only, never written as text.</summary>
+    [JsonIgnore]
+    public string AuddApiKey
+    {
+        get => _auddKey;
+        set
+        {
+            value ??= "";
+            if (value == _auddKey) return;
+            _auddKey = value;
+            _auddKeySealed = Seal(value);
+            Log.Hide(value);
+        }
+    }
+
+    /// <summary>The AudD key as written to the file: DPAPI-sealed for this Windows user, base64.</summary>
+    public string AuddApiKeySealed
+    {
+        get => _auddKeySealed;
+        set
+        {
+            _auddKeySealed = value ?? "";
+            _auddKey = Unseal(_auddKeySealed);
+            Log.Hide(_auddKey);
+        }
+    }
+
     /// <summary>Yandex OAuth app ClientID for the smart home (not a secret). Empty = Lagoon's own app.</summary>
     public string YandexClientId { get; set; } = "";
 

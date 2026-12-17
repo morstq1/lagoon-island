@@ -153,6 +153,96 @@ public partial class MainWindow
         RemeasureMusic();
     }
 
+
+    private bool _recognizing;
+
+    private void MusicRecognize_Click(object sender, RoutedEventArgs e) => _ = RecognizeMusicAsync();
+
+    /// <summary>
+    /// «Как Shazam»: five seconds of microphone on this explicit press only, then AudD with
+    /// the user's own key. At rest the microphone is never touched.
+    /// </summary>
+    private async Task RecognizeMusicAsync()
+    {
+        if (_recognizing) return;
+        if (string.IsNullOrWhiteSpace(_settings.AuddApiKey))
+        {
+            ShowToast("\uE720", L.T("Нужен ключ AudD"),
+                L.T("Бесплатный ключ: audd.io → регистрация → API token. Вставь его в Настройки → ИИ-агенты → Распознавание музыки."),
+                () => OpenTab(TabSettings), ms: 6000, keep: true);
+            return;
+        }
+        _recognizing = true;
+        MusicRecognizeButton.IsEnabled = false;
+        try
+        {
+            ShowToast("\uE720", L.T("Слушаю…"), L.T("5 секунд — поднеси остров ближе к музыке"), ms: 5200);
+            byte[] wav;
+            try { wav = await AudD.RecordWavAsync(5); }
+            catch (Exception ex)
+            {
+                Log.Write("audd: mic " + ex.GetType().Name);
+                ShowToast("\uE720", L.T("Микрофон недоступен"),
+                    L.T("Windows не дала острову микрофон. Проверь доступ в Параметры → Конфиденциальность → Микрофон."), ms: 6000, keep: true);
+                return;
+            }
+            ShowToast("\uE720", L.T("Распознаю…"), null, ms: 4000);
+            var song = await AudD.RecognizeAsync(wav, _settings.AuddApiKey.Trim());
+            if (song == null)
+            {
+                ShowToast("\uE720", L.T("Не распозналось"),
+                    L.T("Поднеси ближе к музыке, убери шум и попробуй ещё раз."), ms: 5000, keep: true);
+                return;
+            }
+            var text = song.Artist.Length > 0 ? $"{song.Artist} — {song.Title}" : song.Title;
+            string open = song.SongLink.Length > 0 ? song.SongLink
+                : song.SpotifyUrl.Length > 0 ? song.SpotifyUrl : song.AppleUrl;
+            MusicResults.Children.Clear();
+            MusicRow("\uE8D6", text, song.Album, () =>
+            {
+                if (open.Length > 0) SafeShell.OpenUrl(open);
+            });
+            var q = Uri.EscapeDataString(text);
+            MusicRow("\uE8D6", L.T("Открыть в Яндекс Музыке"), "", () =>
+                SafeShell.OpenUrl("https://music.yandex.ru/search?text=" + q));
+            if (song.SpotifyUrl.Length > 0)
+                MusicRow("\uE8D6", L.T("Открыть в Spotify"), "", () => SafeShell.OpenUrl(song.SpotifyUrl));
+            MusicRow("\uE8D6", L.T("Открыть в YouTube"), "", () =>
+                SafeShell.OpenUrl("https://www.youtube.com/results?search_query=" + q));
+            MusicResultsScroll.Visibility = Visibility.Visible;
+            RemeasureMusic();
+            Brush? badge = null;
+            if (song.ArtworkUrl.Length > 0)
+            {
+                try
+                {
+                    var img = new System.Windows.Media.Imaging.BitmapImage(new Uri(song.ArtworkUrl));
+                    badge = new ImageBrush(img) { Stretch = Stretch.UniformToFill };
+                }
+                catch { badge = null; }
+            }
+            ShowToast("\uE8D6", text,
+                song.Album.Length > 0 ? song.Album : L.T("Нажмите, чтобы открыть"),
+                () => { if (open.Length > 0) SafeShell.OpenUrl(open); }, badge, ms: 8000, keep: true);
+        }
+        catch (AudD.AudDException ex)
+        {
+            var (title, body) = ex.Message switch
+            {
+                "key" => (L.T("Ключ AudD не подошёл"), L.T("Проверь ключ в Настройки → ИИ-агенты → Распознавание музыки.")),
+                "limit" => (L.T("Лимит AudD исчерпан"), L.T("Бесплатные распознавания на сегодня закончились — попробуй завтра или другой ключ.")),
+                "network" => (L.T("Нет сети"), L.T("AudD не отвечает — проверь интернет и попробуй ещё раз.")),
+                _ => (L.T("AudD не ответил"), L.T("Сервис распознавания вернул ошибку — попробуй ещё раз чуть позже.")),
+            };
+            ShowToast("\uE720", title, body, ms: 6000, keep: true);
+        }
+        finally
+        {
+            _recognizing = false;
+            MusicRecognizeButton.IsEnabled = true;
+        }
+    }
+
     /// <summary>
     /// "What is playing?" There is no reliable free song-recognition API without a key (AudD/ACRCloud need
     /// one), so this does the honest maximum: the track Windows media controls already know, with a click

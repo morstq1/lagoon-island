@@ -166,6 +166,7 @@ public partial class MainWindow
         (["настройки", "settings"], L.T("Настройки"), "", () => OpenTab(TabSettings)),
         (["погода", "weather"], L.T("Погода"), "", () => OpenTab(TabWeather)),
         (["музыка", "music", "плеер"], L.T("Музыка"), "", () => OpenTab(TabMusic)),
+        (["шазам", "распознать", "shazam", "что за песня"], L.T("Распознать музыку"), "\uE720", () => { OpenTab(TabMusic); _ = RecognizeMusicAsync(); }),
         (["чат", "chat", "claude", "gemini", "deepseek", "ии", "ai"], L.T("Чат с ИИ"), "", () => OpenTab(TabChat)),
         (["буфер", "clipboard", "полка", "история"], L.T("Буфер обмена"), "", () => OpenTab(TabClip)),
         (["файлы", "телефон", "files", "phone", "qr"], L.T("Файлы на телефон: Wi-Fi и Telegram"), "\uE8B7", () => OpenTab(TabFiles)),

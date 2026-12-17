@@ -7,6 +7,9 @@ All notable changes to Lagoon. Русская версия каждого пун
 - **Mail tab removed:** the Mail page, its tab, the unread badge in the pill, the Alt+Space «mail» command and the whole IMAP/SMTP client are gone. Old mail settings are ignored and the saved mail app password is erased from settings.json on first start. Everything else stays: microphone fix, Telegram in the pill, notch, Essentials, classic 29×30 navigation.
 - **Вкладка «Почта» удалена:** страница почты, её вкладка, счётчик непрочитанных в пилюле, команда Alt+Space «почта» и весь IMAP/SMTP-клиент убраны. Старые настройки почты игнорируются, сохранённый пароль приложения стирается из settings.json при первом запуске. Остальное на месте: фикс микрофона, Telegram в пилюле, чёлка, «Важно», классическая навигация 29×30.
 
+- **Song recognition like Shazam (AudD):** «Распознать» button in Music, a Home action and Alt+Space «шазам». On the explicit press only, five seconds of microphone go to AudD with your own key (Settings → AI agents → Music recognition; free key at audd.io, stored encrypted on this PC). Result with cover and links to Yandex Music / Spotify / YouTube. At rest the microphone is never touched.
+- **Распознавание музыки как Shazam (AudD):** кнопка «Распознать» в Музыке, действие на Главной и Alt+Space «шазам». Только по явному нажатию: 5 секунд микрофона уходят в AudD с твоим ключом (Настройки → ИИ-агенты → Распознавание музыки; бесплатный ключ на audd.io, хранится зашифрованным на этом ПК). Результат с обложкой и ссылками в Яндекс Музыку / Spotify / YouTube. В покое микрофон не трогается вообще.
+
 ## 2.21.5 — 2026-12-17
 
 - **Navigation, final form:** one centered row of 14 tabs 29×30 with a 2-DIP gap, vector icons and a single rubber selection; Settings is a visible gear; no dots, title, burger or overflow. Both garland strings hide while the island is expanded.

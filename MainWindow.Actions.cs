@@ -53,6 +53,7 @@ public partial class MainWindow
         ("reading", "\uE736", L.T("Режим чтения")),
         ("videodl", "\uE896", L.T("Скачать видео")),
         ("games", "\uE7FC", L.T("Лаунчер игр")),
+        ("shazam", "\uE720", L.T("Распознать музыку")),
     ];
 
     private readonly ScreenRecording _recording = new();
@@ -170,6 +171,7 @@ public partial class MainWindow
                 case "reading": ToggleReadingMode(); break;
                 case "videodl": OpenVideoDownload(); break;
                 case "games": await OpenLauncherAsync(); break;
+                case "shazam": OpenTab(TabMusic); await RecognizeMusicAsync(); break;
             }
         }
         catch (Exception ex)
