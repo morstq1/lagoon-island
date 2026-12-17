@@ -12,7 +12,7 @@ namespace Lagoon;
 /// </summary>
 public partial class MainWindow
 {
-    private readonly MMDeviceEnumerator _levelDevices = new();
+    private MMDeviceEnumerator? _levelDevices;
     private MMDevice? _volumeDevice;
     private string _volumeDeviceId = "";
     private float _volumeWas = -1;
@@ -25,7 +25,7 @@ public partial class MainWindow
         if (!_settings.ShowLevels || _demoMedia != null) return;
         try
         {
-            var d = _levelDevices.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+            var d = (_levelDevices ??= new MMDeviceEnumerator()).GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
             // asked every few seconds: a COM object each time, released at once when it is the same device
             if (d.ID == _volumeDeviceId) { d.Dispose(); return; }
             if (_volumeDevice != null)

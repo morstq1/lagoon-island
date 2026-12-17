@@ -83,6 +83,7 @@ public partial class MainWindow
         if (!await _notifications.InitAsync()) Log.Write("notification listener: access not allowed");
         if (NotificationMirror.CenterDisabled()) Log.Write("notification listener: the notification center is disabled by policy (DisableNotificationCenter): nothing to read");
         await _notifications.PollAsync(_settings.MirrorAllApps); // remember what's already there
+        RefreshNotifyHint();
     }
 
     // ================================================================ every 250 ms
@@ -204,7 +205,6 @@ public partial class MainWindow
 
         // right side: privacy dots + unread badge. The privacy lists change a few times a
         // day, not 4x a second: rebuild texts/tooltips only when the joined names changed
-        // (string.Join + L.F + tooltip sets every tick were pure churn in the common case)
         string micKey = _privacy.Mic.Count == 0 ? "" : L.Lang + "|" + string.Join(", ", _privacy.Mic);
         if (micKey != _micKeyShown)
         {
@@ -358,23 +358,19 @@ public partial class MainWindow
         // forgotten paused media disappears after a while
         if (_lastMedia != null && PausedTooLong) UpdateMediaUi();
 
-        // Discord call detection is OPT-IN (DetectDiscordCall, off by default): while it is off
-        // the island never enumerates capture devices at all. Even when on, capture devices are
-        // enumerated only when the registry names Discord itself as a microphone user (a stale
-        // record for a running Discord used to keep this probing every 3 s forever, which is
-        // what antivirus kept flagging) or a call is already running; repeated "not in a call"
-        // answers back off exponentially to once a minute. Background thread only.
+        // Discord call detection is opt-in. The already sampled Windows privacy registry is
+        // the signal; the optional speaking meter reads render sessions, never capture devices.
         if (!_callProbeBusy && !_liveDemo && Environment.TickCount64 >= _callProbeNextAt &&
             DiscordProbeWanted(_settings.DetectDiscordCall, _discordInCall, _privacy.Mic))
         {
             _callProbeBusy = true;
+            bool discordUsingMic = DiscordProbeWanted(true, false, _privacy.Mic);
             _ = Task.Run(() =>
             {
                 bool inCall = false, speaking = false;
                 try
                 {
-                    inCall = _audioProbe.AppsRecording().Any(a => a.Contains("discord", StringComparison.OrdinalIgnoreCase)) &&
-                             Running("Discord");
+                    inCall = discordUsingMic;
                     speaking = inCall && _audioProbe.AppState("discord").Peak > 0.03;
                 }
                 catch (Exception ex) { Log.Error("discord: call probe", ex); }
@@ -382,7 +378,7 @@ public partial class MainWindow
             }).ContinueWith(t =>
             {
                 _callProbeBusy = false;
-                if (_liveDemo || t.IsFaulted) return;
+                if (_liveDemo || t.IsFaulted || !_settings.DetectDiscordCall) return;
                 var (inCall, speaking) = t.Result;
                 if (inCall)
                 {
@@ -396,20 +392,19 @@ public partial class MainWindow
                     if (++_callMisses >= 2) _discordInCall = false;
                     // not in a call: the registry record may be stale for hours while Discord
                     // runs — back off 3 s -> 6 -> 12 -> 24 -> 48 -> 60 s instead of hammering
-                    // capture enumeration (and antivirus) forever
+                    // output-session queries forever
                     _callProbeNextAt = Environment.TickCount64 + _callProbeBackoffSec * 1000L;
                     _callProbeBackoffSec = Math.Min(60, _callProbeBackoffSec * 2);
                 }
                 _discordSpeaking = _discordInCall && speaking;
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
+        if (!_settings.DetectDiscordCall) _discordInCall = _discordSpeaking = false;
         if (_liveDemo) _discordInCall = _discordSpeaking = _demoDiscord;
 
         CheckCalendar();
 
         if (_slowCount % 2 == 0 && _settings.MirrorNotifications) await Measure("notifications", PollNotificationsAsync);
-        // access granted in Windows Settings after the island started: pick it up without a restart
-        if (_settings.MirrorNotifications && !_notifications.Available && _slowCount % 60 == 30) _ = InitNotificationsAsync();
         if (_slowCount % 900 == 0) _ = _calendar.RefreshAsync();
         TrackHabits();
         if (_slowCount % 30 == 1) { WatchBattery(); CheckBatteryEvents(); }
@@ -437,10 +432,10 @@ public partial class MainWindow
         var messages = await Task.Run(() => _notifications.PollAsync(all));
         foreach (var m in messages)
         {
+            if (NotificationMirror.IsTelegram(m.App, null)) _telegramNativeAt = DateTime.UtcNow;
             RememberSeenApp(m.App);
             var verdict = NotifyVerdictFor(m.App);
             if (verdict == NotifyVerdict.Muted) continue;   // a muted app: ignored altogether
-            if (!ClaimNotice(m.App)) continue;   // the title/flash watch already showed this message
             _unread++;
             if (FocusMode.IsOn || verdict == NotifyVerdict.Quiet) continue; // quiet: only the counter grows
             Brush? badge = m.Logo != null ? new ImageBrush(m.Logo) { Stretch = Stretch.UniformToFill } : null;
@@ -448,8 +443,12 @@ public partial class MainWindow
             FlashEdge(msg.App, msg.Logo);
             FireEventFx(IslandEvent.Notification);
             // the smart island holds messages while you type and shows them at the first pause
-            WhenNotTyping(() => ShowToast(msg.Logo != null ? "" : "", msg.Title, string.IsNullOrEmpty(msg.Body) ? msg.App : msg.Body,
-                () => FocusApp(msg.App), badge, ms: 5000, keep: true));
+            WhenNotTyping(() =>
+            {
+                if (!_settings.MirrorNotifications || FocusMode.IsOn || NotifyVerdictFor(msg.App) != NotifyVerdict.Show) return;
+                ShowToast(msg.Logo != null ? "" : "", msg.Title, string.IsNullOrEmpty(msg.Body) ? msg.App : msg.Body,
+                    () => FocusApp(NotificationMirror.IsTelegram(msg.App, null) ? "Telegram" : msg.App), badge, ms: 5000, keep: true);
+            });
         }
     }
 
@@ -468,7 +467,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Pure decision (unit-tested): may the island enumerate capture devices to look for a Discord
+    /// Pure decision (unit-tested): may the island check the registry signal for a Discord
     /// call? Only when the user explicitly opted in AND the registry names Discord itself as a
     /// microphone user (not just anyone — Zoom using the mic is no reason to probe for Discord),
     /// or a call is already running, to notice it ending. Opt-in off or in peace: never.

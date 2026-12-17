@@ -39,7 +39,7 @@ public partial class MainWindow
         EnsureCallPill();
         var len = DateTime.Now - _callSince;
         _callTime!.Text = len.TotalHours >= 1 ? len.ToString(@"h\:mm\:ss") : len.ToString(@"m\:ss");
-        _audio.RequestMicMutedRefresh();   // a detected call is running: the one place allowed to re-read
+        // The mute state is cached; only pressing the mute button reads the endpoint.
         bool muted = _audio.MicMuted == true;
         _callMic!.Content = muted ? "" : "";
         _callMic.Foreground = muted ? new SolidColorBrush(Color.FromRgb(0xFF, 0x45, 0x3A)) : (Brush)FindResource("Fg");

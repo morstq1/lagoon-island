@@ -1,6 +1,7 @@
 <Window x:Class="Lagoon.Views.ScreenshotEditor"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="clr-namespace:Lagoon.Views"
         Title="Скриншот — Lagoon"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" WindowStartupLocation="CenterScreen" Topmost="True"
@@ -37,19 +38,19 @@
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
           <Button Style="{StaticResource Pill}" Click="Ocr_Click" Margin="0,0,6,0">
             <StackPanel Orientation="Horizontal">
-              <TextBlock Text="&#xE8D2;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+              <v:VectorIcon Text="&#xE8D2;" VerticalAlignment="Center" Margin="0,0,6,0"/>
               <TextBlock Text="Текст"/>
             </StackPanel>
           </Button>
           <Button Style="{StaticResource Pill}" Click="Translate_Click" Margin="0,0,6,0">
             <StackPanel Orientation="Horizontal">
-              <TextBlock Text="&#xE774;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+              <v:VectorIcon Text="&#xE774;" VerticalAlignment="Center" Margin="0,0,6,0"/>
               <TextBlock Text="Перевести"/>
             </StackPanel>
           </Button>
           <Button Style="{StaticResource Pill}" Click="Qr_Click" Margin="0,0,10,0">
             <StackPanel Orientation="Horizontal">
-              <TextBlock Text="&#xED14;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+              <v:VectorIcon Text="&#xED14;" VerticalAlignment="Center" Margin="0,0,6,0"/>
               <TextBlock Text="QR"/>
             </StackPanel>
           </Button>

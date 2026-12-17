@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -17,7 +17,7 @@ namespace Lagoon;
 public partial class MainWindow
 {
     /// <summary>The island's glass: on in settings and not turned off for everything in Windows (Transparency effects).</summary>
-    private bool IslandGlass => _settings.Glass && !_settings.NotchBlack && !Services.Motion.NoTransparency;   // the notch is opaque bezel black, no glass picture
+    private bool IslandGlass => _settings.Glass && !Services.Motion.NoTransparency;
 
     private const double FrostMargin = 28;      // a little of the screen around the island, for the blur to pull in
 
@@ -26,7 +26,7 @@ public partial class MainWindow
     /// strength). The glass's picture reaches that much lower: cut at the island's own bottom, its blur faded to
     /// 0.81 at the tip of a drip and the dripping part looked thinner than the rest.
     /// </summary>
-    private double DripRoom => Liquid && MusicWavesOn && !DockedNow ? Math.Ceiling(10.2 * LiquidK) : 0;
+    private double DripRoom => Liquid && MusicWavesOn && !_settings.Docked ? Math.Ceiling(10.2 * LiquidK) : 0;
     private double _frostHalf = 200, _frostHeight = 80;
     private byte[]? _frostPixels;
     private long _frostSig;
@@ -116,41 +116,18 @@ public partial class MainWindow
         }
 
         Color A(double a) => Color.FromArgb((byte)Math.Round(Math.Clamp(a, 0, 1) * 255), c.R, c.G, c.B);
-        // the MacBook notch: pure bezel black at the island's own edge, melting into the
-        // island's colour below it, opaque all the way (glass/photo would break the illusion),
-        // and no rim line — the shape must read as part of the monitor frame. The gradient
-        // runs from whichever edge the island lives on.
-        bool notch = _settings.NotchBlack;
-        if (notch)
-        {
-            IslandShape.Stroke = Brushes.Transparent;
-            var (start, end) = Place switch
-            {
-                IslandPlace.Left => (new Point(0, 0.5), new Point(1, 0.5)),
-                IslandPlace.Right => (new Point(1, 0.5), new Point(0, 0.5)),
-                IslandPlace.Taskbar => (new Point(0.5, 1), new Point(0.5, 0)),
-                _ => (new Point(0.5, 0), new Point(0.5, 1)),
-            };
-            Color Blend(double k) => Color.FromArgb(255,
-                (byte)Math.Round(c.R * k), (byte)Math.Round(c.G * k), (byte)Math.Round(c.B * k));
-            var notchFill = new LinearGradientBrush { StartPoint = start, EndPoint = end };
-            notchFill.GradientStops.Add(new GradientStop(Colors.Black, 0));
-            notchFill.GradientStops.Add(new GradientStop(Blend(0.25), 0.22));
-            notchFill.GradientStops.Add(new GradientStop(Blend(0.75), 0.55));
-            notchFill.GradientStops.Add(new GradientStop(Color.FromArgb(255, c.R, c.G, c.B), 1));
-            if (fade && !Services.Motion.Reduced && IslandShape.Fill is LinearGradientBrush oldNotch && oldNotch.GradientStops.Count == 4)
-            {
-                for (int i = 0; i < 4; i++)
-                    notchFill.GradientStops[i].BeginAnimation(GradientStop.ColorProperty,
-                        new ColorAnimation(oldNotch.GradientStops[i].Color, notchFill.GradientStops[i].Color, TimeSpan.FromMilliseconds(160)));
-            }
-            else notchFill.Freeze();
-            IslandShape.Fill = notchFill;
-            return;
-        }
-        IslandShape.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "GlassRim");
         var fill = new LinearGradientBrush { StartPoint = new Point(0.5, 0), EndPoint = new Point(0.5, 1) };
-        fill.GradientStops.Add(new GradientStop(A((liquid || pane) && !DockedNow ? body : 1), 0));          // the top meets the screen edge: solid
+        if (_settings.Docked)
+        {
+            (fill.StartPoint, fill.EndPoint) = NotchEdge switch
+            {
+                ScreenEdge.Left => (new Point(0, .5), new Point(1, .5)),
+                ScreenEdge.Right => (new Point(1, .5), new Point(0, .5)),
+                ScreenEdge.Bottom => (new Point(.5, 1), new Point(.5, 0)),
+                _ => (new Point(.5, 0), new Point(.5, 1)),
+            };
+        }
+        fill.GradientStops.Add(new GradientStop(_settings.Docked ? Colors.Black : A((liquid || pane) && !DockedNow ? body : 1), 0));          // the top meets the screen edge: solid
         fill.GradientStops.Add(new GradientStop(A(body), 0.14));
         fill.GradientStops.Add(new GradientStop(A(body), 0.5));
         fill.GradientStops.Add(new GradientStop(A(bottom), 1));
@@ -728,6 +705,19 @@ public partial class MainWindow
         PageTitle.Text = current?.Content as string ?? (TabSettings.IsChecked == true ? L.T("Настройки") : "");
     }
 
+    private void SectionPicker_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = SectionPicker,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        foreach (var tab in PageTabs.Append(TabSettings))
+        {
+            var item = new MenuItem { Header = tab.Content, IsCheckable = true, IsChecked = tab.IsChecked == true };
+            item.Click += (_, _) => { tab.IsChecked = true; };
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
+    }
+
     private void ApplyTabIconsMode()
     {
         bool always = _settings.TabIcons == "always";
@@ -796,10 +786,8 @@ public partial class MainWindow
                 BeginTime = TimeSpan.FromMilliseconds(animate ? order * 12 + (show ? 0 : 90) : 0), EasingFunction = soft,
             });
         }
-        PageTitle.BeginAnimation(OpacityProperty, new DoubleAnimation(show ? 0 : 1, TimeSpan.FromMilliseconds(animate ? 240 : 0))
-        {
-            BeginTime = TimeSpan.FromMilliseconds(show || !animate ? 0 : 140), EasingFunction = soft,
-        });
+        // The title belongs to a separate header row and remains visible in both modes.
+        PageDots.IsHitTestVisible = !show;
     }
 
     // ================================================================ settings: sidebar, look controls
@@ -856,14 +844,9 @@ public partial class MainWindow
 
     private void RefreshLookControls()
     {
-        foreach (var card in new[] { StyleDocked, StyleFloating, StyleNotch })
+        foreach (var card in new[] { StyleDocked, StyleFloating })
         {
-            bool on = (string)card.Tag switch
-            {
-                "notch" => _settings.NotchBlack,
-                "dock" => _settings.Docked && !_settings.NotchBlack,
-                _ => !_settings.Docked && !_settings.NotchBlack,
-            };
+            bool on = ((string)card.Tag == "dock") == _settings.Docked;
             if (on) card.SetResourceReference(Border.BorderBrushProperty, "AccentBlue");
             else card.BorderBrush = Brushes.Transparent;
         }
@@ -904,10 +887,7 @@ public partial class MainWindow
 
     private void StyleCard_Click(object sender, MouseButtonEventArgs e)
     {
-        string style = (string)((FrameworkElement)sender).Tag;
-        _settings.NotchBlack = style == "notch";
-        _settings.Docked = style is "dock" or "notch";   // the notch is docked by shape, black by fill
-        ApplyPhoto();   // photo/glass step aside for the notch, and come back after it
+        _settings.Docked = (string)((FrameworkElement)sender).Tag == "dock";
         ApplyDock(animate: true);
         SavePosition();
         RefreshLookControls();

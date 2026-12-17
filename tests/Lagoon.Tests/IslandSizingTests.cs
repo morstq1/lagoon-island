@@ -30,7 +30,7 @@ public class IslandSizingTests
     [Fact]
     public void TinyWorkAreaStillGetsAUsableIsland()
     {
-        Assert.Equal(320, IslandSizing.ExpandedHeight(900, workAreaHeight: 360, uiScale: 1, topMargin: 8));
+        Assert.Equal(360 * 0.82 - 8, IslandSizing.ExpandedHeight(900, workAreaHeight: 360, uiScale: 1, topMargin: 8), precision: 6);
         Assert.Equal(200, IslandSizing.ExpandedHeight(200, workAreaHeight: 360, uiScale: 1, topMargin: 8));
     }
 }

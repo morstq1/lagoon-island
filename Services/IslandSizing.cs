@@ -21,8 +21,8 @@ public static class IslandSizing
         if (contentHeight <= 0) return contentHeight;
         double scale = uiScale > 0 ? uiScale : 1;
         double cap = (workAreaHeight * MaxWorkAreaShare - topMargin) / scale;
-        // a tiny work area still gets a usable island, never taller than the page itself
-        cap = Math.Max(cap, Math.Min(contentHeight, 320));
+        // Do not impose a minimum that exceeds the physical work-area budget.
+        cap = Math.Max(0, cap);
         return Math.Min(contentHeight, cap);
     }
 }

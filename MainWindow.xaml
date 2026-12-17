@@ -56,15 +56,15 @@
       </Border.RenderTransform>
       <Border.ContextMenu>
         <ContextMenu x:Name="IslandMenu">
-          <MenuItem Header="Виджеты на рабочем столе…" Click="EditWidgets_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE8A9;"/></MenuItem.Icon></MenuItem>
-          <MenuItem Header="Изменить размер…" Click="EditSize_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE740;"/></MenuItem.Icon></MenuItem>
-          <MenuItem Header="Выровнять по центру" Click="ResetPosition_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE8E3;"/></MenuItem.Icon></MenuItem>
-          <MenuItem x:Name="ThemeMenuItem" Header="Сменить тему" InputGestureText="Ctrl+Alt+T" Click="ToggleTheme_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE790;"/></MenuItem.Icon></MenuItem>
+          <MenuItem Header="Виджеты на рабочем столе…" Click="EditWidgets_Click"><MenuItem.Icon><v:VectorIcon FontSize="14" Text="&#xE8A9;"/></MenuItem.Icon></MenuItem>
+          <MenuItem Header="Изменить размер…" Click="EditSize_Click"><MenuItem.Icon><v:VectorIcon FontSize="14" Text="&#xE740;"/></MenuItem.Icon></MenuItem>
+          <MenuItem Header="Выровнять по центру" Click="ResetPosition_Click"><MenuItem.Icon><v:VectorIcon FontSize="14" Text="&#xE8E3;"/></MenuItem.Icon></MenuItem>
+          <MenuItem x:Name="ThemeMenuItem" Header="Сменить тему" InputGestureText="Ctrl+Alt+T" Click="ToggleTheme_Click"><MenuItem.Icon><v:VectorIcon FontSize="14" Text="&#xE790;"/></MenuItem.Icon></MenuItem>
           <Separator/>
-          <MenuItem x:Name="HideMenuItem" Header="Спрятать (смахнуть вверх)" InputGestureText="Ctrl+Alt+I" Click="HideIsland_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE70E;"/></MenuItem.Icon></MenuItem>
-          <MenuItem Header="Настройки" Click="OpenSettings_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE713;"/></MenuItem.Icon></MenuItem>
+          <MenuItem x:Name="HideMenuItem" Header="Спрятать (смахнуть вверх)" InputGestureText="Ctrl+Alt+I" Click="HideIsland_Click"><MenuItem.Icon><v:VectorIcon FontSize="14" Text="&#xE70E;"/></MenuItem.Icon></MenuItem>
+          <MenuItem Header="Настройки" Click="OpenSettings_Click"><MenuItem.Icon><v:VectorIcon FontSize="14" Text="&#xE713;"/></MenuItem.Icon></MenuItem>
           <Separator/>
-          <MenuItem Header="Выход" Click="Exit_Click"><MenuItem.Icon><TextBlock FontFamily="{StaticResource IconFont}" FontSize="14" Text="&#xE7E8;"/></MenuItem.Icon></MenuItem>
+          <MenuItem Header="Выход" Click="Exit_Click"><MenuItem.Icon><v:VectorIcon FontSize="14" Text="&#xE7E8;"/></MenuItem.Icon></MenuItem>
         </ContextMenu>
       </Border.ContextMenu>
 
@@ -126,7 +126,7 @@
               <Ellipse x:Name="LiveRingBg" Stroke="{DynamicResource TrackBg}" StrokeThickness="2.5"/>
               <Path x:Name="LiveRing" Stroke="{DynamicResource Accent}" StrokeThickness="2.5"
                     StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-              <TextBlock x:Name="LiveIcon" FontFamily="{StaticResource IconFont}" FontSize="11"
+              <v:VectorIcon x:Name="LiveIcon" FontSize="11"
                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Grid>
             <StackPanel x:Name="Eyes" Orientation="Horizontal" RenderTransformOrigin="0.5,0.5">
@@ -169,7 +169,7 @@
             <Border x:Name="MailBadge" Background="{DynamicResource AccentBlue}" CornerRadius="8" Padding="6,1"
                     Margin="0,0,6,0" Visibility="Collapsed" Cursor="Hand" ToolTip="Почта">
               <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE715;" FontFamily="{StaticResource IconFont}" FontSize="10" Foreground="White"
+                <v:VectorIcon Text="&#xE715;" FontSize="10" Foreground="White"
                            VerticalAlignment="Center" Margin="0,0,4,0"/>
                 <TextBlock x:Name="MailBadgeText" FontSize="10.5" FontWeight="SemiBold" Foreground="White"/>
               </StackPanel>
@@ -182,7 +182,7 @@
             </StackPanel>
           <Grid VerticalAlignment="Center">
             <StackPanel x:Name="CompactWeather" Orientation="Horizontal">
-              <TextBlock x:Name="CompactWeatherIcon" FontFamily="{StaticResource SymbolFont}" FontSize="13"
+              <v:VectorIcon x:Name="CompactWeatherIcon" FontSize="13"
                          Foreground="{DynamicResource Warm}" VerticalAlignment="Center" Margin="0,0,4,0"/>
               <TextBlock x:Name="CompactTemp" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
             </StackPanel>
@@ -205,7 +205,7 @@
             <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
           <Border x:Name="ToastBadge" Width="36" Height="36" CornerRadius="18" Background="{DynamicResource ChipBg}">
-            <TextBlock x:Name="ToastIcon" FontFamily="{StaticResource IconFont}" FontSize="15"
+            <v:VectorIcon x:Name="ToastIcon" FontSize="15"
                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
@@ -255,7 +255,7 @@
         <Grid x:Name="CommandView" Width="560" Margin="16,12,16,14" VerticalAlignment="Top" Visibility="Collapsed" Opacity="0">
           <StackPanel>
             <Grid Height="38">
-              <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="16"
+              <v:VectorIcon Text="&#xE721;" FontSize="16"
                          Foreground="{DynamicResource Fg3}" VerticalAlignment="Center" Margin="6,0,0,0"/>
               <TextBlock x:Name="CommandHint" Text="Приложение, 2+2, таймер 10, напомни…, > команда"
                          Foreground="{DynamicResource Fg3}" FontSize="15" Margin="36,0,0,0"
@@ -287,38 +287,22 @@
         <!-- ================= EXPANDED ================= -->
         <Grid x:Name="ExpandedView" Opacity="0" Visibility="Collapsed" Margin="10,6,10,8" VerticalAlignment="Top">
           <Grid.RowDefinitions>
-            <RowDefinition Height="30"/>
+            <RowDefinition Height="38"/>
+            <RowDefinition Height="34"/>
             <RowDefinition Height="Auto"/>
           </Grid.RowDefinitions>
-
-          <!-- header: tabs, clock, settings, hide -->
-          <Grid x:Name="TabArea" HorizontalAlignment="Left" VerticalAlignment="Center" Background="Transparent"
-                MouseEnter="TabArea_MouseEnter" MouseLeave="TabArea_MouseLeave">
-          <!-- calm state: dots + the page name; icons appear under the cursor -->
-          <StackPanel x:Name="PageDots" Orientation="Horizontal" VerticalAlignment="Center" Margin="2,0,0,0">
-            <StackPanel x:Name="DotsRow" Orientation="Horizontal" VerticalAlignment="Center"/>
-            <TextBlock x:Name="PageTitle" FontSize="13.5" FontWeight="SemiBold" Margin="12,0,0,1" VerticalAlignment="Center"/>
-          </StackPanel>
-          <!-- one rubber pill under the chosen tab (Rubber dock): it stretches between tabs and can be dragged along them -->
-          <v:RubberStack x:Name="TabStrip" Orientation="Horizontal" VerticalAlignment="Center" Rim="True" PillRadius="16">
-            <v:RubberStack.RenderTransform><TranslateTransform x:Name="TabStripShift"/></v:RubberStack.RenderTransform>
-            <RadioButton x:Name="TabHome" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Главная" ToolTip="Главная" Tag="&#xE80F;" IsChecked="True" Checked="Tab_Checked"/>
-            <RadioButton x:Name="TabMusic" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Музыка" ToolTip="Музыка" Tag="&#xE8D6;" Checked="Tab_Checked"/>
-            <RadioButton x:Name="TabWeather" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Погода" ToolTip="Погода" Tag="&#xE706;" Checked="Tab_Checked"/>
-            <RadioButton x:Name="TabChat" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Чат" ToolTip="Чат" Tag="&#xE8BD;" Checked="Tab_Checked"/>
-            <RadioButton x:Name="TabTimer" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Таймер" ToolTip="Таймер" Tag="&#xE916;" Checked="Tab_Checked"/>
-            <RadioButton x:Name="TabClip" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Буфер" ToolTip="Буфер" Tag="&#xE77F;" Checked="Tab_Checked"/>
-            <RadioButton x:Name="TabFiles" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Файлы" ToolTip="Файлы" Tag="&#xE8B7;" Checked="Tab_Checked"/>
-            <RadioButton x:Name="TabNotes" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Заметки" ToolTip="Заметки" Tag="&#xE70B;" Checked="Tab_Checked"/>
-            <RadioButton x:Name="TabPasswords" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Пароли" ToolTip="Пароли" Tag="&#xE72E;" Checked="Tab_Checked"/>
-            <RadioButton x:Name="TabCalendar" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Календарь" ToolTip="Календарь" Tag="&#xE787;" Checked="Tab_Checked"/>
-            <RadioButton x:Name="TabSystem" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Система" ToolTip="Система" Tag="&#xE7FC;" Checked="Tab_Checked"/>
-            <RadioButton x:Name="TabSmartHome" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Умный дом" ToolTip="Умный дом" Tag="&#xE80F;" Checked="Tab_Checked"/>
-            <RadioButton x:Name="TabWidgets" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Виджеты" ToolTip="Виджеты" Tag="&#xE8A9;" Checked="Tab_Checked"/>
-            <RadioButton x:Name="TabMail" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Почта" ToolTip="Почта" Tag="&#xE715;" Checked="Tab_Checked"/>
-          </v:RubberStack>
-          </Grid>
-          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0,0,0">
+          <!-- A stable page title and a separate, keyboard-accessible section picker. -->
+          <Grid Margin="3,0,3,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <Button x:Name="SectionPicker" Style="{StaticResource IconButton}" Width="32" Height="32"
+                      Focusable="True" Click="SectionPicker_Click" ToolTip="Разделы">
+                <Path Data="M3 5 H17 M3 10 H17 M3 15 H17" Width="16" Height="12" Stretch="Uniform"
+                      Stroke="{DynamicResource Fg}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+              </Button>
+              <TextBlock x:Name="PageTitle" FontSize="16" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+          <StackPanel Orientation="Horizontal" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0,0,0">
             <v:CharacterView x:Name="MenuBuddy" VerticalAlignment="Center" Margin="0,0,6,0" Visibility="Collapsed"
                              ToolTip="Нажми на меня"/>
             <!-- the menu button (Settings > Layout): the island's menu, its lines turning into a cross while open -->
@@ -332,8 +316,34 @@
                     ToolTip="Спрятать (или смахните вверх)" Click="HideIsland_Click"/>
           </StackPanel>
 
-          <ScrollViewer x:Name="PagesScroll" Grid.Row="1" Margin="0,6,0,0" VerticalScrollBarVisibility="Hidden"
-                        HorizontalScrollBarVisibility="Disabled">
+          </Grid>
+          <Border Grid.Row="1" BorderBrush="{DynamicResource TileStroke}" BorderThickness="0,1,0,1" Margin="3,0">
+            <Grid x:Name="TabArea" Background="Transparent" VerticalAlignment="Stretch" HorizontalAlignment="Stretch"
+                  MouseEnter="TabArea_MouseEnter" MouseLeave="TabArea_MouseLeave">
+              <StackPanel x:Name="PageDots" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <StackPanel x:Name="DotsRow" Orientation="Horizontal" VerticalAlignment="Center"/>
+              </StackPanel>
+          <v:RubberStack x:Name="TabStrip" Orientation="Horizontal" VerticalAlignment="Center" Rim="False" PillRadius="9">
+            <v:RubberStack.RenderTransform><TranslateTransform x:Name="TabStripShift"/></v:RubberStack.RenderTransform>
+            <RadioButton x:Name="TabHome" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Главная" ToolTip="Главная" Tag="&#xE80F;" IsChecked="True" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabMusic" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Музыка" ToolTip="Музыка" Tag="&#xE8D6;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabWeather" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Погода" ToolTip="Погода" Tag="&#xE706;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabChat" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Чат" ToolTip="Чат" Tag="&#xE8BD;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabTimer" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Таймер" ToolTip="Таймер" Tag="&#xE916;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabClip" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Буфер" ToolTip="Буфер" Tag="&#xE77F;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabFiles" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Файлы" ToolTip="Файлы" Tag="&#xE8B7;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabNotes" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Заметки" ToolTip="Заметки" Tag="&#xE70B;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabPasswords" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Пароли" ToolTip="Пароли" Tag="&#xE72E;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabCalendar" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Календарь" ToolTip="Календарь" Tag="&#xE787;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabSystem" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Система" ToolTip="Система" Tag="&#xE950;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabSmartHome" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Умный дом" ToolTip="Умный дом" Tag="&#xF08C;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabWidgets" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Виджеты" ToolTip="Виджеты" Tag="&#xE8A9;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabMail" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Почта" ToolTip="Почта" Tag="&#xE715;" Checked="Tab_Checked"/>
+          </v:RubberStack>
+            </Grid>
+          </Border>
+          <ScrollViewer x:Name="PagesScroll" Grid.Row="2" Margin="0,6,0,0" VerticalScrollBarVisibility="Auto"
+                        HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
           <Grid x:Name="Pages">
 
             <!-- ======== HOME ======== -->
@@ -349,7 +359,7 @@
                     <ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
                   <Border Width="36" Height="36" CornerRadius="12" Background="{DynamicResource AccentBlue}" VerticalAlignment="Center">
-                    <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="15" Foreground="White"
+                    <v:VectorIcon Text="&#xE896;" FontSize="15" Foreground="White"
                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Border>
                   <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
@@ -365,7 +375,6 @@
                           VerticalAlignment="Center" Content="Позже" Click="HomeUpdateLater_Click"/>
                 </Grid>
               </Border>
-              <WrapPanel x:Name="ActionsGrid"/>
               <Grid x:Name="HomeStrips" Margin="4,6,4,0">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="*"/>
@@ -381,7 +390,7 @@
                       <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <Border x:Name="HomeArt" Width="44" Height="44" CornerRadius="12" Background="{DynamicResource ChipBg}">
-                      <TextBlock x:Name="HomeArtPlaceholder" Text="&#xE8D6;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                      <v:VectorIcon x:Name="HomeArtPlaceholder" Text="&#xE8D6;" FontSize="16"
                                  Foreground="{DynamicResource Fg3}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
@@ -403,7 +412,7 @@
                       <ColumnDefinition Width="Auto"/>
                       <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="HomeWIcon" FontFamily="{StaticResource SymbolFont}" FontSize="24"
+                    <v:VectorIcon x:Name="HomeWIcon" FontSize="24"
                                Foreground="{DynamicResource Warm}" VerticalAlignment="Center"/>
                     <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
                       <TextBlock x:Name="HomeWTemp" Text="—" FontSize="18" FontFamily="{StaticResource DisplayFont}"/>
@@ -412,6 +421,7 @@
                   </Grid>
                 </Border>
               </Grid>
+              <WrapPanel x:Name="ActionsGrid" Margin="0,8,0,0"/>
               <!-- Claude Code's plan (its task list), live from its hooks -->
               <Border x:Name="ClaudePlanTile" Style="{StaticResource Tile}" Margin="4,8,4,0" Padding="14,10,14,8" Visibility="Collapsed">
                 <v:TaskListView x:Name="ClaudePlanList"/>
@@ -511,7 +521,7 @@
                       <ColumnDefinition Width="*"/>
                       <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="&#xE767;" FontFamily="{StaticResource IconFont}" FontSize="13"
+                    <v:VectorIcon Text="&#xE767;" FontSize="13"
                                Foreground="{DynamicResource Fg2}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <v:JellySlider x:Name="VolumeSlider" Grid.Column="1" ShowScale="True"
                             ValueChanged="VolumeSlider_ValueChanged"/>
@@ -543,7 +553,7 @@
                   <Button x:Name="LikedToggle" Style="{StaticResource IconButton}" Content="&#xE728;" FontSize="12" Width="26" Height="26"
                           HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-6,-6,0" ToolTip="Избранное" Click="LikedToggle_Click"/>
                   <StackPanel x:Name="LyricsEmpty" VerticalAlignment="Center" HorizontalAlignment="Center">
-                    <TextBlock Text="&#xE8D2;" FontFamily="{StaticResource IconFont}" FontSize="20"
+                    <v:VectorIcon Text="&#xE8D2;" FontSize="20"
                                Foreground="{DynamicResource Fg3}" HorizontalAlignment="Center"/>
                     <TextBlock x:Name="LyricsEmptyText" Text="Здесь появятся слова песни" Style="{StaticResource Muted}"
                                TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0"/>
@@ -626,7 +636,7 @@
                   <StackPanel>
                     <TextBlock x:Name="NowPlace" Style="{StaticResource Caption}" Text="СЕЙЧАС" TextTrimming="CharacterEllipsis"/>
                     <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                      <TextBlock x:Name="NowIcon" FontFamily="{StaticResource SymbolFont}" FontSize="22"
+                      <v:VectorIcon x:Name="NowIcon" FontSize="22"
                                  Foreground="{DynamicResource Warm}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                       <TextBlock x:Name="NowTemp" Text="—" FontSize="30" FontWeight="Light" FontFamily="{StaticResource DisplayFont}"/>
                     </StackPanel>
@@ -1112,7 +1122,7 @@
                     <StackPanel>
                       <DockPanel>
                         <Border x:Name="DiscordBadge" Width="30" Height="30" CornerRadius="15" Background="#5865F2">
-                          <TextBlock Text="&#xE7F6;" FontFamily="{StaticResource IconFont}" Foreground="White" FontSize="14"
+                          <v:VectorIcon Text="&#xE7F6;" Foreground="White" FontSize="14"
                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
@@ -1133,7 +1143,7 @@
                     <StackPanel>
                       <DockPanel>
                         <Border Width="30" Height="30" CornerRadius="15" Background="#5E5CE6">
-                          <TextBlock Text="&#xE708;" FontFamily="{StaticResource IconFont}" Foreground="White" FontSize="14"
+                          <v:VectorIcon Text="&#xE708;" Foreground="White" FontSize="14"
                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
@@ -1631,7 +1641,7 @@
                   <Button x:Name="DonateButton" DockPanel.Dock="Right" Style="{StaticResource GhostPill}" Padding="10,6" Visibility="Collapsed"
                           ToolTip="Поддержать разработку Lagoon" Click="Donate_Click">
                     <StackPanel Orientation="Horizontal">
-                      <TextBlock Text="&#xEB52;" FontFamily="{StaticResource IconFont}" FontSize="11" Foreground="#FF5C8A" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                      <v:VectorIcon Text="&#xEB52;" FontSize="11" Foreground="#FF5C8A" VerticalAlignment="Center" Margin="0,0,6,0"/>
                       <TextBlock Text="Поддержать" VerticalAlignment="Center"/>
                     </StackPanel>
                   </Button>
@@ -1659,17 +1669,17 @@
                 <Border Style="{StaticResource Tile}" Margin="0,0,0,7">
                   <StackPanel>
                     <TextBlock Style="{StaticResource Caption}" Text="СТИЛЬ"/>
-                    <UniformGrid Columns="3" Margin="0,7,0,0">
+                    <UniformGrid Columns="2" Margin="0,7,0,0">
                       <Border x:Name="StyleDocked" Tag="dock" CornerRadius="16" BorderThickness="2" Padding="8" Margin="0,0,5,0"
                               Background="{DynamicResource ChipBg}" Cursor="Hand" MouseLeftButtonUp="StyleCard_Click">
                         <StackPanel>
                           <Border Height="58" CornerRadius="10" ClipToBounds="True">
                             <Border.Background>
                               <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                <GradientStop Color="#3B3F8F" Offset="0"/><GradientStop Color="#6A4BC4" Offset="1"/>
+                                <GradientStop Color="#53616D" Offset="0"/><GradientStop Color="#8A9AA3" Offset="1"/>
                               </LinearGradientBrush>
                             </Border.Background>
-                            <Border Width="78" Height="17" Background="Black" CornerRadius="0,0,9,9" VerticalAlignment="Top">
+                            <Border Width="78" Height="17" Background="Black" CornerRadius="0,0,12,12" VerticalAlignment="Top">
                               <Border Height="1.5" Margin="10,0,10,0" VerticalAlignment="Bottom" CornerRadius="1">
                                 <Border.Background>
                                   <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
@@ -1679,45 +1689,23 @@
                               </Border>
                             </Border>
                           </Border>
-                          <TextBlock Text="У края" FontSize="12.5" FontWeight="SemiBold" Margin="2,8,0,0"/>
+                          <TextBlock Text="Чёлка" FontSize="12.5" FontWeight="SemiBold" Margin="2,8,0,0"/>
                           <TextBlock Text="Вырастает из края экрана" Style="{StaticResource Muted}" FontSize="10.5" Margin="2,1,0,0"/>
                         </StackPanel>
                       </Border>
-                      <Border x:Name="StyleFloating" Tag="float" CornerRadius="16" BorderThickness="2" Padding="8" Margin="5,0,5,0"
+                      <Border x:Name="StyleFloating" Tag="float" CornerRadius="16" BorderThickness="2" Padding="8" Margin="5,0,0,0"
                               Background="{DynamicResource ChipBg}" Cursor="Hand" MouseLeftButtonUp="StyleCard_Click">
                         <StackPanel>
                           <Border Height="58" CornerRadius="10" ClipToBounds="True">
                             <Border.Background>
                               <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                <GradientStop Color="#3B3F8F" Offset="0"/><GradientStop Color="#6A4BC4" Offset="1"/>
+                                <GradientStop Color="#53616D" Offset="0"/><GradientStop Color="#8A9AA3" Offset="1"/>
                               </LinearGradientBrush>
                             </Border.Background>
                             <Border Width="72" Height="17" Background="Black" CornerRadius="8.5" VerticalAlignment="Top" Margin="0,6,0,0"/>
                           </Border>
-                          <TextBlock Text="Плавающий" FontSize="12.5" FontWeight="SemiBold" Margin="2,8,0,0"/>
+                          <TextBlock Text="Классический" FontSize="12.5" FontWeight="SemiBold" Margin="2,8,0,0"/>
                           <TextBlock Text="Пилюля чуть ниже края" Style="{StaticResource Muted}" FontSize="10.5" Margin="2,1,0,0"/>
-                        </StackPanel>
-                      </Border>
-
-                      <Border x:Name="StyleNotch" Tag="notch" CornerRadius="16" BorderThickness="2" Padding="8" Margin="5,0,0,0"
-                              Background="{DynamicResource ChipBg}" Cursor="Hand" MouseLeftButtonUp="StyleCard_Click">
-                        <StackPanel>
-                          <Border Height="58" CornerRadius="10" ClipToBounds="True">
-                            <Border.Background>
-                              <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                <GradientStop Color="#3B3F8F" Offset="0"/><GradientStop Color="#6A4BC4" Offset="1"/>
-                              </LinearGradientBrush>
-                            </Border.Background>
-                            <Border Width="78" Height="20" CornerRadius="0,0,10,10" VerticalAlignment="Top">
-                              <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                  <GradientStop Color="#000000" Offset="0"/><GradientStop Color="#000000" Offset="0.45"/><GradientStop Color="#17171C" Offset="1"/>
-                                </LinearGradientBrush>
-                              </Border.Background>
-                            </Border>
-                          </Border>
-                          <TextBlock Text="Чёлка" FontSize="12.5" FontWeight="SemiBold" Margin="2,8,0,0"/>
-                          <TextBlock Text="Как у MacBook: сливается с рамкой" Style="{StaticResource Muted}" FontSize="10.5" Margin="2,1,0,0" TextWrapping="Wrap"/>
                         </StackPanel>
                       </Border>
                     </UniformGrid>

@@ -438,8 +438,8 @@ public partial class MainWindow : Window
         GridHost.Children.Clear();
         foreach (var game in games) GridHost.Children.Add(GameCard(game));
 
-        bool showEpic = games.Count == 0 && !_loading && search.Length == 0 && _section == "all"
-                        && SectionGames("epic").Count == 0 && _games.Count > 0;
+        bool showEpic = !_loading && search.Length == 0 && (_section == "all" || _section == "epic")
+                        && SectionGames("epic").Count == 0;
         EpicPanel.Visibility = showEpic ? Visibility.Visible : Visibility.Collapsed;
         if (showEpic)
         {

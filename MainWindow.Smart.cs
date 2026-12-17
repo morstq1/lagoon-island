@@ -102,6 +102,7 @@ public partial class MainWindow
     private Native.POINT _lastCursorSeen;
     private DateTime _typedAt = DateTime.MinValue;
     private readonly List<Action> _deferred = [];
+    private DateTime _deferredNextAt;
 
     /// <summary>Typing right now: input came in while the mouse stood still (the keyboard, not the mouse).</summary>
     private bool Typing => Smart && (DateTime.Now - _typedAt).TotalSeconds < 2.0;
@@ -118,19 +119,27 @@ public partial class MainWindow
             _lastInputSeen = li.Time;
         }
         _lastCursorSeen = c;
-        if (_deferred.Count > 0 && !Typing)
+        if (_deferred.Count > 0 && !Typing && _mode != Mode.Toast && DateTime.UtcNow >= _deferredNextAt)
         {
-            var later = _deferred.ToList();
-            _deferred.Clear();
-            foreach (var a in later) a();
+            var next = _deferred[0];
+            _deferred.RemoveAt(0);
+            _deferredNextAt = DateTime.UtcNow.AddSeconds(5);
+            next();
         }
     }
 
     /// <summary>A notice that can wait until you stop typing (messages); urgent ones show at once.</summary>
     private void WhenNotTyping(Action show)
     {
-        if (Typing) { if (_deferred.Count < 10) _deferred.Add(show); }
-        else show();
+        if (Typing || _mode == Mode.Toast || _deferred.Count > 0 || DateTime.UtcNow < _deferredNextAt)
+        {
+            if (_deferred.Count < 100) _deferred.Add(show);
+        }
+        else
+        {
+            _deferredNextAt = DateTime.UtcNow.AddSeconds(5);
+            show();
+        }
     }
 
     // ------------------------------------------------------------------ battery

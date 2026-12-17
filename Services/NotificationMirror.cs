@@ -14,9 +14,18 @@ public sealed class NotificationMirror
     public sealed record Message(string App, string Title, string Body, BitmapImage? Logo);
 
     private static readonly string[] Messengers =
-        ["telegram", "ayugram", "kotatogram", "64gram", "discord", "viber", "whatsapp", "signal", "slack", "teams", "skype", "vk", "messenger", "element", "zoom", "max"];
+        ["telegram", "discord", "viber", "whatsapp", "signal", "slack", "teams", "skype", "vk", "messenger", "element", "zoom"];
 
-    private readonly Dictionary<uint, string> _seen = [];   // id -> fingerprint: a replaced toast (same id, new text) is a new message
+    internal static bool IsTelegram(string? displayName, string? appUserModelId) =>
+        (displayName ?? "").Contains("telegram", StringComparison.OrdinalIgnoreCase) ||
+        (displayName ?? "").Contains("телеграм", StringComparison.OrdinalIgnoreCase) ||
+        (appUserModelId ?? "").Contains("telegram", StringComparison.OrdinalIgnoreCase);
+
+    internal static bool IsMessenger(string? displayName, string? appUserModelId) =>
+        IsTelegram(displayName, appUserModelId) || Messengers.Any(m =>
+            (displayName ?? "").Contains(m, StringComparison.OrdinalIgnoreCase));
+
+    private readonly HashSet<uint> _seen = [];
     private bool _primed;
     private UserNotificationListener? _listener;
     private int _busy;
@@ -66,7 +75,7 @@ public sealed class NotificationMirror
             var list = await _listener!.GetNotificationsAsync(NotificationKinds.Toast);
             foreach (var n in list)
             {
-                if (_seen.ContainsKey(n.Id)) continue; _seen[n.Id] = "";
+                if (!_seen.Add(n.Id)) continue;
                 string app = "?", step = "appinfo";
                 try
                 {
@@ -138,23 +147,20 @@ public sealed class NotificationMirror
 
         foreach (var n in list)
         {
+            if (!_seen.Add(n.Id) || !_primed) continue;
             try
             {
-                var app = n.AppInfo?.DisplayInfo?.DisplayName ?? "";
+                string app = "", id = "";
+                try { app = n.AppInfo?.DisplayInfo?.DisplayName ?? ""; } catch { /* use AUMID */ }
+                try { id = n.AppInfo?.AppUserModelId ?? ""; } catch { /* desktop identity can be unavailable */ }
+                if (app.Contains("Lagoon", StringComparison.OrdinalIgnoreCase) || id.Contains("Lagoon", StringComparison.OrdinalIgnoreCase)) continue;
+                if (!allApps && !IsMessenger(app, id)) continue;
+                if (IsTelegram(app, id) && !IsTelegram(app, null)) app = "Telegram";
+
                 var binding = n.Notification?.Visual?.GetBinding(KnownNotificationBindings.ToastGeneric);
                 var texts = binding?.GetTextElements().Select(t => t.Text).Where(t => !string.IsNullOrWhiteSpace(t)).ToList() ?? [];
                 var title = texts.FirstOrDefault() ?? app;
                 var body = string.Join(" · ", texts.Skip(1));
-                // Telegram replaces the toast of a chat instead of adding a new one, and Windows
-                // may keep the same notification id: dedup by id alone swallowed every message
-                // after the first. The fingerprint (creation time + text) makes a replaced
-                // toast a new message again, while an unchanged one stays seen.
-                string fingerprint = n.CreationTime.UtcTicks + "|" + title + "|" + body;
-                if (_seen.TryGetValue(n.Id, out var was) && was == fingerprint) continue;
-                _seen[n.Id] = fingerprint;
-                if (!_primed) continue;
-                if (app.Contains("Lagoon", StringComparison.OrdinalIgnoreCase)) continue;
-                if (!allApps && !Messengers.Any(m => app.Contains(m, StringComparison.OrdinalIgnoreCase))) continue;
 
                 BitmapImage? logo = null;
                 try
@@ -162,7 +168,7 @@ public sealed class NotificationMirror
                     var stream = n.AppInfo!.DisplayInfo.GetLogo(new global::Windows.Foundation.Size(64, 64));
                     using var ras = await stream.OpenReadAsync();
                     using var s = ras.AsStreamForRead();
-                    var ms = new MemoryStream();
+                    using var ms = new MemoryStream();
                     await s.CopyToAsync(ms);
                     ms.Position = 0;
                     logo = new BitmapImage();
@@ -180,7 +186,7 @@ public sealed class NotificationMirror
             catch (Exception e) { Problem("a notification: " + e.GetType().Name + ": " + e.Message); }
         }
         _primed = true;
-        if (_seen.Count > 500) { var alive = list.Select(n => n.Id).ToHashSet(); foreach (var id in _seen.Keys.Where(id => !alive.Contains(id)).ToList()) _seen.Remove(id); }
+        if (_seen.Count > 500) _seen.IntersectWith(list.Select(n => n.Id));
         return result;
     }
 }

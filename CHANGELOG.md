@@ -2,16 +2,27 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
-## 2.20.6 — 2026-12-17
+## 2.21.0 — 2026-12-17
 
-- **Microphone left alone:** the pill equaliser no longer opens a WASAPI capture stream when music plays (antivirus read it as microphone access) — the bars dance on the render meter's peak, and loopback capture runs only for a real visualiser widget on screen. Screen recording no longer records the microphone by default.
-- **Telegram messages reach the pill:** Telegram's own popups never enter the Windows notification centre, and the title/flash watch used to be off while notification access was granted — now it always watches the Telegram family, growth of a never-empty unread counter counts too (throttled), replaced toasts are new messages again, and notification access granted later is picked up without a restart.
-- **Notch style, like a MacBook but smoother:** a third style card — pure bezel black at the screen edge melting by gradient into the island's colour, wide soft ears, rounder droplet bottom corners; the island grows out of the notch. At a side or on the taskbar the black gradient follows that edge.
-- **Optimisation:** live-activity dots, privacy dots, the unread badge and the progress ring are no longer rebuilt 4× a second; the clock and music progress only touch the UI when they change or are visible; the gaze timer sleeps while the island is hidden or behind a full-screen app; the still season picture in light graphics is drawn once, not 30× a second; brightness is polled half as often.
-- **Микрофон не трогается:** эквалайзер пилюли больше не открывает WASAPI capture, когда играет музыка (антивирус читал это как доступ к микрофону) — столбики танцуют по пику render-метра, а loopback-захват работает только для настоящего виджета-визуализатора на экране. Запись экрана по умолчанию без микрофона.
-- **Сообщения Telegram доходят до пилюли:** собственные попапы Telegram не попадают в центр уведомлений Windows, а слежение за заголовком/миганием было выключено при разрешённом доступе — теперь оно всегда следит за семейством Telegram, рост вечно ненулевого счётчика тоже считается (с ограничением частоты), заменённые тосты снова новые сообщения, а доступ, выданный позже, подхватывается без перезапуска.
-- **Стиль «Чёлка», как у MacBook, только сглаженней:** третья карточка стиля — чисто чёрный цвет рамки у края экрана, градиентом переливающийся в цвет острова, широкие мягкие «ушки», более закруглённые каплевидные нижние углы; остров растёт из чёлки вниз. Сбоку и на панели задач чёрный градиент следует за своим краем.
-- **Оптимизация:** точки живых активностей, точки микрофона/камеры, бейдж непрочитанных и кольцо прогресса больше не пересобираются 4 раза в секунду; часы и прогресс музыки трогают интерфейс только при изменении или когда видны; gaze-таймер спит, пока остров скрыт или за полноэкранным приложением; неподвижная сезонная картинка в облегчённой графике рисуется один раз, а не 30 раз в секунду; яркость опрашивается вдвое реже.
+- **Privacy:** music visualisation uses the render endpoint meter instead of loopback recording. Discord detection uses the Windows privacy registry and output sessions, never capture endpoint enumeration. Microphone recording defaults to off for new settings. Embedded chat and smart-home pages deny microphone permission.
+- **Notifications:** identify Telegram by display name or AUMID; serialize deferred notices and recheck quiet/mute rules at delivery.
+- **Appearance:** classic and notch choices; notch geometry follows the selected edge, with rounded shoulders and clipped winter effects.
+- **Performance:** live-activity dots, privacy dots, unread badge and progress ring are rebuilt only when they change (not 4x a second); the clock, music progress and seasonal still picture update only when visible/changed; the gaze timer sleeps while the island is hidden; brightness is polled half as often; timer measurement no longer allocates a closure per tick.
+- **Icons:** System is a chip (not a gamepad), Smart Home is a house with signal arcs (not the same house as Home) — vector paths.
+- **Local builds:** build and test both apps; `Build-and-Run.cmd` publishes and launches on Windows after a successful build.
+- **Приватность:** визуализация использует измеритель выходного уровня вместо loopback-записи. Discord определяется по системному реестру приватности и выходным сессиям, без перечисления устройств захвата. Запись микрофона по умолчанию выключена для новых настроек. Веб-чат и умный дом отклоняют запросы доступа к микрофону.
+- **Уведомления:** Telegram определяется по имени или AUMID; отложенные сообщения показываются последовательно с повторной проверкой тихого режима и списка отключённых приложений.
+- **Внешний вид:** классический остров и чёлка; геометрия чёлки следует выбранному краю, зимние эффекты клипятся по контуру.
+- **Производительность:** точки активностей и приватности, бейдж непрочитанных и кольцо прогресса пересобираются только при изменении (не 4 раза в секунду); часы, прогресс музыки и неподвижная сезонная картинка обновляются только когда видны/изменились; таймер взгляда спит при скрытом острове; яркость опрашивается вдвое реже; замер таймеров без аллокаций.
+- **Иконки:** «Система» — чип (не геймпад), «Умный дом» — домик с дугами сигнала (не тот же домик, что «Главная»), векторные Path.
+- **Локальная сборка:** скрипты собирают оба приложения, проверяют тесты; `Build-and-Run.cmd` запускает результат в Windows после успешной сборки.
+
+- **Navigation:** stable title, separate navigation row, explicit section picker, visible page scrollbar and a strict height budget. Home now prioritises media and weather.
+- **Files:** removed the retired relay default, exposed connection errors, and clear the error when polling recovers. Explicit address replacement and stale callback guards.
+- **Launcher:** Epic discovery report is visible even in an empty library or alongside other stores.
+- **Навигация:** постоянный заголовок, отдельная строка вкладок, явное меню разделов, видимая прокрутка и строгий бюджет высоты. Главная начинается с музыки и погоды.
+- **Файлы:** удалён устаревший адрес реле, ошибки связи видны, статус очищается после восстановления опроса. Явная замена адреса и защита от устаревших ответов.
+- **Лаунчер:** диагностика Epic видна даже в пустой библиотеке или при наличии игр других магазинов.
 
 ## 2.20.5 — 2026-12-15
 

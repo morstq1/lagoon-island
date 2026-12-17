@@ -393,7 +393,10 @@ public partial class MainWindow
         }
         _settings.ScreenshotReveal = ShotRevealSwitch.IsChecked == true;
         _settings.Karaoke = KaraokeSwitch.IsChecked == true;
+        bool wasMirroring = _settings.MirrorNotifications;
         _settings.MirrorNotifications = NotifySwitch.IsChecked == true;
+        if (!wasMirroring && _settings.MirrorNotifications && !_notifications.Available)
+            _ = InitNotificationsAsync();
         RefreshNotifyHint();
         _settings.MirrorAllApps = NotifyAllSwitch.IsChecked == true;
         _settings.Save();

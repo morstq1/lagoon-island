@@ -9,7 +9,7 @@ namespace Lagoon.Services;
 /// </summary>
 public sealed class AudioService
 {
-    private readonly MMDeviceEnumerator _enumerator = new();
+    private MMDeviceEnumerator? _enumerator;
     private MMDevice? _device;
     private DateTime _deviceAt;
 
@@ -25,7 +25,7 @@ public sealed class AudioService
                 _deviceAt = DateTime.Now;
                 try
                 {
-                    var d = _enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+                    var d = (_enumerator ??= new MMDeviceEnumerator()).GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
                     if (_device != null && d.ID == _device.ID) d.Dispose();
                     else { Forget(); _device = d; }
                 }
@@ -162,47 +162,8 @@ public sealed class AudioService
         catch { return false; }
     }
 
-    /// <summary>
-    /// Processes that have a live microphone stream open right now (any input device).
-    /// This is the real signal for "Discord is in a voice channel".
-    /// </summary>
-    public HashSet<string> AppsRecording()
-    {
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        try
-        {
-            using var enumerator = new MMDeviceEnumerator();   // born on this background thread:
-            // the shared enumerator belongs to the UI thread and marshalled every probe back to it
-            foreach (var dev in enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
-            using (dev)   // a new object each time, with its own session manager: freed here (it piled up every few seconds)
-            {
-                try
-                {
-                    var mgr = dev.AudioSessionManager;
-                    mgr.RefreshSessions();
-                    var sessions = mgr.Sessions;
-                    for (int i = 0; i < sessions.Count; i++)
-                    {
-                        var s = sessions[i];
-                        if (s.State != NAudio.CoreAudioApi.Interfaces.AudioSessionState.AudioSessionStateActive) continue;
-                        try { using var p = Process.GetProcessById((int)s.GetProcessID); names.Add(p.ProcessName); } catch { /* exited meanwhile */ }
-                    }
-                }
-                catch { /* the device went away */ }
-            }
-        }
-        catch (Exception ex) { Log.Error("audio: recording apps", ex); }
-        return names;
-    }
-
-    // The microphone is touched only on explicit user action (pressing mute) or while a
-    // Discord call the user opted into detecting is actually running. Reading MicMuted is a
-    // pure cache read with NO side effects: it used to schedule a background capture-endpoint
-    // open every 3 s whenever anything merely displayed the state (System page, Alt+Space
-    // list), which antivirus kept flagging as microphone access. Never again.
+    // Capture endpoints are opened only by explicit mute actions. MicMuted is a pure cache read.
     private int _micMutedState = -1;   // -1 unknown, 0 on, 1 muted
-    private long _micMutedAt;
-    private int _micBusy;
     private readonly object _micLock = new();
 
     /// <summary>Default microphone mute (affects every app: Discord, Zoom, games…).
@@ -219,23 +180,10 @@ public sealed class AudioService
         {
             if (!value.HasValue) return;
             Volatile.Write(ref _micMutedState, value.Value ? 1 : 0);   // the UI believes the press at once
-            Volatile.Write(ref _micMutedAt, Environment.TickCount64);
+
             bool muted = value.Value;
             _ = Task.Run(() => ApplyMicMuted(muted));
         }
-    }
-
-    /// <summary>Explicitly re-read the mute state in the background (call pill only, while a
-    /// detected call runs). Throttled and single-flight: a hung audio stack cannot pile up.</summary>
-    public void RequestMicMutedRefresh()
-    {
-        if (Environment.TickCount64 - Volatile.Read(ref _micMutedAt) <= 3000) return;
-        if (Interlocked.Exchange(ref _micBusy, 1) != 0) return;
-        _ = Task.Run(() =>
-        {
-            try { lock (_micLock) ReadMicMuted(); }
-            finally { Volatile.Write(ref _micBusy, 0); }
-        });
     }
 
     /// <summary>The mute button: read the real state and flip it, all in the background.
@@ -269,7 +217,7 @@ public sealed class AudioService
             Volatile.Write(ref _micMutedState, mic.AudioEndpointVolume.Mute ? 1 : 0);
         }
         catch (Exception ex) { Log.Write("audio: mic mute: " + ex.GetType().Name + ": " + ex.Message); }
-        Volatile.Write(ref _micMutedAt, Environment.TickCount64);
+
     }
 
     private bool? ReadMicMuted()
@@ -280,12 +228,12 @@ public sealed class AudioService
             using var mic = enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
             bool muted = mic.AudioEndpointVolume.Mute;
             Volatile.Write(ref _micMutedState, muted ? 1 : 0);
-            Volatile.Write(ref _micMutedAt, Environment.TickCount64);   // even on failure below: no hammering
+
             return muted;
         }
         catch
         {
-            Volatile.Write(ref _micMutedAt, Environment.TickCount64);
+
             return null;   // no microphone, or the audio stack refused: keep the last known state
         }
     }

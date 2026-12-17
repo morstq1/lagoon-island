@@ -22,8 +22,7 @@ namespace Lagoon;
 ///   island is anchored it does not float to per-app places (they are kept, untouched, and work
 ///   again at the top). A drag at an edge sets the edge offset, never a per-app place.
 /// — FollowMonitor hops to the cursor's monitor and anchors to the same edge there.
-/// — The docked notch style only exists at the top edge; anchored elsewhere the island floats
-///   (the style choice is kept and returns with the top place).
+/// — The notch follows the selected physical edge; the classic position keeps its gap.
 /// — StaticIsland only stills the motion: place changes and monitor hops then jump, not glide.
 /// </summary>
 public partial class MainWindow
@@ -33,6 +32,19 @@ public partial class MainWindow
 
     /// <summary>The notch style right now: chosen, and the island is at the top where it belongs.</summary>
     private bool DockedNow => _settings.Docked && Place == IslandPlace.Top;
+    private ScreenEdge NotchEdge => Place switch
+    {
+        IslandPlace.Left => ScreenEdge.Left,
+        IslandPlace.Right => ScreenEdge.Right,
+        IslandPlace.Taskbar => TaskbarEdge(),
+        _ => ScreenEdge.Top,
+    };
+
+    private ScreenEdge TaskbarEdge()
+    {
+        var (bounds, work) = AnchorRects();
+        return IslandPlacement.TaskbarStrip(bounds, work).Edge;
+    }
 
     // ------------------------------------------------------------------ the anchor
 
@@ -64,8 +76,16 @@ public partial class MainWindow
     private IslandPlacement.RectD AnchorIslandRect(double visualWidth, double visualHeight)
     {
         var (bounds, work) = AnchorRects();
-        return IslandPlacement.IslandRect(Place, bounds, work, _settings.IslandEdgeOffset,
+        var rect = IslandPlacement.IslandRect(Place, bounds, work, _settings.IslandEdgeOffset,
             visualWidth, visualHeight, CompactHeight * UiScale);
+        if (!_settings.Docked) return rect;
+        return NotchEdge switch
+        {
+            ScreenEdge.Left => rect with { Left = bounds.Left },
+            ScreenEdge.Right => rect with { Left = bounds.Right - visualWidth },
+            ScreenEdge.Bottom => rect with { Top = bounds.Bottom - visualHeight },
+            _ => rect with { Top = bounds.Top },
+        };
     }
 
     /// <summary>The window's corner for an island of this visual size at its anchor:

@@ -3470,9 +3470,14 @@ public partial class MainWindow : Window
         Island.Margin = new Thickness(0, IslandTopMargin, 0, 0);
         ShadowHost.Margin = Island.Margin;
         if (DockedNow && !_hidden) MoveWindow(Left, MonitorTop());
+        else if (EdgeAnchored && !_hidden)
+        {
+            var pos = AnchorWindowPos(_w.Value * UiScale, _h.Value * UiScale);
+            MoveWindow(pos.X, pos.Y);
+        }
         if (Island.ActualWidth > 0) Island_SizeChanged(this, null!);
         UpdateShape(false);
-        UpdateGlassFill(fade: animate);   // the notch gradient follows the style and the edge
+        UpdateGlassFill();
         if (animate && _mode != Mode.Compact) MorphTo(TargetSize(_mode));
     }
 
@@ -3822,8 +3827,8 @@ public partial class MainWindow : Window
     {
         double r = Radius(Island.ActualHeight);
         // docked: square at the top (flush with the screen edge), round only at the bottom
-        IslandContent.Clip = DockedNow
-            ? new RectangleGeometry(new Rect(0, -r, Island.ActualWidth, Island.ActualHeight + r), r, r)
+        IslandContent.Clip = _settings.Docked
+            ? NotchGeometry(Island.ActualWidth, Island.ActualHeight, r, NotchEdge)
             : new RectangleGeometry(new Rect(0, 0, Island.ActualWidth, Island.ActualHeight), r, r);
         NewYearLayer.Radius = r;   // the garland follows the outline while it morphs
         if (NewYearLayer.IsVisible) NewYearLayer.InvalidateVisual();
@@ -3871,13 +3876,14 @@ public partial class MainWindow : Window
                 page.Measure(new Size(page.Width, double.PositiveInfinity));
                 // header 32 + its margins, the page, the bottom margin; a long page stops at a share of
                 // the work area and scrolls inside (PagesScroll) instead of covering the whole screen
-                double want = 8 + 32 + 8 + page.DesiredSize.Height + 10;
+                const double chrome = 6 + 38 + 34 + 6 + 8;
+                double want = chrome + page.DesiredSize.Height;
                 double work = _hwnd != IntPtr.Zero
                     ? System.Windows.Forms.Screen.FromHandle(_hwnd).WorkingArea.Height / Dpi
                     : SystemParameters.WorkArea.Height;
                 double height = Services.IslandSizing.ExpandedHeight(want, work, UiScale, IslandTopMargin);
-                PagesScroll.MaxHeight = Math.Max(120, height - (8 + 32 + 8 + 10));
-                return new Size(page.Width + 24, height);
+                PagesScroll.MaxHeight = Math.Max(0, height - chrome);
+                return new Size(page.Width + 36, height);
             }
             case Mode.Toast:
                 return new Size(Math.Clamp(ToastWidth(), 260, 420), 58);
@@ -4465,11 +4471,9 @@ public partial class MainWindow : Window
         _tickCount++;
         UiStep("tick");
         var now = _demoClock ?? DateTime.Now.ToString(ClockFormat, System.Globalization.CultureInfo.InvariantCulture);
-        // the tick runs 4x a second but the clock changes once a minute (once a second with
-        // seconds shown): setting Text and the brush reference every tick churned layout and
-        // the resource lookup for nothing — only touch the controls when something changed.
-        // Compare against the control itself: UpdateLive overwrites CompactTime with a live
-        // activity, and when the activity ends the clock must come back even within the minute.
+        // the tick runs 4x a second but the clock changes once a minute: only touch the
+        // controls when something changed. Compare against the control itself: UpdateLive
+        // overwrites CompactTime with a live activity, and when it ends the clock returns.
         if (ExpandedTime.Text != now) ExpandedTime.Text = now;
         if (_recording.IsRecording)
         {
@@ -4488,8 +4492,7 @@ public partial class MainWindow : Window
         UpdateProgress();
         KeepRepeating();
         WatchKeyboard();
-        // brightness: a Task.Run + a display-driver query — twice a second still catches the
-        // brightness keys promptly, at half the thread-pool and driver traffic of every tick
+        // brightness: a Task.Run + a display-driver query — twice a second is plenty
         if (_tickCount % 2 == 0) Measure("brightness", WatchBrightness);
         Measure("lyrics line", UpdateLyricLine);
         UpdateLive();
@@ -4521,13 +4524,11 @@ public partial class MainWindow : Window
     private long _gazeTicks;
     private DateTime _gazeAt = DateTime.Now;
 
-    /// <summary>The 33 ms gaze timer only runs while the island can be seen: hidden or behind a
-    /// full-screen app it woke the UI thread 30x a second just to return at once.</summary>
+    // the 33 ms gaze timer used to wake the UI 30x a second even while the island was
+    // hidden or behind a full-screen app, just to return early
     private void UpdateGazeTimer()
     {
-        bool want = !_hidden && !_fullscreenHidden;
-        if (want && !_gaze.IsEnabled) { _gazeAt = DateTime.Now; _gaze.Start(); }
-        else if (!want && _gaze.IsEnabled) _gaze.Stop();
+        if (_hidden || _fullscreenHidden) _gaze.Stop(); else _gaze.Start();
     }
 
     private void UpdateGaze()
@@ -4573,7 +4574,6 @@ public partial class MainWindow : Window
         }
 
         if (_mode == Mode.Compact) Drive(Character);
-        if (playing) UpdateEqBarsPeak(gazeDt);
         UpdatePetWalk(gazeDt, playing, beat);   // the pet's stroll along the folded pill
         // the Claude Code buddy on the chat window
         bool buddy = _settings.Character == "clawd" && _mode == Mode.Expanded && TabChat.IsChecked == true;

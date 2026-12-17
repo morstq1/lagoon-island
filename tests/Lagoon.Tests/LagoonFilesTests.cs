@@ -64,6 +64,18 @@ public class LagoonFilesTests
     }
 
     [Fact]
+    public void NoConfiguredServerDoesNotUseRetiredPublicTunnel()
+    {
+        Assert.Empty(LagoonFiles.CandidateUrls([]));
+        Assert.Empty(LagoonFiles.CandidateUrls([
+            "https://performs-relax-assign-constitute.trycloudflare.com",
+            "https://cio-refine-sentence-discovered.trycloudflare.com"]));
+        Assert.Equal(["https://relay.example.com"], LagoonFiles.CandidateUrls([
+            "https://performs-relax-assign-constitute.trycloudflare.com",
+            "https://relay.example.com"]));
+    }
+
+    [Fact]
     public void RememberingKeepsThreeNewestWithoutDuplicates()
     {
         var remembered = LagoonFiles.RememberServerUrl(

@@ -782,7 +782,7 @@ public partial class MainWindow
                 shiftRow.Children.Add(reset);
                 return new StackPanel { Children =
                 {
-                    new TextBlock { Text = L.T("Визуализация звука"), FontSize = 12, Foreground = dimText, Margin = new Thickness(0, 0, 0, 8) }, wrap,
+                    new TextBlock { Text = L.T("Визуализация уровня звука (без записи)"), FontSize = 12, Foreground = dimText, Margin = new Thickness(0, 0, 0, 8) }, wrap,
                     new TextBlock { Text = L.T("Сдвиг текста песни"), FontSize = 12, Foreground = dimText, Margin = new Thickness(0, 10, 0, 8) }, shiftRow,
                 } };
             }

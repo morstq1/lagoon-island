@@ -23,11 +23,12 @@ namespace Lagoon.Services;
 /// </summary>
 public static class LagoonFiles
 {
-    // Актуальный адрес туннеля на момент релиза: подставить перед сборкой релиза.
-    // Дальше остров сам обновляет адрес из server_url каждого ответа сервера,
-    // а если туннель сменился при выключенном острове — новый адрес присылает бот
-    // в чат, и пользователь вставляет его в Настройки → Файлы → «Адрес сервера».
-    public const string DefaultServerUrl = "https://cio-refine-sentence-discovered.trycloudflare.com";
+    // A temporary public tunnel is not a trusted permanent endpoint.
+    public const string DefaultServerUrl = "";
+    private static bool IsRetiredRelay(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+        (uri.Host.Equals("cio-refine-sentence-discovered.trycloudflare.com", StringComparison.OrdinalIgnoreCase) ||
+         uri.Host.Equals("performs-relax-assign-constitute.trycloudflare.com", StringComparison.OrdinalIgnoreCase));
 
     public const string BotUsername = "LagoonFiles_bot";
 
@@ -71,7 +72,7 @@ public static class LagoonFiles
         if (u.Length == 0) return "";
         if (!u.Contains("://")) u = "https://" + u;
         if (!Uri.TryCreate(u, UriKind.Absolute, out var uri)) return "";
-        if (uri.Host.Length == 0 || uri.UserInfo.Length != 0 ||
+        if (uri.Host.Length == 0 || uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0 ||
             (uri.Scheme != "https" && !(uri.Scheme == "http" && uri.IsLoopback))) return "";
         return uri.GetLeftPart(UriPartial.Path).TrimEnd('/');
     }
@@ -83,7 +84,7 @@ public static class LagoonFiles
         foreach (var raw in remembered.Append(fallback))
         {
             var url = NormalizeServerUrl(raw);
-            if (url.Length > 0 && !result.Contains(url)) result.Add(url);
+            if (url.Length > 0 && !IsRetiredRelay(url) && !result.Contains(url)) result.Add(url);
         }
         return result;
     }
@@ -93,11 +94,11 @@ public static class LagoonFiles
     {
         var clean = NormalizeServerUrl(url);
         var result = new List<string>();
-        if (clean.Length > 0) result.Add(clean);
+        if (clean.Length > 0 && !IsRetiredRelay(clean)) result.Add(clean);
         foreach (var old in remembered)
         {
             var o = NormalizeServerUrl(old);
-            if (o.Length > 0 && !result.Contains(o)) result.Add(o);
+            if (o.Length > 0 && !IsRetiredRelay(o) && !result.Contains(o)) result.Add(o);
             if (result.Count >= 3) break;
         }
         return result;
@@ -142,7 +143,7 @@ public static class LagoonFiles
         "invalid_download" => "Полученный файл неполный или превышает допустимый размер.",
         "telegram_error" => string.IsNullOrWhiteSpace(serverMessage)
             ? "Telegram отказал принять файл. Попробуйте ещё раз." : serverMessage,
-        "unreachable" => "Не удалось связаться с сервером Lagoon Files. Проверьте интернет; если бот прислал новый адрес сервера, вставьте его в Настройки → Файлы.",
+        "unreachable" => "Сервер файлов недоступен. Проверьте адрес в Настройки → Файлы.",
         _ => "Сервер Lagoon Files ответил ошибкой. Попробуйте ещё раз.",
     };
 
@@ -467,6 +468,7 @@ public static class LagoonFiles
         public event Action<string>? FileReceived;
         /// <summary>A readable error for the UI; polling carries on after a pause (background thread).</summary>
         public event Action<string>? Failed;
+        public event Action? Recovered;
         /// <summary>The server says this computer is not paired (any more); polling stops (background thread).</summary>
         public event Action? NotPaired;
 
@@ -506,7 +508,9 @@ public static class LagoonFiles
                         }
                     }
                     var items = await client.QueueAsync(waitSeconds: 25, ct);
+                    bool recovered = failures > 0;
                     failures = 0;
+                    if (recovered) Recovered?.Invoke();
                     foreach (var item in items)
                     {
                         var saved = await client.DownloadAsync(item, receiveFolder(), ct);

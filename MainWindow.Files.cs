@@ -25,6 +25,7 @@ public partial class MainWindow
     private CancellationTokenSource? _lfPairPoll;
     private bool _lfBusy;                            // a connect/unlink call is in flight
     private bool _filesReady;
+    private CancellationTokenSource? _lfStatusCheck;
 
     /// <summary>Where files from the phone land: the chosen folder, else Downloads\Lagoon.</summary>
     private string FilesReceiveFolder => _settings.FilesReceiveFolder.Length > 0
@@ -46,6 +47,7 @@ public partial class MainWindow
         _phoneServer?.Stop();
         _lfPoller?.Stop();
         _lfPairPoll?.Cancel();
+        _lfStatusCheck?.Cancel();
     }
 
     /// <summary>Start or stop the Wi-Fi server and the Lagoon Files reader to match the settings.</summary>
@@ -279,8 +281,10 @@ public partial class MainWindow
 
     private string LagoonFilesStatusText()
     {
-        if (_lfPairing != null) return L.T("Жду привязку…");
         if (_lfError.Length > 0) return _lfError;
+        if (LagoonFiles.CandidateUrls(_settings.LagoonFilesServerUrls).Count == 0)
+            return L.T("Сервер файлов недоступен. Укажите адрес в Настройки → Файлы.");
+        if (_lfPairing != null) return L.T("Жду привязку…");
         if (_settings.LagoonFilesPaired)
             return L.F("Привязан: {0}. Файлы из чата с @LagoonFiles_bot падают в папку приёма сами, пока включено «Файлы на телефон».",
                 _settings.LagoonFilesPairedName.Length > 0 ? _settings.LagoonFilesPairedName : "@LagoonFiles_bot");
@@ -446,11 +450,15 @@ public partial class MainWindow
     /// <summary>One status ask: refresh the cached pairing (and the server address) from the relay.</summary>
     private async Task RefreshLagoonFilesStatusAsync()
     {
+        _lfStatusCheck?.Cancel();
+        var check = new CancellationTokenSource();
+        _lfStatusCheck = check;
         try
         {
-            var status = await LagoonFilesClient().PairStatusAsync(CancellationToken.None);
+            var status = await LagoonFilesClient().PairStatusAsync(check.Token);
             await Dispatcher.InvokeAsync(() =>
             {
+                if (check.IsCancellationRequested) return;
                 bool was = _settings.LagoonFilesPaired;
                 _settings.LagoonFilesPaired = status.Paired;
                 _settings.LagoonFilesPairedName = status.Paired ? PairedDisplayName(status.TgName) : "";
@@ -465,6 +473,7 @@ public partial class MainWindow
             // the relay does not know this identity any more: start pairing from scratch
             await Dispatcher.InvokeAsync(() =>
             {
+                if (check.IsCancellationRequested) return;
                 _settings.LagoonFilesPaired = false;
                 _settings.LagoonFilesPairedName = "";
                 _settings.Save();
@@ -473,12 +482,27 @@ public partial class MainWindow
                 RenderFilesPage();
             });
         }
-        catch { /* offline at start is not news: the cached status stays, the poller retries */ }
+        catch (OperationCanceledException) when (check.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            if (!check.IsCancellationRequested)
+            {
+                _lfError = ex is LagoonFiles.LagoonFilesException ? L.T(ex.Message)
+                    : L.T("Сервер файлов недоступен. Проверьте адрес в Настройки → Файлы.");
+                RenderLagoonFiles();
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(_lfStatusCheck, check)) _lfStatusCheck = null;
+            check.Dispose();
+        }
     }
 
     private void StartLagoonFilesPoller()
     {
-        if (_lfPoller != null || !_settings.LagoonFilesPaired) return;
+        if (_lfPoller != null || !_settings.LagoonFilesPaired ||
+            LagoonFiles.CandidateUrls(_settings.LagoonFilesServerUrls).Count == 0) return;
         var poller = new LagoonFiles.Poller(LagoonFilesClient(), () => FilesReceiveFolder);
         _lfPoller = poller;
         poller.FileReceived += path => Dispatcher.BeginInvoke(() =>
@@ -498,11 +522,19 @@ public partial class MainWindow
         });
         poller.Failed += msg => Dispatcher.BeginInvoke(() =>
         {
+            if (!ReferenceEquals(_lfPoller, poller)) return;
             _lfError = L.T(msg);
+            RenderLagoonFiles();
+        });
+        poller.Recovered += () => Dispatcher.BeginInvoke(() =>
+        {
+            if (!ReferenceEquals(_lfPoller, poller)) return;
+            _lfError = "";
             RenderLagoonFiles();
         });
         poller.NotPaired += () => Dispatcher.BeginInvoke(() =>
         {
+            if (!ReferenceEquals(_lfPoller, poller)) return;
             _lfPoller = null;
             _settings.LagoonFilesPaired = false;
             _settings.LagoonFilesPairedName = "";
@@ -680,7 +712,7 @@ public partial class MainWindow
         LfSettingsUnlink.Visibility = _settings.LagoonFilesPaired && _lfPairing == null
             ? Visibility.Visible : Visibility.Collapsed;
         LfSettingsUnlink.IsEnabled = !_lfBusy;
-        var current = _settings.LagoonFilesServerUrls.FirstOrDefault() ?? LagoonFiles.DefaultServerUrl;
+        var current = LagoonFiles.CandidateUrls(_settings.LagoonFilesServerUrls).FirstOrDefault() ?? "";
         if (LfServerUrlBox.Text != current && !LfServerUrlBox.IsKeyboardFocusWithin)
             LfServerUrlBox.Text = current;
     }
@@ -688,14 +720,18 @@ public partial class MainWindow
     private void LfServerUrlApply_Click(object sender, RoutedEventArgs e)
     {
         var url = LagoonFiles.NormalizeServerUrl(LfServerUrlBox.Text);
-        if (url.Length == 0)
+        if (_lfBusy) return;
+        if (LagoonFiles.CandidateUrls([url]).Count == 0)
         {
             ShowToast("", L.T("Не получилось"),
                 L.T("Адрес выглядит неправильно. Вставьте адрес целиком, например https://…trycloudflare.com"));
             return;
         }
-        _settings.LagoonFilesServerUrls =
-            LagoonFiles.RememberServerUrl(_settings.LagoonFilesServerUrls, url);
+        _lfStatusCheck?.Cancel();
+        _lfPairPoll?.Cancel();
+        _lfPairing = null;
+        // Explicit replacement: do not retry an obsolete relay with the user's secret.
+        _settings.LagoonFilesServerUrls = [url];
         _settings.Save();
         LfServerUrlBox.Text = url;
         _lfError = "";

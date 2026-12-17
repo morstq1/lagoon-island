@@ -241,17 +241,14 @@ public partial class MainWindow
                 _homeWeb = new WebView2CompositionControl { Height = 420, Margin = new Thickness(0, 10, 0, 0) };
                 await _homeWeb.EnsureCoreWebView2Async(env);
                 var core = _homeWeb.CoreWebView2;
-                // a web page must never open the microphone/camera by itself (antivirus rightly
-                // flags it, and the island's own voice button is the explicit way): deny outright
-                core.PermissionRequested += (_, e) =>
+            core.PermissionRequested += (_, e) =>
+            {
+                if (e.PermissionKind == CoreWebView2PermissionKind.Microphone)
                 {
-                if (e.PermissionKind is Microsoft.Web.WebView2.Core.CoreWebView2PermissionKind.Microphone
-                or Microsoft.Web.WebView2.Core.CoreWebView2PermissionKind.Camera
-                or Microsoft.Web.WebView2.Core.CoreWebView2PermissionKind.Geolocation
-                or Microsoft.Web.WebView2.Core.CoreWebView2PermissionKind.Notifications
-                or Microsoft.Web.WebView2.Core.CoreWebView2PermissionKind.ClipboardRead)
-                e.State = Microsoft.Web.WebView2.Core.CoreWebView2PermissionState.Deny;
-                };
+                    e.State = CoreWebView2PermissionState.Deny;
+                    e.SavesInProfile = false;
+                }
+            };
                 core.NavigationStarting += (_, e) =>
                 {
                     if (YandexHome.TokenFromRedirect(e.Uri ?? "") is { } token)

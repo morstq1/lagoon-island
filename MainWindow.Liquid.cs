@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
@@ -227,10 +227,9 @@ public partial class MainWindow
     /// The island's outline. Floating: a rounded pill; docked: flat top with small "ears".
     /// <paramref name="bump"/> px of the lower edge bulge out around <paramref name="bumpX"/>.
     /// </summary>
-    private static Geometry PillGeometry(double w, double h, double r, bool docked, double bumpX, double bump, bool notch = false)
+    private static Geometry PillGeometry(double w, double h, double r, bool docked, double bumpX, double bump)
     {
-        // the notch melts into the edge with wide, soft ears — smoother than a MacBook's step
-        double ear = notch ? 18 : 9;
+        const double ear = 9;
         double half = Math.Min(40, Math.Max(6, (w - 2 * r) / 2));
         double bx = Math.Clamp(bumpX, r + half, Math.Max(r + half, w - r - half));
         bool hasBump = bump > 0.2 && w - 2 * r > 14;
@@ -241,8 +240,7 @@ public partial class MainWindow
             if (docked)
             {
                 c.BeginFigure(new Point(-ear, 0), true, true);
-                if (notch) c.BezierTo(new Point(-ear * 0.35, 0), new Point(0, ear * 0.35), new Point(0, ear), true, true);
-                else c.QuadraticBezierTo(new Point(0, 0), new Point(0, ear), true, true);
+                c.QuadraticBezierTo(new Point(0, 0), new Point(0, ear), true, true);
                 c.LineTo(new Point(0, h - r), true, true);
             }
             else
@@ -263,8 +261,7 @@ public partial class MainWindow
             if (docked)
             {
                 c.LineTo(new Point(w, ear), true, true);
-                if (notch) c.BezierTo(new Point(w, ear * 0.35), new Point(w + ear * 0.35, 0), new Point(w + ear, 0), true, true);
-                else c.QuadraticBezierTo(new Point(w, 0), new Point(w + ear, 0), true, true);
+                c.QuadraticBezierTo(new Point(w, 0), new Point(w + ear, 0), true, true);
             }
             else
             {
@@ -369,10 +366,7 @@ public partial class MainWindow
 
     private double Radius(double h)
     {
-        // the MacBook notch, but rounder than Apple's: a soft droplet bottom, not a step
-        double full = DockedNow && _settings.NotchBlack ? Math.Min(h / 2, h <= 60 ? 24 : 44)
-                    : DockedNow ? Math.Min(h / 2, h <= 60 ? 15 : 28)
-                    : Math.Min(h / 2, 32);   // 32: Morph island's largest radius
+        double full = _settings.Docked ? Math.Min(h / 2, h <= 60 ? 22 : 36) : Math.Min(h / 2, 32);   // 32: Morph island's largest radius
         // the user's choice, from a pill down to nearly square corners
         return Math.Max(Math.Min(4, h / 2), full * Math.Clamp(_settings.Roundness, 0, 100) / 100.0);
     }
@@ -381,29 +375,49 @@ public partial class MainWindow
     /// Notch shape: flat top flush with the screen edge, small concave "ears" that melt into it,
     /// rounded bottom corners.
     /// </summary>
-    private static Geometry DockedGeometry(double w, double h, double r)
+    internal static Geometry NotchGeometry(double width, double height, double radius, ScreenEdge edge)
     {
-        const double ear = 9;
+        bool vertical = edge is ScreenEdge.Left or ScreenEdge.Right;
+        double w = vertical ? height : width, h = vertical ? width : height;
+        double ear = Math.Min(8, Math.Min(w / 8, h / 5));
+        double r = Math.Clamp(radius, 1, Math.Max(1, Math.Min(w / 2, h - ear)));
         var g = new StreamGeometry();
         using (var c = g.Open())
         {
             c.BeginFigure(new Point(-ear, 0), true, true);
-            c.QuadraticBezierTo(new Point(0, 0), new Point(0, ear), true, true);
+            c.BezierTo(new Point(-ear * .15, 0), new Point(0, ear * .2), new Point(0, ear), true, true);
             c.LineTo(new Point(0, h - r), true, true);
             c.ArcTo(new Point(r, h), new Size(r, r), 0, false, SweepDirection.Counterclockwise, true, true);
             c.LineTo(new Point(w - r, h), true, true);
             c.ArcTo(new Point(w, h - r), new Size(r, r), 0, false, SweepDirection.Counterclockwise, true, true);
             c.LineTo(new Point(w, ear), true, true);
-            c.QuadraticBezierTo(new Point(w, 0), new Point(w + ear, 0), true, true);
+            c.BezierTo(new Point(w, ear * .2), new Point(w + ear * .15, 0), new Point(w + ear, 0), true, true);
         }
+        g.Transform = new MatrixTransform(edge switch
+        {
+            ScreenEdge.Bottom => new Matrix(1, 0, 0, -1, 0, height),
+            ScreenEdge.Left => new Matrix(0, 1, 1, 0, 0, 0),
+            ScreenEdge.Right => new Matrix(0, 1, -1, 0, width, 0),
+            _ => Matrix.Identity,
+        });
         return g;
     }
+
+    private (double W, double H, double R, ScreenEdge Edge)? _lastNotchShape;
 
     private void UpdateShape(bool liquid)
     {
         double w = Island.Width, h = Island.Height;
         if (double.IsNaN(w) || double.IsNaN(h) || w < 2 || h < 2) return;
         double r = Radius(h);
+        var notchEdge = _settings.Docked ? NotchEdge : ScreenEdge.Top;
+        if (_settings.Docked)
+        {
+            var key = (w, h, r, notchEdge);
+            if (_lastNotchShape == key) return;
+            _lastNotchShape = key;
+        }
+        else _lastNotchShape = null;
 
         // reactive bulge of the lower edge: towards the cursor, or a gentle wandering swell with the music
         double bump = 0, bumpX = w / 2;
@@ -414,11 +428,14 @@ public partial class MainWindow
         }
 
         // the lead point's own movement, on top of what the whole island already moved by
-        Geometry g = bump < 0 ? FlowGeometry(w, h, r, DockedNow, _pullPoint, new Vector(_leadX.Value - _bodyX.Value, _leadY.Value - _bodyY.Value))
+        Geometry g = _settings.Docked ? NotchGeometry(w, h, r, notchEdge)
+                   : bump < 0 ? FlowGeometry(w, h, r, DockedNow, _pullPoint, new Vector(_leadX.Value - _bodyX.Value, _leadY.Value - _bodyY.Value))
                    : liquid && !DockedNow ? LiquidGeometry(w, h, r)
-                   : PillGeometry(w, h, r, DockedNow, bumpX, bump, DockedNow && _settings.NotchBlack);
+                   : PillGeometry(w, h, r, DockedNow, bumpX, bump);
         g.Freeze();
         IslandShape.Data = g;
+        if (_settings.Docked) IslandContent.Clip = g;
+        NewYearLayer.Clip = g;
         IslandShine.Data = g;
         ShapeChanged(g, w);
     }
