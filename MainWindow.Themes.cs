@@ -234,7 +234,7 @@ public partial class MainWindow
             catch { img = null; }
         }
         PhotoImage.Source = img;
-        PhotoHost.Visibility = img != null ? Visibility.Visible : Visibility.Collapsed;
+        PhotoHost.Visibility = img != null && !_settings.NotchBlack ? Visibility.Visible : Visibility.Collapsed;   // the notch melts into the bezel, a photo would break it
         ApplyGlass();
     }
 

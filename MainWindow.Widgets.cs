@@ -586,6 +586,7 @@ public partial class MainWindow
             _widgets.Clear(); _widgetUpdaters.Clear(); _openWidgets.Clear();
             foreach (var w in all) w.Close();
             _widgetTimer.Stop();
+            _viz.Stop(); _vizTimer.Stop();   // no widget on screen: no capture stream left open
         }
         else
         {
@@ -645,7 +646,7 @@ public partial class MainWindow
         _widgetUpdaters.Remove(id);
         _settings.DesktopWidgets.Remove(id);
         _settings.Save();
-        if (_widgets.Count == 0 && !_widgetsEditing) _widgetTimer.Stop();
+        if (_widgets.Count == 0 && !_widgetsEditing) { _widgetTimer.Stop(); _viz.Stop(); _vizTimer.Stop(); }
         if (TabWidgets.IsChecked == true && _mode == Mode.Expanded) RenderWidgetsPage();
     }
 

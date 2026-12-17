@@ -101,7 +101,9 @@ public partial class MainWindow
 
         // everything that wants the pill right now, most important first; the mouse wheel over the
         // pill switches between them (a Discord call and the music, a timer and a download…)
-        var lives = new List<(string Id, string? Icon, string? Text, double Ring, Brush Brush)>();
+        // one reused list: this runs 4x a second all day, a fresh list + LINQ each time was pure churn
+        var lives = _livesScratch;
+        lives.Clear();
         if (!_recording.IsRecording)   // recording owns the pill (red dot + elapsed, see OnTick)
         {
             if (_gameMode && _stats.Last is { } gs)
@@ -119,12 +121,12 @@ public partial class MainWindow
             {
                 var left = FocusMode.Until!.Value - DateTime.Now;
                 lives.Add(("focus", "\uE708", L.F("Не беспокоить · {0}:{1:00}", (int)left.TotalMinutes, left.Seconds), -1,
-                           new SolidColorBrush(Color.FromRgb(0x5E, 0x5C, 0xE6))));
+                           FocusBrush));
             }
             if (_discordInCall && _settings.DetectDiscordCall && !DiscordBeside)
                 lives.Add(("discord", "\uE7F6",
                            _audio.MicMuted == true ? L.T("Discord · микрофон выкл") : _discordSpeaking ? L.T("Discord · говорят") : L.T("Discord · в канале"),
-                           _discordSpeaking ? 1 : 0, new SolidColorBrush(Color.FromRgb(0x58, 0x65, 0xF2))));
+                           _discordSpeaking ? 1 : 0, DiscordBrush));
             if (_videoPercent is { } vp)
                 lives.Add(("videodl", "", L.F("Скачиваю видео · {0}%", vp),
                            Math.Max(0.02, vp / 100.0), (Brush)FindResource("AccentBlue")));
@@ -146,21 +148,44 @@ public partial class MainWindow
                 lives.Add(("music", null, karaoke, -1, ringBrush));   // the cover, the equaliser and the eyes
             }
         }
-        var pick = lives.FirstOrDefault(l => l.Id == _liveChoice);
-        if (pick.Id == null) { pick = lives.FirstOrDefault(); if (_liveChoice != null && lives.All(l => l.Id != _liveChoice)) _liveChoice = null; }
-        _liveIds = lives.Select(l => l.Id).ToList();
-        if (pick.Id != null) { icon = pick.Icon; text = pick.Text; ring = pick.Ring; ringBrush = pick.Brush; }
+        (string Id, string? Icon, string? Text, double Ring, Brush Brush) pick = default;
+        bool choiceAlive = false;
+        foreach (var l in lives)
+        {
+            if (pick.Id == null) pick = l;
+            if (l.Id == _liveChoice) { pick = l; choiceAlive = true; break; }
+        }
+        if (!choiceAlive) _liveChoice = null;
+        // _liveIds is read by the wheel handler between ticks: rebuild only when the set changed
+        bool idsSame = _liveIds.Count == lives.Count;
+        if (idsSame)
+            for (int i = 0; i < lives.Count; i++)
+                if (_liveIds[i] != lives[i].Id) { idsSame = false; break; }
+        if (!idsSame)
+        {
+            _liveIds.Clear();
+            foreach (var l in lives) _liveIds.Add(l.Id);
+        }
+        if (pick.Id != null) { icon = pick.Icon; text = pick.Text; ring = pick.Ring; ringBrush = pick.Brush ?? ringBrush; }
         UpdateLiveDots(pick.Id);
         UpdateDiscordPill();
 
         LiveSlot.Visibility = icon != null ? Visibility.Visible : Visibility.Collapsed;
         if (icon != null)
         {
-            LiveIcon.Text = icon;
-            LiveRing.Stroke = ringBrush;
-            LiveRing.Data = ring > 0 ? RingGeometry(22, 2.5, ring) : null;
+            if (LiveIcon.Text != icon) LiveIcon.Text = icon;
+            if (!ReferenceEquals(LiveRing.Stroke, ringBrush)) LiveRing.Stroke = ringBrush;
+            // a fresh arc geometry 4x a second for a ring that moves a hair: quantise to
+            // 1/120 steps and rebuild only when the step changes (visually identical)
+            int ringStep = ring > 0 ? (int)Math.Round(Math.Clamp(ring, 0, 0.9999) * 120) : -1;
+            if (ringStep != _liveRingStep)
+            {
+                _liveRingStep = ringStep;
+                LiveRing.Data = ringStep >= 0 ? RingGeometry(22, 2.5, ringStep / 120.0) : null;
+            }
             Eyes.Visibility = MiniArt.Visibility = Visibility.Collapsed;
         }
+        else _liveRingStep = int.MinValue;   // next activity redraws its ring from scratch
         // karaoke has its own view (light running over the words, lines springing in); anything else is plain text
         bool kara = pick.Id == "music" && text != null && _mode == Mode.Compact;
         if (kara != (Karaoke.Visibility == Visibility.Visible))
@@ -170,26 +195,40 @@ public partial class MainWindow
             if (!kara) MorphSprings(grow: true);   // back to the island's usual width spring
         }
         if (kara) Karaoke.Tint = _albumColor;
-        else if (text != null)
+        else if (text != null && CompactTime.Text != text)
         {
             CompactTime.Text = text;
             CompactTime.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "Fg");
+            _tickRecBrush = false;
         }
 
-        // right side: privacy dots + unread badge
-        MicDot.Visibility = _privacy.Mic.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        CamDot.Visibility = _privacy.Camera.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        // who exactly: the app name beside the dot, full list in the tooltip
-        MicWho.Text = _privacy.Mic.FirstOrDefault() ?? "";
-        MicWho.Visibility = MicDot.Visibility;
-        MicDot.ToolTip = MicWho.ToolTip = _privacy.Mic.Count > 0
-            ? L.F("Микрофон использует: {0}", string.Join(", ", _privacy.Mic)) : null;
-        CamWho.Text = _privacy.Camera.FirstOrDefault() ?? "";
-        CamWho.Visibility = CamDot.Visibility;
-        CamDot.ToolTip = CamWho.ToolTip = _privacy.Camera.Count > 0
-            ? L.F("Камеру использует: {0}", string.Join(", ", _privacy.Camera)) : null;
-        UnreadBadge.Visibility = _unread > 0 ? Visibility.Visible : Visibility.Collapsed;
-        UnreadText.Text = _unread > 99 ? "99+" : _unread.ToString();
+        // right side: privacy dots + unread badge. The privacy lists change a few times a
+        // day, not 4x a second: rebuild texts/tooltips only when the joined names changed
+        // (string.Join + L.F + tooltip sets every tick were pure churn in the common case)
+        string micKey = _privacy.Mic.Count == 0 ? "" : L.Lang + "|" + string.Join(", ", _privacy.Mic);
+        if (micKey != _micKeyShown)
+        {
+            _micKeyShown = micKey;
+            MicDot.Visibility = micKey.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            MicWho.Text = _privacy.Mic.Count > 0 ? _privacy.Mic[0] : "";
+            MicWho.Visibility = MicDot.Visibility;
+            MicDot.ToolTip = MicWho.ToolTip = micKey.Length > 0 ? L.F("Микрофон использует: {0}", string.Join(", ", _privacy.Mic)) : null;
+        }
+        string camKey = _privacy.Camera.Count == 0 ? "" : L.Lang + "|" + string.Join(", ", _privacy.Camera);
+        if (camKey != _camKeyShown)
+        {
+            _camKeyShown = camKey;
+            CamDot.Visibility = camKey.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            CamWho.Text = _privacy.Camera.Count > 0 ? _privacy.Camera[0] : "";
+            CamWho.Visibility = CamDot.Visibility;
+            CamDot.ToolTip = CamWho.ToolTip = camKey.Length > 0 ? L.F("Камеру использует: {0}", string.Join(", ", _privacy.Camera)) : null;
+        }
+        if (_unread != _unreadShown)
+        {
+            _unreadShown = _unread;
+            UnreadBadge.Visibility = _unread > 0 ? Visibility.Visible : Visibility.Collapsed;
+            UnreadText.Text = _unread > 99 ? "99+" : _unread.ToString();
+        }
         if (text != null && text.Length > 18)   // keep the pill compact
         {
             CompactWeather.Visibility = Visibility.Collapsed;
@@ -208,6 +247,19 @@ public partial class MainWindow
 
     private string? _liveChoice;            // the activity the user switched to with the wheel
     private List<string> _liveIds = [];
+    private readonly List<(string Id, string? Icon, string? Text, double Ring, Brush Brush)> _livesScratch = [];
+    private int _liveRingStep = int.MinValue;
+    private string _micKeyShown = "\0", _camKeyShown = "\0";   // \0: nothing shown yet, first tick paints
+    private int _unreadShown = -1;
+    private static readonly Brush FocusBrush = FrozenBrush(0x5E, 0x5C, 0xE6);
+    private static readonly Brush DiscordBrush = FrozenBrush(0x58, 0x65, 0xF2);
+
+    private static Brush FrozenBrush(byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
 
     /// <summary>Wheel over the folded pill: next activity (or the previous one).</summary>
     private void SwitchLive(int step)
@@ -221,8 +273,15 @@ public partial class MainWindow
     }
 
     /// <summary>Small dots under the pill's content: how many activities there are and which one is shown.</summary>
+    private string _liveDotsKey = "";
+
     private void UpdateLiveDots(string? current)
     {
+        // called 4x a second: clearing and recreating the ellipses every time churned the
+        // visual tree (layout + render) all day for dots that change a few times an hour
+        string key = _mode + "|" + current + "|" + string.Join(",", _liveIds);
+        if (key == _liveDotsKey) return;
+        _liveDotsKey = key;
         LiveDots.Children.Clear();
         LiveDots.Visibility = _liveIds.Count > 1 && _mode == Mode.Compact ? Visibility.Visible : Visibility.Collapsed;
         if (_liveIds.Count < 2) return;
@@ -349,6 +408,8 @@ public partial class MainWindow
         CheckCalendar();
 
         if (_slowCount % 2 == 0 && _settings.MirrorNotifications) await Measure("notifications", PollNotificationsAsync);
+        // access granted in Windows Settings after the island started: pick it up without a restart
+        if (_settings.MirrorNotifications && !_notifications.Available && _slowCount % 60 == 30) _ = InitNotificationsAsync();
         if (_slowCount % 900 == 0) _ = _calendar.RefreshAsync();
         TrackHabits();
         if (_slowCount % 30 == 1) { WatchBattery(); CheckBatteryEvents(); }
@@ -379,6 +440,7 @@ public partial class MainWindow
             RememberSeenApp(m.App);
             var verdict = NotifyVerdictFor(m.App);
             if (verdict == NotifyVerdict.Muted) continue;   // a muted app: ignored altogether
+            if (!ClaimNotice(m.App)) continue;   // the title/flash watch already showed this message
             _unread++;
             if (FocusMode.IsOn || verdict == NotifyVerdict.Quiet) continue; // quiet: only the counter grows
             Brush? badge = m.Logo != null ? new ImageBrush(m.Logo) { Stretch = Stretch.UniformToFill } : null;

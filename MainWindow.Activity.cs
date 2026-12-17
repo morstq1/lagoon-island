@@ -43,9 +43,41 @@ public partial class MainWindow
     /// </summary>
     private bool FlashFallback => !Settings.Safe && _settings.MirrorNotifications && (!_notifications.Available || NotificationMirror.CenterDisabled());
 
+    // Telegram Desktop by default shows its OWN popups, not Windows toasts: the listener never
+    // sees them, and with access granted this fallback used to be off entirely — Telegram
+    // messages simply never reached the pill. So the title/flash watch always runs for the
+    // Telegram family, and for every messenger when Windows gives no notifications at all.
+    // A notice already shown from a real toast suppresses the title/flash twin (see _noticeAt).
+    private static readonly string[] OwnPopupMessengers = ["telegram", "ayugram", "kotatogram", "64gram"];
+
+    private bool TitleWatchWanted(string process) =>
+        !Settings.Safe && _settings.MirrorNotifications &&
+        (FlashFallback || OwnPopupMessengers.Any(m => process.Contains(m, StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>Canonical messenger key for dedup between the toast path and the title/flash path.</summary>
+    internal static string NoticeKey(string app)
+    {
+        string a = app.ToLowerInvariant();
+        foreach (var m in MessengerProcesses)
+            if (a.Contains(m)) return m is "ayugram" or "kotatogram" or "64gram" ? "telegram" : m;
+        return a;
+    }
+
+    private readonly Dictionary<string, DateTime> _noticeAt = [];
+
+    /// <summary>True (and remembered) when this app's message was not just shown by the other path.</summary>
+    private bool ClaimNotice(string app, double windowSeconds = 6)
+    {
+        string key = NoticeKey(app);
+        var now = DateTime.Now;
+        if (_noticeAt.TryGetValue(key, out var at) && now - at < TimeSpan.FromSeconds(windowSeconds)) return false;
+        _noticeAt[key] = now;
+        return true;
+    }
+
     private void OnWindowFlash(IntPtr window)
     {
-        if (!FlashFallback || _demoMedia != null || window == IntPtr.Zero || window == _hwnd) return;
+        if (Settings.Safe || !_settings.MirrorNotifications || _demoMedia != null || window == IntPtr.Zero || window == _hwnd) return;
         if (window == Native.GetForegroundWindow()) return;   // you are looking at it
         string name;
         try
@@ -57,6 +89,7 @@ public partial class MainWindow
         catch { return; }
         bool messenger = MessengerProcesses.Any(m => name.Contains(m, StringComparison.OrdinalIgnoreCase));
         if (!messenger && !_settings.MirrorAllApps) return;
+        if (!TitleWatchWanted(name) && !_settings.MirrorAllApps) return;   // toasts cover the rest
         NewMessageNotice(name, window);
     }
 
@@ -66,13 +99,14 @@ public partial class MainWindow
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc cb, IntPtr l);
 
     private readonly Dictionary<IntPtr, int> _titleUnread = [];
+    private readonly Dictionary<string, DateTime> _titleGrowthAt = [];
     private readonly Dictionary<uint, string> _titleNames = [];
     private readonly System.Text.StringBuilder _titleBuf = new(300);
     private string? _titleTestProcess;   // tests: a process to treat as a messenger
     private int _titlePolls;
 
     /// <summary>"Chat – (3)" of Telegram, "(3) Discord | …", "(2) WhatsApp": the number in brackets at either end.</summary>
-    private static int UnreadInTitle(string title)
+    internal static int UnreadInTitle(string title)
     {
         var m = System.Text.RegularExpressions.Regex.Match(title, @"^\s*\((\d{1,7})\)|\((\d{1,7})\)\s*$");
         if (!m.Success) return 0;
@@ -85,7 +119,7 @@ public partial class MainWindow
     /// </summary>
     private void WatchMessengerTitles()
     {
-        if (!FlashFallback || _demoMedia != null) return;
+        if (Settings.Safe || !_settings.MirrorNotifications || _demoMedia != null) return;
         if (++_titlePolls % 150 == 0) _titleNames.Clear();   // process ids get reused
         var fg = Native.GetForegroundWindow();
         var seen = new List<(IntPtr Window, string App, int Count)>();
@@ -95,7 +129,8 @@ public partial class MainWindow
             if (!_titleNames.TryGetValue(pid, out var name))
             {
                 try { using var p = Process.GetProcessById((int)pid); name = p.ProcessName; } catch { name = ""; }
-                bool messenger = MessengerProcesses.Any(m => name.Contains(m, StringComparison.OrdinalIgnoreCase)) || name.Equals(_titleTestProcess, StringComparison.OrdinalIgnoreCase);
+                bool messenger = (MessengerProcesses.Any(m => name.Contains(m, StringComparison.OrdinalIgnoreCase)) && TitleWatchWanted(name))
+                                 || name.Equals(_titleTestProcess, StringComparison.OrdinalIgnoreCase);
                 _titleNames[pid] = name = messenger ? name : "";
             }
             if (name.Length == 0) return true;
@@ -110,9 +145,18 @@ public partial class MainWindow
         {
             bool known = _titleUnread.TryGetValue(window, out int was);
             _titleUnread[window] = count;
-            // only "there was nothing unread, now there is": a counter that is never empty (hundreds of muted
-            // channels) ticks all day and must not turn into a notice every minute
-            if (known && was == 0 && count > 0 && window != fg) NewMessageNotice(app, window);
+            // "nothing unread, now there is" always; growth above zero too (a counter that is
+            // never empty — muted channels — used to swallow every real message), but at most
+            // one such notice a minute per messenger, so a ticking counter cannot spam the pill
+            if (known && count > was && window != fg)
+            {
+                if (was == 0) NewMessageNotice(app, window);
+                else if (!_titleGrowthAt.TryGetValue(NoticeKey(app), out var last) || DateTime.Now - last > TimeSpan.FromSeconds(60))
+                {
+                    _titleGrowthAt[NoticeKey(app)] = DateTime.Now;
+                    NewMessageNotice(app, window);
+                }
+            }
         }
         if (_titleUnread.Count > 64)
             foreach (var gone in _titleUnread.Keys.Where(k => seen.All(s => s.Window != k)).ToList()) _titleUnread.Remove(gone);
@@ -128,6 +172,7 @@ public partial class MainWindow
         RememberSeenApp(app);
         var verdict = NotifyVerdictFor(app);
         if (verdict == NotifyVerdict.Muted) return;   // a muted app: ignored altogether
+        if (!ClaimNotice(app)) return;   // the real toast of this message already showed
         _unread++;
         Log.Write("taskbar blink: " + name);
         if (FocusMode.IsOn || verdict == NotifyVerdict.Quiet) return;   // quiet: only the counter grows

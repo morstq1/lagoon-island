@@ -129,7 +129,22 @@ public partial class MainWindow
     /// a DispatcherTimer whose Tick throws never fires again (while still saying it is on), so one bad
     /// moment in a timer would quietly stop that part of the island for good.
     /// </summary>
-    private void Measure(string name, Action work) => Measure(name, () => { work(); return 0; });
+    // not Measure(name, () => { work(); return 0; }): that lambda allocated a closure and a
+    // delegate on every call, and Measure wraps every timer tick of the island
+    private void Measure(string name, Action work)
+    {
+        long outer = _childTicks;
+        _childTicks = 0;
+        long t0 = Stopwatch.GetTimestamp();
+        try { work(); }
+        catch (Exception e) { App.Crash(name, e); }
+        finally
+        {
+            long total = Stopwatch.GetTimestamp() - t0;
+            Spent(name, total - _childTicks);
+            _childTicks = outer + total;
+        }
+    }
 
     private T Measure<T>(string name, Func<T> work)
     {

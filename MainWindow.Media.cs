@@ -141,6 +141,10 @@ public partial class MainWindow
 
     private void UpdateProgress()
     {
+        // the seek bar, the times and the record ring live on the music page: while it is not
+        // on screen this 4x-a-second UI work (slider value, two formatted strings) is invisible.
+        // Opening the page refreshes within one tick, and RefreshMusicUi calls this directly.
+        if (_mode != Mode.Expanded || TabMusic.IsChecked != true) return;
         var m = _lastMedia;
         if (m == null || m.Duration <= TimeSpan.Zero)
         {

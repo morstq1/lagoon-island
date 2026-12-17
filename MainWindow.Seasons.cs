@@ -10,6 +10,7 @@ public partial class MainWindow
 {
     private readonly DispatcherTimer _seasonTimer = new(DispatcherPriority.Render);
     private DateTime _seasonLast;
+    private string _seasonLiteKey = "";
 
     /// <summary>Show the scene of the current theme (or none), and start / stop its animation.</summary>
     private void ApplyScene()
@@ -28,6 +29,7 @@ public partial class MainWindow
             _seasonTimer.Tick += (_, _) => Measure("season scene", SeasonTick);
         }
         _seasonLast = DateTime.UtcNow;
+        _seasonLiteKey = "";   // a theme/scene change repaints the still picture once
         if (kind.Length > 0) _seasonTimer.Start(); else _seasonTimer.Stop();
         SeasonTick();
         ApplyAtmosphere();   // light graphics / battery changes still the garland too
@@ -45,10 +47,16 @@ public partial class MainWindow
         if (_hidden || _fullscreenHidden || _gameMode || !IsVisible) return;
         if (Lite)
         {
-            // light graphics: a still picture of the season, drawn once
-            Season.InvalidateVisual();
+            // light graphics: a still picture of the season. It used to InvalidateVisual on
+            // every 33 ms tick forever — a full redraw 30x a second for a picture that does
+            // not move. Redraw only when what it shows changed (kind / folded), and check
+            // back once a second instead of 30.
+            _seasonTimer.Interval = TimeSpan.FromMilliseconds(1000);
+            string key = Season.Kind + "|" + folded + "|" + Season.ActualWidth + "x" + Season.ActualHeight;
+            if (key != _seasonLiteKey) { _seasonLiteKey = key; Season.InvalidateVisual(); }
             return;
         }
+        _seasonLiteKey = "";
         // the folded pill is tiny: half the frame rate is plenty there
         // liquid glass doesn't move by itself (the glass work is on the backdrop): a few checks a second do
         _seasonTimer.Interval = TimeSpan.FromMilliseconds(Season.Kind == "liquid" ? 250 : folded ? 66 : 33);

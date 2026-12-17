@@ -2,6 +2,17 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 2.20.6 — 2026-12-17
+
+- **Microphone left alone:** the pill equaliser no longer opens a WASAPI capture stream when music plays (antivirus read it as microphone access) — the bars dance on the render meter's peak, and loopback capture runs only for a real visualiser widget on screen. Screen recording no longer records the microphone by default.
+- **Telegram messages reach the pill:** Telegram's own popups never enter the Windows notification centre, and the title/flash watch used to be off while notification access was granted — now it always watches the Telegram family, growth of a never-empty unread counter counts too (throttled), replaced toasts are new messages again, and notification access granted later is picked up without a restart.
+- **Notch style, like a MacBook but smoother:** a third style card — pure bezel black at the screen edge melting by gradient into the island's colour, wide soft ears, rounder droplet bottom corners; the island grows out of the notch. At a side or on the taskbar the black gradient follows that edge.
+- **Optimisation:** live-activity dots, privacy dots, the unread badge and the progress ring are no longer rebuilt 4× a second; the clock and music progress only touch the UI when they change or are visible; the gaze timer sleeps while the island is hidden or behind a full-screen app; the still season picture in light graphics is drawn once, not 30× a second; brightness is polled half as often.
+- **Микрофон не трогается:** эквалайзер пилюли больше не открывает WASAPI capture, когда играет музыка (антивирус читал это как доступ к микрофону) — столбики танцуют по пику render-метра, а loopback-захват работает только для настоящего виджета-визуализатора на экране. Запись экрана по умолчанию без микрофона.
+- **Сообщения Telegram доходят до пилюли:** собственные попапы Telegram не попадают в центр уведомлений Windows, а слежение за заголовком/миганием было выключено при разрешённом доступе — теперь оно всегда следит за семейством Telegram, рост вечно ненулевого счётчика тоже считается (с ограничением частоты), заменённые тосты снова новые сообщения, а доступ, выданный позже, подхватывается без перезапуска.
+- **Стиль «Чёлка», как у MacBook, только сглаженней:** третья карточка стиля — чисто чёрный цвет рамки у края экрана, градиентом переливающийся в цвет острова, широкие мягкие «ушки», более закруглённые каплевидные нижние углы; остров растёт из чёлки вниз. Сбоку и на панели задач чёрный градиент следует за своим краем.
+- **Оптимизация:** точки живых активностей, точки микрофона/камеры, бейдж непрочитанных и кольцо прогресса больше не пересобираются 4 раза в секунду; часы и прогресс музыки трогают интерфейс только при изменении или когда видны; gaze-таймер спит, пока остров скрыт или за полноэкранным приложением; неподвижная сезонная картинка в облегчённой графике рисуется один раз, а не 30 раз в секунду; яркость опрашивается вдвое реже.
+
 ## 2.20.5 — 2026-12-15
 
 - **Auto-layout dictionary:** "руку" and the whole рука/ручка paradigm (руки, рукой, ручку, ручкой and the rest) are never "fixed" into English — "руку" no longer becomes "here" and "руки" no longer becomes "herb".

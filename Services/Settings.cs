@@ -334,6 +334,10 @@ public sealed class Settings
     /// <summary>Attached to the top edge of the screen like a notch (true) or floating pill (false).
     /// Only at the top place; at a side or on the taskbar the island floats and this is kept for the return.</summary>
     public bool Docked { get; set; }
+    /// <summary>The MacBook-notch variant: pure black at the screen edge, melting by gradient
+    /// into the island's own colour, no rim line — the island reads as part of the bezel.
+    /// Implies Docked at the top; at a side/taskbar the black gradient follows that edge.</summary>
+    public bool NotchBlack { get; set; }
     /// <summary>Where the island lives: "top" (the free place, CenterX/Top), "left", "right" or "taskbar"
     /// (anchored to that edge of its monitor, opening inward; see IslandPlacement).</summary>
     public string IslandPosition { get; set; } = "top";
@@ -380,7 +384,9 @@ public sealed class Settings
     public bool TaskbarWasAutoHide { get; set; }
     public bool IconsWereVisible { get; set; } = true;
     public bool RecordSystemAudio { get; set; } = true;
-    public bool RecordMicrophone { get; set; } = true;
+    /// <summary>Off by default: recording the screen must not open the microphone until the
+    /// user explicitly switches it on (Settings → «Запись экрана: микрофон»).</summary>
+    public bool RecordMicrophone { get; set; }
 
     /// <summary>
     /// The VPN app the control-centre tile opens, picked by hand in Settings: its name

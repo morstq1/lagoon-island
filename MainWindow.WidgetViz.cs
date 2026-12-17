@@ -58,8 +58,12 @@ public partial class MainWindow
     /// <summary>Once a second: start or stop the capture and the 30 fps drawing.</summary>
     private void VizControl()
     {
-        // a music widget on screen, or the pill's equaliser while music plays
-        bool views = LiveVizViews().Any() || EqBars.IsVisible;
+        // Only a real visualiser widget on screen may open the loopback capture. The pill's
+        // four equaliser bars used to count as a "view", so capture opened whenever music
+        // played — and antivirus reads a WASAPI capture stream as microphone access, however
+        // render-side it is. The pill bars now dance on the render meter's peak value
+        // (MasterPeakValue, no capture stream at all, see UpdateGaze).
+        bool views = LiveVizViews().Any();
         if (_vizDemo != null) { if (views && !_vizTimer.IsEnabled) _vizTimer.Start(); return; }
         bool want = views && MusicVizStyle != null && _lastMedia?.IsPlaying == true && !_fullscreenHidden && !_gameMode
                     && (DateTime.Now - _viz.FailedAt).TotalSeconds > 30;
@@ -76,6 +80,27 @@ public partial class MainWindow
         {
             _viz.Start();
             if (_viz.Running) _vizTimer.Start();
+        }
+    }
+
+    private readonly double[] _eqPeak = new double[4];
+    private double _eqPhase;
+
+    /// <summary>The pill's equaliser bars from the render meter's peak — no capture stream,
+    /// so antivirus never sees "microphone access" for music. Each bar follows the same
+    /// peak with its own lag and a slight phase, which reads as a spectrum at pill size.</summary>
+    private void UpdateEqBarsPeak(double dt)
+    {
+        if (!EqBars.IsVisible || _viz.Running) return;   // a widget visualiser drives them from real bands
+        _eqPhase += dt * 9;
+        double peak = Math.Clamp(_audio.Peak * 1.5, 0, 1);
+        int i = 0;
+        foreach (var bar in EqBars.Children.OfType<System.Windows.Shapes.Rectangle>())
+        {
+            double target = Math.Clamp(0.15 + peak * (0.65 + 0.35 * Math.Sin(_eqPhase + i * 1.7)), 0.15, 1);
+            _eqPeak[i] += (target - _eqPeak[i]) * Math.Min(1, dt * (target > _eqPeak[i] ? 22 : 7));
+            ((ScaleTransform)bar.RenderTransform).ScaleY = _eqPeak[i];
+            i++;
         }
     }
 

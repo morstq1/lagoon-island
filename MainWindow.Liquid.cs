@@ -227,9 +227,10 @@ public partial class MainWindow
     /// The island's outline. Floating: a rounded pill; docked: flat top with small "ears".
     /// <paramref name="bump"/> px of the lower edge bulge out around <paramref name="bumpX"/>.
     /// </summary>
-    private static Geometry PillGeometry(double w, double h, double r, bool docked, double bumpX, double bump)
+    private static Geometry PillGeometry(double w, double h, double r, bool docked, double bumpX, double bump, bool notch = false)
     {
-        const double ear = 9;
+        // the notch melts into the edge with wide, soft ears — smoother than a MacBook's step
+        double ear = notch ? 18 : 9;
         double half = Math.Min(40, Math.Max(6, (w - 2 * r) / 2));
         double bx = Math.Clamp(bumpX, r + half, Math.Max(r + half, w - r - half));
         bool hasBump = bump > 0.2 && w - 2 * r > 14;
@@ -240,7 +241,8 @@ public partial class MainWindow
             if (docked)
             {
                 c.BeginFigure(new Point(-ear, 0), true, true);
-                c.QuadraticBezierTo(new Point(0, 0), new Point(0, ear), true, true);
+                if (notch) c.BezierTo(new Point(-ear * 0.35, 0), new Point(0, ear * 0.35), new Point(0, ear), true, true);
+                else c.QuadraticBezierTo(new Point(0, 0), new Point(0, ear), true, true);
                 c.LineTo(new Point(0, h - r), true, true);
             }
             else
@@ -261,7 +263,8 @@ public partial class MainWindow
             if (docked)
             {
                 c.LineTo(new Point(w, ear), true, true);
-                c.QuadraticBezierTo(new Point(w, 0), new Point(w + ear, 0), true, true);
+                if (notch) c.BezierTo(new Point(w, ear * 0.35), new Point(w + ear * 0.35, 0), new Point(w + ear, 0), true, true);
+                else c.QuadraticBezierTo(new Point(w, 0), new Point(w + ear, 0), true, true);
             }
             else
             {
@@ -366,7 +369,10 @@ public partial class MainWindow
 
     private double Radius(double h)
     {
-        double full = DockedNow ? Math.Min(h / 2, h <= 60 ? 15 : 28) : Math.Min(h / 2, 32);   // 32: Morph island's largest radius
+        // the MacBook notch, but rounder than Apple's: a soft droplet bottom, not a step
+        double full = DockedNow && _settings.NotchBlack ? Math.Min(h / 2, h <= 60 ? 24 : 44)
+                    : DockedNow ? Math.Min(h / 2, h <= 60 ? 15 : 28)
+                    : Math.Min(h / 2, 32);   // 32: Morph island's largest radius
         // the user's choice, from a pill down to nearly square corners
         return Math.Max(Math.Min(4, h / 2), full * Math.Clamp(_settings.Roundness, 0, 100) / 100.0);
     }
@@ -410,7 +416,7 @@ public partial class MainWindow
         // the lead point's own movement, on top of what the whole island already moved by
         Geometry g = bump < 0 ? FlowGeometry(w, h, r, DockedNow, _pullPoint, new Vector(_leadX.Value - _bodyX.Value, _leadY.Value - _bodyY.Value))
                    : liquid && !DockedNow ? LiquidGeometry(w, h, r)
-                   : PillGeometry(w, h, r, DockedNow, bumpX, bump);
+                   : PillGeometry(w, h, r, DockedNow, bumpX, bump, DockedNow && _settings.NotchBlack);
         g.Freeze();
         IslandShape.Data = g;
         IslandShine.Data = g;

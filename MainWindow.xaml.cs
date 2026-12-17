@@ -55,6 +55,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _toastTimer = new();
     private readonly DispatcherTimer _watch = new() { Interval = TimeSpan.FromMilliseconds(600) };
     private int _tickCount;
+    private bool _tickRecBrush;   // CompactTime currently wears the recording (Danger) brush
 
     private Forms.NotifyIcon? _tray;
     private IntPtr _hwnd;
@@ -3471,6 +3472,7 @@ public partial class MainWindow : Window
         if (DockedNow && !_hidden) MoveWindow(Left, MonitorTop());
         if (Island.ActualWidth > 0) Island_SizeChanged(this, null!);
         UpdateShape(false);
+        UpdateGlassFill(fade: animate);   // the notch gradient follows the style and the edge
         if (animate && _mode != Mode.Compact) MorphTo(TargetSize(_mode));
     }
 
@@ -4264,6 +4266,7 @@ public partial class MainWindow : Window
         if (_editMode) ExitEditMode();
         if (_mode != Mode.Compact && _mode != Mode.Claude) SetMode(Mode.Compact);
         _hidden = true;
+        UpdateGazeTimer();
         if (_yield.Reset()) StopYield(reopen: false);   // the gaze loop rests while hidden: the handle would stay see-through
         UpdateAuraVisibility();
         _posActive = false;
@@ -4305,6 +4308,7 @@ public partial class MainWindow : Window
     {
         if (!_hidden) return;
         _hidden = false;
+        UpdateGazeTimer();
         UpdateAuraVisibility();
         _settings.Hidden = false;
         _settings.Save();
@@ -4432,6 +4436,7 @@ public partial class MainWindow : Window
         if (fs != _fullscreenHidden)
         {
             _fullscreenHidden = fs;
+            UpdateGazeTimer();
             UpdateAuraVisibility();
             CaptureFrost();
             if (fs)
@@ -4460,23 +4465,32 @@ public partial class MainWindow : Window
         _tickCount++;
         UiStep("tick");
         var now = _demoClock ?? DateTime.Now.ToString(ClockFormat, System.Globalization.CultureInfo.InvariantCulture);
-        ExpandedTime.Text = now;
+        // the tick runs 4x a second but the clock changes once a minute (once a second with
+        // seconds shown): setting Text and the brush reference every tick churned layout and
+        // the resource lookup for nothing — only touch the controls when something changed.
+        // Compare against the control itself: UpdateLive overwrites CompactTime with a live
+        // activity, and when the activity ends the clock must come back even within the minute.
+        if (ExpandedTime.Text != now) ExpandedTime.Text = now;
         if (_recording.IsRecording)
         {
             var t = DateTime.Now - _recording.StartedAt;
-            CompactTime.Text = $"{(int)t.TotalMinutes:00}:{t.Seconds:00}";
-            CompactTime.Foreground = (Brush)FindResource("Danger");
+            string rec = $"{(int)t.TotalMinutes:00}:{t.Seconds:00}";
+            if (CompactTime.Text != rec) CompactTime.Text = rec;
+            if (!_tickRecBrush) { _tickRecBrush = true; CompactTime.Foreground = (Brush)FindResource("Danger"); }
         }
         else
         {
-            CompactTime.Text = PillClockText(now);
-            CompactTime.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
+            string pill = PillClockText(now);
+            if (CompactTime.Text != pill) CompactTime.Text = pill;
+            if (_tickRecBrush) { _tickRecBrush = false; CompactTime.SetResourceReference(TextBlock.ForegroundProperty, "Fg"); }
         }
 
         UpdateProgress();
         KeepRepeating();
         WatchKeyboard();
-        Measure("brightness", WatchBrightness);
+        // brightness: a Task.Run + a display-driver query — twice a second still catches the
+        // brightness keys promptly, at half the thread-pool and driver traffic of every tick
+        if (_tickCount % 2 == 0) Measure("brightness", WatchBrightness);
         Measure("lyrics line", UpdateLyricLine);
         UpdateLive();
         if (_tickCount % 4 == 0)
@@ -4506,6 +4520,15 @@ public partial class MainWindow : Window
     private readonly Dictionary<Views.CharacterView, (Point Center, long Tick)> _charCenters = [];
     private long _gazeTicks;
     private DateTime _gazeAt = DateTime.Now;
+
+    /// <summary>The 33 ms gaze timer only runs while the island can be seen: hidden or behind a
+    /// full-screen app it woke the UI thread 30x a second just to return at once.</summary>
+    private void UpdateGazeTimer()
+    {
+        bool want = !_hidden && !_fullscreenHidden;
+        if (want && !_gaze.IsEnabled) { _gazeAt = DateTime.Now; _gaze.Start(); }
+        else if (!want && _gaze.IsEnabled) _gaze.Stop();
+    }
 
     private void UpdateGaze()
     {
@@ -4550,6 +4573,7 @@ public partial class MainWindow : Window
         }
 
         if (_mode == Mode.Compact) Drive(Character);
+        if (playing) UpdateEqBarsPeak(gazeDt);
         UpdatePetWalk(gazeDt, playing, beat);   // the pet's stroll along the folded pill
         // the Claude Code buddy on the chat window
         bool buddy = _settings.Character == "clawd" && _mode == Mode.Expanded && TabChat.IsChecked == true;

@@ -138,6 +138,27 @@ public class DriverRestartAndMicGateTests
     }
 
     [Fact]
+    public void TelegramTitleCounterIsRead()
+    {
+        // Telegram Desktop writes the unread count into its window title; with its own
+        // popups (the default) this is the only signal Windows gives the island
+        Assert.Equal(3, MainWindow.UnreadInTitle("(3) Telegram"));
+        Assert.Equal(12, MainWindow.UnreadInTitle("Saved Messages – (12)"));
+        Assert.Equal(0, MainWindow.UnreadInTitle("Telegram"));
+    }
+
+    [Fact]
+    public void ToastAndTitlePathsDedupToOneMessenger()
+    {
+        // the same Telegram message seen as a Windows toast and as a title counter
+        // must claim one notice, whichever path arrives first; forks are Telegram too
+        Assert.Equal("telegram", MainWindow.NoticeKey("Telegram Desktop"));
+        Assert.Equal("telegram", MainWindow.NoticeKey("Telegram"));
+        Assert.Equal("telegram", MainWindow.NoticeKey("AyuGram"));
+        Assert.Equal("discord", MainWindow.NoticeKey("Discord"));
+    }
+
+    [Fact]
     public void DiscordCallDetectionIsOptInByDefault()
     {
         // a fresh settings object (and an old file without the new key) must not probe:

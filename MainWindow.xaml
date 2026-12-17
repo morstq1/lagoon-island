@@ -1659,7 +1659,7 @@
                 <Border Style="{StaticResource Tile}" Margin="0,0,0,7">
                   <StackPanel>
                     <TextBlock Style="{StaticResource Caption}" Text="СТИЛЬ"/>
-                    <UniformGrid Columns="2" Margin="0,7,0,0">
+                    <UniformGrid Columns="3" Margin="0,7,0,0">
                       <Border x:Name="StyleDocked" Tag="dock" CornerRadius="16" BorderThickness="2" Padding="8" Margin="0,0,5,0"
                               Background="{DynamicResource ChipBg}" Cursor="Hand" MouseLeftButtonUp="StyleCard_Click">
                         <StackPanel>
@@ -1683,7 +1683,7 @@
                           <TextBlock Text="Вырастает из края экрана" Style="{StaticResource Muted}" FontSize="10.5" Margin="2,1,0,0"/>
                         </StackPanel>
                       </Border>
-                      <Border x:Name="StyleFloating" Tag="float" CornerRadius="16" BorderThickness="2" Padding="8" Margin="5,0,0,0"
+                      <Border x:Name="StyleFloating" Tag="float" CornerRadius="16" BorderThickness="2" Padding="8" Margin="5,0,5,0"
                               Background="{DynamicResource ChipBg}" Cursor="Hand" MouseLeftButtonUp="StyleCard_Click">
                         <StackPanel>
                           <Border Height="58" CornerRadius="10" ClipToBounds="True">
@@ -1696,6 +1696,28 @@
                           </Border>
                           <TextBlock Text="Плавающий" FontSize="12.5" FontWeight="SemiBold" Margin="2,8,0,0"/>
                           <TextBlock Text="Пилюля чуть ниже края" Style="{StaticResource Muted}" FontSize="10.5" Margin="2,1,0,0"/>
+                        </StackPanel>
+                      </Border>
+
+                      <Border x:Name="StyleNotch" Tag="notch" CornerRadius="16" BorderThickness="2" Padding="8" Margin="5,0,0,0"
+                              Background="{DynamicResource ChipBg}" Cursor="Hand" MouseLeftButtonUp="StyleCard_Click">
+                        <StackPanel>
+                          <Border Height="58" CornerRadius="10" ClipToBounds="True">
+                            <Border.Background>
+                              <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#3B3F8F" Offset="0"/><GradientStop Color="#6A4BC4" Offset="1"/>
+                              </LinearGradientBrush>
+                            </Border.Background>
+                            <Border Width="78" Height="20" CornerRadius="0,0,10,10" VerticalAlignment="Top">
+                              <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                  <GradientStop Color="#000000" Offset="0"/><GradientStop Color="#000000" Offset="0.45"/><GradientStop Color="#17171C" Offset="1"/>
+                                </LinearGradientBrush>
+                              </Border.Background>
+                            </Border>
+                          </Border>
+                          <TextBlock Text="Чёлка" FontSize="12.5" FontWeight="SemiBold" Margin="2,8,0,0"/>
+                          <TextBlock Text="Как у MacBook: сливается с рамкой" Style="{StaticResource Muted}" FontSize="10.5" Margin="2,1,0,0" TextWrapping="Wrap"/>
                         </StackPanel>
                       </Border>
                     </UniformGrid>

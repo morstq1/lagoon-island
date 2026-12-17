@@ -17,7 +17,7 @@ namespace Lagoon;
 public partial class MainWindow
 {
     /// <summary>The island's glass: on in settings and not turned off for everything in Windows (Transparency effects).</summary>
-    private bool IslandGlass => _settings.Glass && !Services.Motion.NoTransparency;
+    private bool IslandGlass => _settings.Glass && !_settings.NotchBlack && !Services.Motion.NoTransparency;   // the notch is opaque bezel black, no glass picture
 
     private const double FrostMargin = 28;      // a little of the screen around the island, for the blur to pull in
 
@@ -116,6 +116,39 @@ public partial class MainWindow
         }
 
         Color A(double a) => Color.FromArgb((byte)Math.Round(Math.Clamp(a, 0, 1) * 255), c.R, c.G, c.B);
+        // the MacBook notch: pure bezel black at the island's own edge, melting into the
+        // island's colour below it, opaque all the way (glass/photo would break the illusion),
+        // and no rim line — the shape must read as part of the monitor frame. The gradient
+        // runs from whichever edge the island lives on.
+        bool notch = _settings.NotchBlack;
+        if (notch)
+        {
+            IslandShape.Stroke = Brushes.Transparent;
+            var (start, end) = Place switch
+            {
+                IslandPlace.Left => (new Point(0, 0.5), new Point(1, 0.5)),
+                IslandPlace.Right => (new Point(1, 0.5), new Point(0, 0.5)),
+                IslandPlace.Taskbar => (new Point(0.5, 1), new Point(0.5, 0)),
+                _ => (new Point(0.5, 0), new Point(0.5, 1)),
+            };
+            Color Blend(double k) => Color.FromArgb(255,
+                (byte)Math.Round(c.R * k), (byte)Math.Round(c.G * k), (byte)Math.Round(c.B * k));
+            var notchFill = new LinearGradientBrush { StartPoint = start, EndPoint = end };
+            notchFill.GradientStops.Add(new GradientStop(Colors.Black, 0));
+            notchFill.GradientStops.Add(new GradientStop(Blend(0.25), 0.22));
+            notchFill.GradientStops.Add(new GradientStop(Blend(0.75), 0.55));
+            notchFill.GradientStops.Add(new GradientStop(Color.FromArgb(255, c.R, c.G, c.B), 1));
+            if (fade && !Services.Motion.Reduced && IslandShape.Fill is LinearGradientBrush oldNotch && oldNotch.GradientStops.Count == 4)
+            {
+                for (int i = 0; i < 4; i++)
+                    notchFill.GradientStops[i].BeginAnimation(GradientStop.ColorProperty,
+                        new ColorAnimation(oldNotch.GradientStops[i].Color, notchFill.GradientStops[i].Color, TimeSpan.FromMilliseconds(160)));
+            }
+            else notchFill.Freeze();
+            IslandShape.Fill = notchFill;
+            return;
+        }
+        IslandShape.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "GlassRim");
         var fill = new LinearGradientBrush { StartPoint = new Point(0.5, 0), EndPoint = new Point(0.5, 1) };
         fill.GradientStops.Add(new GradientStop(A((liquid || pane) && !DockedNow ? body : 1), 0));          // the top meets the screen edge: solid
         fill.GradientStops.Add(new GradientStop(A(body), 0.14));
@@ -823,9 +856,14 @@ public partial class MainWindow
 
     private void RefreshLookControls()
     {
-        foreach (var card in new[] { StyleDocked, StyleFloating })
+        foreach (var card in new[] { StyleDocked, StyleFloating, StyleNotch })
         {
-            bool on = ((string)card.Tag == "dock") == _settings.Docked;
+            bool on = (string)card.Tag switch
+            {
+                "notch" => _settings.NotchBlack,
+                "dock" => _settings.Docked && !_settings.NotchBlack,
+                _ => !_settings.Docked && !_settings.NotchBlack,
+            };
             if (on) card.SetResourceReference(Border.BorderBrushProperty, "AccentBlue");
             else card.BorderBrush = Brushes.Transparent;
         }
@@ -866,7 +904,10 @@ public partial class MainWindow
 
     private void StyleCard_Click(object sender, MouseButtonEventArgs e)
     {
-        _settings.Docked = (string)((FrameworkElement)sender).Tag == "dock";
+        string style = (string)((FrameworkElement)sender).Tag;
+        _settings.NotchBlack = style == "notch";
+        _settings.Docked = style is "dock" or "notch";   // the notch is docked by shape, black by fill
+        ApplyPhoto();   // photo/glass step aside for the notch, and come back after it
         ApplyDock(animate: true);
         SavePosition();
         RefreshLookControls();

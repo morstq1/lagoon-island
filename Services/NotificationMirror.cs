@@ -14,9 +14,9 @@ public sealed class NotificationMirror
     public sealed record Message(string App, string Title, string Body, BitmapImage? Logo);
 
     private static readonly string[] Messengers =
-        ["telegram", "discord", "viber", "whatsapp", "signal", "slack", "teams", "skype", "vk", "messenger", "element", "zoom"];
+        ["telegram", "ayugram", "kotatogram", "64gram", "discord", "viber", "whatsapp", "signal", "slack", "teams", "skype", "vk", "messenger", "element", "zoom", "max"];
 
-    private readonly HashSet<uint> _seen = [];
+    private readonly Dictionary<uint, string> _seen = [];   // id -> fingerprint: a replaced toast (same id, new text) is a new message
     private bool _primed;
     private UserNotificationListener? _listener;
     private int _busy;
@@ -66,7 +66,7 @@ public sealed class NotificationMirror
             var list = await _listener!.GetNotificationsAsync(NotificationKinds.Toast);
             foreach (var n in list)
             {
-                if (!_seen.Add(n.Id)) continue;
+                if (_seen.ContainsKey(n.Id)) continue; _seen[n.Id] = "";
                 string app = "?", step = "appinfo";
                 try
                 {
@@ -138,17 +138,23 @@ public sealed class NotificationMirror
 
         foreach (var n in list)
         {
-            if (!_seen.Add(n.Id) || !_primed) continue;
             try
             {
                 var app = n.AppInfo?.DisplayInfo?.DisplayName ?? "";
-                if (app.Contains("Lagoon", StringComparison.OrdinalIgnoreCase) || app.Contains("Lagoon", StringComparison.OrdinalIgnoreCase)) continue;
-                if (!allApps && !Messengers.Any(m => app.Contains(m, StringComparison.OrdinalIgnoreCase))) continue;
-
                 var binding = n.Notification?.Visual?.GetBinding(KnownNotificationBindings.ToastGeneric);
                 var texts = binding?.GetTextElements().Select(t => t.Text).Where(t => !string.IsNullOrWhiteSpace(t)).ToList() ?? [];
                 var title = texts.FirstOrDefault() ?? app;
                 var body = string.Join(" · ", texts.Skip(1));
+                // Telegram replaces the toast of a chat instead of adding a new one, and Windows
+                // may keep the same notification id: dedup by id alone swallowed every message
+                // after the first. The fingerprint (creation time + text) makes a replaced
+                // toast a new message again, while an unchanged one stays seen.
+                string fingerprint = n.CreationTime.UtcTicks + "|" + title + "|" + body;
+                if (_seen.TryGetValue(n.Id, out var was) && was == fingerprint) continue;
+                _seen[n.Id] = fingerprint;
+                if (!_primed) continue;
+                if (app.Contains("Lagoon", StringComparison.OrdinalIgnoreCase)) continue;
+                if (!allApps && !Messengers.Any(m => app.Contains(m, StringComparison.OrdinalIgnoreCase))) continue;
 
                 BitmapImage? logo = null;
                 try
@@ -173,7 +179,7 @@ public sealed class NotificationMirror
             catch (Exception e) { Problem("a notification: " + e.GetType().Name + ": " + e.Message); }
         }
         _primed = true;
-        if (_seen.Count > 500) _seen.IntersectWith(list.Select(n => n.Id));
+        if (_seen.Count > 500) { var alive = list.Select(n => n.Id).ToHashSet(); foreach (var id in _seen.Keys.Where(id => !alive.Contains(id)).ToList()) _seen.Remove(id); }
         return result;
     }
 }
