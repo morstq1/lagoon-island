@@ -454,26 +454,30 @@ footer .spacer{flex:1}
   </nav>
 </header>
 
-<!-- живой остров: интерфейс как в приложении Lagoon для Windows -->
+<!-- живой остров: оболочка Lagoon 3.0.0 один в один с приложением для Windows -->
 <div id="island" role="region" aria-label="Демо острова Lagoon">
   <div class="garland" aria-hidden="true"></div>
   <div class="pill" id="pill" tabindex="0" role="button" aria-label="Открыть или закрыть остров" aria-expanded="false">
     <span class="clawd" data-clawd aria-hidden="true"></span>
-    <span class="brand">Lagoon</span>
-    <span id="pillState" aria-live="polite"></span>
-    <span class="mic-dot" aria-label="Микрофон включён"></span>
-    <svg class="timer-ring-pill" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="4"/><circle id="timerRingArc" cx="18" cy="18" r="15" fill="none" stroke="#ff7a4d" stroke-width="4" stroke-linecap="round" stroke-dasharray="94" stroke-dashoffset="24" transform="rotate(-90 18 18)"/></svg>
-    <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-    <span class="clock" id="pillClock">--:--</span>
+    <span class="pill-center"><span class="clock" id="pillClock">--:--</span><span id="pillState" aria-live="polite"></span></span>
+    <span class="pill-right">
+      <span class="mic-dot" aria-label="Микрофон включён"></span>
+      <svg class="timer-ring-pill" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="4"/><circle id="timerRingArc" cx="18" cy="18" r="15" fill="none" stroke="#ff7a4d" stroke-width="4" stroke-linecap="round" stroke-dasharray="94" stroke-dashoffset="24" transform="rotate(-90 18 18)"/></svg>
+      <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="pill-weather" aria-hidden="true"><span class="wicon">❄</span>-1°</span>
+    </span>
   </div>
   <div class="toast" id="toast" role="status">
     <span class="ava" id="toastAva">L</span>
     <span><b id="toastTitle">Lagoon</b><span id="toastText"></span></span>
   </div>
   <div class="island-body">
-    <div class="tabs" id="tabs" role="tablist" aria-label="Разделы острова">
-      <span class="tab-glider" id="glider"></span>
+    <div class="island-head">
+      <button type="button" class="head-clawd" id="headCollapse" aria-label="Свернуть остров" title="Свернуть"><span class="clawd" data-clawd aria-hidden="true"></span></button>
+      <div class="head-center"><span class="island-page-title" id="sectionName">Главная</span><span class="island-head-clock" id="headClock" aria-hidden="true">--:--</span><span class="head-weather" aria-hidden="true"><span class="wicon">❄</span><span class="wtemp">-1°</span></span></div>
+      <button type="button" class="tab gear-tab" data-id="settings" role="tab" aria-label="Настройки"><span class="gear-icon" aria-hidden="true"></span><span class="tip">Настройки</span></button>
     </div>
+    <div class="tabs-frame"><div class="tabs" id="tabs" role="tablist" aria-label="Разделы острова"><span class="tab-glider" id="glider"></span></div></div>
     <div id="panels"></div>
   </div>
 </div>
@@ -526,15 +530,13 @@ footer .spacer{flex:1}
 
   <div class="film-cap" data-cap="2">
     <h2>Вот он, вблизи</h2>
-    <p>Тот же остров, что в приложении для Windows: компактная пилюля сверху, а по клику — разделы с точками-страницами и резиновой подсветкой вкладок. Настоящий — наверху страницы, попробуй.</p>
+    <p>Тот же остров, что в приложении для Windows: компактная пилюля с Клодом и временем, а по клику — шапка с разделом, часами и шестерёнкой, ряд из тринадцати вкладок с резиновой подсветкой и плитки главной. Настоящий — наверху страницы, попробуй.</p>
     <div class="dl-pair"><span class="dl-col"><button type="button" class="btn orange" data-open-tab="home">Открыть остров</button></span></div>
   </div>
   <div class="film-closeup film-widget" id="filmCloseup" data-cap="2" aria-label="Развёрнутый остров Lagoon, как в приложении для Windows">
-    <div class="fc-pill"><span class="clawd" data-clawd aria-hidden="true"></span><b>Lagoon</b><time>--:--</time></div>
-    <div class="fc-head"><span class="fc-dots" aria-hidden="true"></span><span class="fc-title">Главная</span><span class="fc-clock" aria-hidden="true">--:--</span></div>
-    <div class="fc-tabs" aria-hidden="true"></div>
-    <div class="fc-panel-head"><h3>Главная</h3><span>-1°&nbsp;&nbsp;Пасмурно</span></div>
-    <div class="fc-rows"></div>
+    <div class="fc-head"><span class="clawd" data-clawd aria-hidden="true"></span><div class="head-center"><span class="island-page-title">Главная</span><span class="fc-clock" aria-hidden="true">--:--</span><span class="head-weather" aria-hidden="true"><span class="wicon">❄</span><span class="wtemp">-1°</span></span></div><span class="fc-gear" aria-hidden="true"></span></div>
+    <div class="tabs-frame"><div class="fc-tabs" aria-hidden="true"></div></div>
+    <div class="fc-home" aria-hidden="true"></div>
   </div>
 
   <div class="film-cap" data-cap="3">
@@ -690,7 +692,7 @@ footer .spacer{flex:1}
 <!-- функции -->
 <section class="section" id="features">
   <h2>Все функции</h2>
-  <p class="lead">Тринадцать разделов одним рядом, как в приложении для Windows: компактная пилюля сверху, точки-страницы, резиновая подсветка вкладок, названия — в подсказках.</p>
+  <p class="lead">Тринадцать разделов одним рядом, как в приложении для Windows: компактная пилюля сверху, шапка с названием раздела, часами и шестерёнкой, резиновая подсветка вкладок, названия — в подсказках.</p>
   <div class="feat-grid" id="featGrid"></div>
 </section>
 
@@ -869,25 +871,45 @@ I.calendar = icon('<rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M
 I.widgets = icon('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>');
 I.scissors = icon('<circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8 20 19M8.2 16.2 20 5"/>');
 
-/* порядок и названия — из исходников Lagoon (DefaultTabOrder + настройки), почты нет */
+/* иконки вкладок — те же векторные пути, что в приложении (Views/VectorIcon.cs) */
+function tabIcon(d){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>'; }
+var TI = {
+ home: tabIcon('M3 11 L12 3 L21 11 M5 10 V21 H10 V15 H14 V21 H19 V10'),
+ music: tabIcon('M9 18 V5 L20 3 V15 M9 18 A3 3 0 1 1 3 18 A3 3 0 0 1 9 18 M20 15 A3 3 0 1 1 14 15 A3 3 0 0 1 20 15'),
+ weather: tabIcon('M12 8 A4 4 0 1 1 12 16 A4 4 0 1 1 12 8 Z M12 2 V5 M12 19 V22 M2 12 H5 M19 12 H22 M5 5 L7 7 M17 17 L19 19 M19 5 L17 7 M7 17 L5 19'),
+ chat: tabIcon('M3 4 H21 V17 H10 L5 21 V17 H3 Z M7 9 H17 M7 13 H14'),
+ timer: tabIcon('M12 3 A9 9 0 1 1 12 21 A9 9 0 1 1 12 3 Z M12 6 V12 L16 14'),
+ clip: tabIcon('M7 4 H5 V21 H19 V4 H17 M9 3 H15 V7 H9 Z M8 11 H16 M8 15 H16'),
+ files: tabIcon('M3 7 H9 L11 9 H21 V20 H3 Z M3 7 V5 H9 L11 7 H20 V9'),
+ notes: tabIcon('M5 3 H15 L19 7 V21 H5 Z M15 3 V7 H19 M8 11 H16 M8 15 H16 M8 18 H13'),
+ passwords: tabIcon('M6 10 H18 V21 H6 Z M8 10 V7 A4 4 0 0 1 16 7 V10 M12 14 V17'),
+ calendar: tabIcon('M3 5 H21 V21 H3 Z M3 10 H21 M7 2 V7 M17 2 V7 M7 14 H9 M12 14 H14 M7 18 H9'),
+ system: tabIcon('M6 6 H18 V18 H6 Z M9 9 H15 V15 H9 Z M9 2 V6 M15 2 V6 M9 18 V22 M15 18 V22 M2 9 H6 M2 15 H6 M18 9 H22 M18 15 H22'),
+ smarthome: tabIcon('M3 12 L10 5 L17 12 M5 11 V20 H15 V11 M14 4 Q18 2 21 5 M15.5 7 Q18 5.5 19.5 7.5'),
+ widgets: tabIcon('M3 3 H10 V10 H3 Z M14 3 H21 V10 H14 Z M3 14 H10 V21 H3 Z M14 14 H21 V21 H14 Z'),
+ gear: tabIcon('M12 3 L15 5 L18 5 L19 9 L22 12 L19 15 L18 19 H15 L12 21 L9 19 H6 L5 15 L2 12 L5 9 L6 5 H9 Z M12 8 A4 4 0 1 1 12 16 A4 4 0 1 1 12 8 Z')
+};
+
+/* порядок и названия — DefaultTabOrder из исходников Lagoon; шестерёнка в шапке, почты нет */
 var TABS = [
- {id:"home", name:"Главная", icon:I.home},
- {id:"music", name:"Музыка", icon:I.music},
- {id:"weather", name:"Погода", icon:I.cloud},
- {id:"chat", name:"Чат", icon:I.chat},
- {id:"timer", name:"Таймер", icon:I.timer},
- {id:"clip", name:"Буфер", icon:I.clip},
- {id:"notes", name:"Заметки", icon:I.notes},
- {id:"calendar", name:"Календарь", icon:I.calendar},
- {id:"system", name:"Система", icon:I.cpu},
- {id:"widgets", name:"Виджеты", icon:I.widgets},
- {id:"smarthome", name:"Умный дом", icon:I.house},
- {id:"files", name:"Файлы", icon:I.folder},
- {id:"settings", name:"Настройки", icon:I.gear}
+ {id:"home", name:"Главная", icon:TI.home},
+ {id:"music", name:"Музыка", icon:TI.music},
+ {id:"weather", name:"Погода", icon:TI.weather},
+ {id:"chat", name:"Чат", icon:TI.chat},
+ {id:"timer", name:"Таймер", icon:TI.timer},
+ {id:"clip", name:"Буфер", icon:TI.clip},
+ {id:"files", name:"Файлы", icon:TI.files},
+ {id:"notes", name:"Заметки", icon:TI.notes},
+ {id:"passwords", name:"Пароли", icon:TI.passwords},
+ {id:"calendar", name:"Календарь", icon:TI.calendar},
+ {id:"system", name:"Система", icon:TI.system},
+ {id:"smarthome", name:"Умный дом", icon:TI.smarthome},
+ {id:"widgets", name:"Виджеты", icon:TI.widgets}
 ];
+var SETTINGS_TAB = {id:"settings", name:"Настройки", icon:TI.gear};
 
 function head(title, meta){
- return '<div class="panel-head"><h3>'+title+'</h3><span class="meta">'+meta+'</span></div>';
+ return '<div class="panel-meta">'+meta+'</div>';
 }
 function row(ic, title, sub, btn){
  var inner = '<span class="ric">'+ic+'</span><span class="rmain"><b>'+title+'</b><span>'+sub+'</span></span>';
@@ -895,11 +917,40 @@ function row(ic, title, sub, btn){
  var attr = btn[2] ? 'data-goto="'+btn[1]+'"' : 'data-act="'+btn[1]+'"';
  return '<button type="button" class="row" '+attr+' aria-label="'+title+' — '+btn[0]+'">'+inner+'</button>';
 }
+function wideAction(id, top, bottom, ic, label, act){
+ return '<button type="button" class="wide-action" data-act="'+act+'"><span class="wa-chip" style="background:linear-gradient(180deg,'+top+','+bottom+')">'+ic+'</span>'+label+'</button>';
+}
+function roundAction(color, ic, label, act){
+ return '<button type="button" class="round-action" data-act="'+act+'" title="'+label+'"><span class="ra-circle" style="background:'+color+'22;color:'+color+'">'+ic+'</span><small>'+label+'</small></button>';
+}
 var PANELS = {
- home: head("Главная","-1°&nbsp;&nbsp;Пасмурно") + '<div class="rows">'
-   + row(I.music,"Ничего не играет","Музыка · караоке-строка",["Открыть","music",1])
-   + row(I.widgets,"Приложения","Быстрый запуск · Alt+Space",["Открыть","cmd"])
-   + row(I.scissors,"Скриншот","Область · весь экран · текст с экрана",["Снять","shot"]) + '</div>',
+ home: '<div class="home-strips">'
+   + '<button type="button" class="home-music" data-goto="music" aria-label="Музыка: ничего не играет">'
+   + '<span class="home-art">'+TI.music+'</span><span class="hm-main"><b>Ничего не играет</b><small>Включи музыку в любом плеере</small></span>'
+   + '<span class="home-transport" aria-hidden="true"><span>'+I.prev+'</span><span class="play">'+I.play+'</span><span>'+I.next+'</span></span></button>'
+   + '<button type="button" class="home-weather" data-goto="weather" aria-label="Погода: минус один, пасмурно">'
+   + '<span class="hw-icon">❄</span><span><b>-1°</b><small>Пасмурно · Москва</small></span></button></div>'
+   + '<div class="home-wide">'
+   + wideAction("region","#3a9bff","#0a6ce0",I.scissors,"Область","shot")
+   + wideAction("full","#7b79f7","#4b49c9",I.scan,"Весь экран","shot")
+   + wideAction("ocr","#ffb340","#f08a00",I.camera,"Текст с экрана","ocr")
+   + '</div><div class="home-round">'
+   + roundAction("#4ae06f",I.qr,"QR-код","qr")
+   + roundAction("#ff5c7f",I.drop,"Пипетка","pick")
+   + roundAction("#6fdbff",I.type,"Чистый текст","clean")
+   + roundAction("#ff6b61",I.camera,"Запись экрана","record")
+   + roundAction("#a0a0a8",I.terminal,"Команда","cmd")
+   + roundAction("#5ab0ff",I.chat,"Перевести","translate")
+   + roundAction("#64d2ff",I.folder,"Закрепить окно","pin")
+   + roundAction("#30d158",I.bell,"Переводчик","livetranslate")
+   + roundAction("#bf5af2",I.scan,"Перевести область","screentranslate")
+   + roundAction("#ff9f0a",I.notes,"Пересказ","summary")
+   + roundAction("#ffb340",I.camera,"Текст с картинки","ocr")
+   + roundAction("#5e5ce6",TI.passwords,"Блокировка","lock")
+   + roundAction("#30b0c7",I.clip,"Режим чтения","reading")
+   + roundAction("#ff6482",I.next,"Скачать видео","videodl")
+   + '</div>'
+   + '<button type="button" class="home-apps" data-act="apps"><span class="ha-plus">+</span><span>Добавьте приложения кнопкой «+» — они будут открываться в один клик</span></button>',
  music: head("Музыка","Сейчас играет")
    + '<div class="player"><div class="cover"><span class="clawd" data-clawd></span></div>'
    + '<div class="track"><b>Тихая лагуна</b><span>Клод и прибой · демо-трек на этой странице</span>'
@@ -910,16 +961,16 @@ var PANELS = {
    + '<button type="button" data-act="audd" aria-label="Распознать песню" title="Распознать песню">'+I.wand+'</button></div>'
    + '<p class="lyric" id="lyric">«волна качает остров, остров качает нас…»</p>',
  weather: head("Погода","Пример · в острове твой город")
-   + '<div class="weather-now">'+I.cloud+'<span class="deg">-1°</span>'
+   + '<div class="tile-wrap"><div class="weather-now">'+I.cloud+'<span class="deg">-1°</span>'
    + '<span class="sub">Пасмурно, ветер 3 м/с.<br>Осадков не обещают до вечера.</span></div>'
    + '<div class="hours"><div>сейчас<b>-1°</b></div><div>+1 час<b>-1°</b></div><div>+2 часа<b>0°</b></div>'
-   + '<div>+3 часа<b>0°</b></div><div>вечер<b>-2°</b></div><div>ночь<b>-4°</b></div></div>',
+   + '<div>+3 часа<b>0°</b></div><div>вечер<b>-2°</b></div><div>ночь<b>-4°</b></div></div></div>',
  chat: head("Чат","Свой ИИ") + '<div class="rows">'
    + row(I.star,"Свой ИИ","Твой адрес, ключ и модель — первым в меню чатов",["Настроить","ai"])
    + row(I.terminal,"Командная строка","Alt+Space из любого окна",["Открыть","cmd"])
    + row(I.type,"Автораскладка RU/EN","«Ghbdtn» само станет «привет», Pause — откат",["Как работает","layout"]) + '</div>',
  timer: head("Таймер","Помодоро и будильник")
-   + '<div style="display:flex;align-items:center;gap:22px;padding-top:24px;flex-wrap:wrap"><span class="bigtime" id="timerFace">25:00</span>'
+   + '<div class="tile-wrap" style="display:flex;align-items:center;gap:22px;flex-wrap:wrap"><span class="bigtime" id="timerFace">25:00</span>'
    + '<span class="chips" style="margin:0"><button type="button" class="chip solid" id="timerBtn">Старт</button>'
    + '<button type="button" class="chip" data-act="timer-reset">Сброс</button></span></div>'
    + '<div class="chips"><button type="button" class="chip" data-min="5">5 минут</button>'
@@ -937,6 +988,9 @@ var PANELS = {
  notes: head("Заметки","Быстрые и важные") + '<div class="rows">'
    + row(I.notes,"Быстрая заметка","Мысль — в остров, не теряя окно",["Новая","notes"])
    + row(I.bell,"Напоминания","Умные, по контексту",["Правила","rules"]) + '</div>',
+ passwords: head("Пароли","Хранилище острова") + '<div class="rows">'
+   + row(TI.passwords,"Пароли и ключи","Зашифровано, открывается по отпечатку или PIN",["Открыть","lock"])
+   + row(I.qr,"Коды подтверждения","Одноразовые коды рядом с паролями",["Показать","qr"]) + '</div>',
  calendar: head("Календарь","Сегодня и дальше") + '<div class="rows">'
    + row(I.calendar,"События дня","Планы видны, не открывая календарь",["Открыть","calendar"])
    + row(I.timer,"Будильник","С кнопкой «Отложить» и таймером сна",["Поставить","alarm"]) + '</div>',
@@ -959,29 +1013,65 @@ var PANELS = {
 
 /* вкладки и панели */
 var tabsEl = $("#tabs"), panelsEl = $("#panels"), glider = $("#glider");
-TABS.forEach(function(t, idx){
-  var b = document.createElement("button");
-  b.type = "button"; b.className = "tab"; b.dataset.id = t.id;
-  b.setAttribute("role","tab"); b.setAttribute("aria-label", t.name);
-  b.innerHTML = t.icon + '<span class="tip">'+t.name+'</span>';
-  b.addEventListener("click", function(){ selectTab(t.id); });
-  tabsEl.appendChild(b);
+TABS.concat([SETTINGS_TAB]).forEach(function(t){
+  if(t.id !== "settings"){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "tab"; b.dataset.id = t.id;
+    b.setAttribute("role","tab"); b.setAttribute("aria-label", t.name); b.title = t.name;
+    b.innerHTML = t.icon + '<span class="tip">'+t.name+'</span>';
+    b.addEventListener("click", function(){ selectTab(t.id); });
+    tabsEl.appendChild(b);
+  }
   var p = document.createElement("div");
   p.className = "panel"; p.id = "panel-"+t.id; p.innerHTML = PANELS[t.id];
   panelsEl.appendChild(p);
 });
 $$("[data-clawd]", panelsEl).forEach(function(el){ el.innerHTML = clawdSVG; });
+var gearBtn = $(".gear-tab");
+gearBtn.querySelector(".gear-icon").innerHTML = TI.gear;
+gearBtn.addEventListener("click", function(){ selectTab("settings"); });
 var currentTab = "home";
-function moveGlider(){
+/* резиновая подсветка: два края — две пружины, как RubberStack в приложении
+   (ведущий край жёсткий 640/38, отстающий ленивый 150/16, площадь сохраняется) */
+var rubA = {x:5, v:0, t:5, k:640, c:38}, rubB = {x:39, v:0, t:39, k:640, c:38}, rubTick = false, rubPlaced = false;
+function rubStep(sp, dt){ var a = -sp.k*(sp.x-sp.t) - sp.c*sp.v; sp.v += a*dt; sp.x += sp.v*dt; }
+function rubFrame(){
+  var dt = 1/60, i;
+  for(i=0;i<4;i++){ rubStep(rubA, dt/4); rubStep(rubB, dt/4); }
+  var a = Math.min(rubA.x, rubB.x), b = Math.max(rubA.x, rubB.x);
+  var len = Math.max(b-a, 24), rest = Math.max(1, rubB.t-rubA.t);
+  var thick = 34 * Math.min(1.1, Math.max(.66, 1/Math.sqrt(len/rest)));
+  glider.style.left = a + "px"; glider.style.width = len + "px";
+  glider.style.height = thick + "px"; glider.style.top = (2 + (34-thick)/2) + "px";
+  var still = Math.abs(rubA.x-rubA.t)<.05 && Math.abs(rubA.v)<.5 && Math.abs(rubB.x-rubB.t)<.05 && Math.abs(rubB.v)<.5;
+  if(still){ rubA.x=rubA.t; rubB.x=rubB.t; rubA.v=rubB.v=0;
+    glider.style.left=rubA.t+"px"; glider.style.width=(rubB.t-rubA.t)+"px";
+    glider.style.height="34px"; glider.style.top="2px"; rubTick=false; return; }
+  requestAnimationFrame(rubFrame);
+}
+function moveGlider(snap){
   var tab = tabsEl.querySelector('.tab[data-id="'+currentTab+'"]');
-  if(!tab) return;
-  glider.style.width = tab.offsetWidth + "px";
-  glider.style.left = tab.offsetLeft + "px";
+  if(!tab){ glider.style.opacity = "0"; return; }
+  glider.style.opacity = "1";
+  var from = tab.offsetLeft, to = from + tab.offsetWidth;
+  if(snap || !rubPlaced || reduced){
+    rubA.x = rubA.t = from; rubB.x = rubB.t = to; rubA.v = rubB.v = 0; rubPlaced = true;
+    glider.style.left = from+"px"; glider.style.width = (to-from)+"px";
+    glider.style.height = "34px"; glider.style.top = "2px"; return;
+  }
+  var dir = Math.sign((from+to)/2 - (rubA.x+rubB.x)/2);
+  if(dir > 0){ rubA.k=150; rubA.c=16; rubB.k=640; rubB.c=38; }
+  else if(dir < 0){ rubA.k=640; rubA.c=38; rubB.k=150; rubB.c=16; }
+  else { rubA.k=rubB.k=600; rubA.c=rubB.c=44; }
+  rubA.t = from; rubB.t = to;
+  if(!rubTick){ rubTick = true; requestAnimationFrame(rubFrame); }
 }
 function selectTab(id){
   currentTab = id;
-  $$(".tab", tabsEl).forEach(function(b){ b.classList.toggle("active", b.dataset.id===id); });
+  $$(".tab", document.getElementById("island")).forEach(function(b){ b.classList.toggle("active", b.dataset.id===id); });
   $$(".panel", panelsEl).forEach(function(p){ p.classList.toggle("active", p.id==="panel-"+id); });
+  var all = TABS.concat([SETTINGS_TAB]);
+  for(var i=0;i<all.length;i++) if(all[i].id===id) $("#sectionName").textContent = all[i].name;
   moveGlider();
 }
 selectTab("home");
@@ -1027,6 +1117,7 @@ $("#compareBody").innerHTML = COMPARE.map(function(r){
 function tickClock(){
   var d = new Date(), s = ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
   $("#pillClock").textContent = s; $("#cardClock").textContent = s;
+  var hc = $("#headClock"); if(hc) hc.textContent = s;
 }
 tickClock(); setInterval(tickClock, 10000);
 
@@ -1039,7 +1130,7 @@ function openIsland(tab){
   island.classList.add("open");
   pill.setAttribute("aria-expanded","true");
   if(!wasOpen){
-    var targetW = Math.min(700, window.innerWidth*0.96);
+    var targetW = Math.min(608, window.innerWidth*0.96);
     var center = island.offsetLeft + island.offsetWidth/2;
     island.style.left = Math.min(window.innerWidth - targetW - 8, Math.max(8, center - targetW/2)) + "px";
   }
@@ -1051,7 +1142,7 @@ function openIsland(tab){
 function closeIsland(){
   if(island.classList.contains("open")){
     var center = island.offsetLeft + island.offsetWidth/2;
-    var targetW = Math.min(340, window.innerWidth*0.94);
+    var targetW = 200;
     island.style.left = Math.min(window.innerWidth - targetW - 8, Math.max(8, center - targetW/2)) + "px";
   }
   island.classList.remove("open");
@@ -1069,6 +1160,10 @@ function toast(title, text, ava){
     card.classList.add("has-badge");
   }
 }
+pill.addEventListener("click", function(e){
+  if(e.detail === 0) island.classList.contains("open") ? closeIsland() : openIsland();
+});
+$("#headCollapse").addEventListener("click", function(){ closeIsland(); });
 pill.addEventListener("keydown", function(e){
   if(e.key === "Enter" || e.key === " "){ e.preventDefault(); island.classList.contains("open") ? closeIsland() : openIsland(); }
 });
@@ -1214,6 +1309,14 @@ var ACT = {
  files:["Lagoon Files","Брось файл на пилюлю — на этой странице тоже работает."],
  notes:["Заметки","Быстрая заметка, не теряя текущее окно."],
  calendar:["Календарь","События и напоминания прямо в острове."],
+ record:["Запись экрана","Запись с системным звуком — прямо из острова."],
+ pin:["Закрепить окно","Окно останется поверх остальных."],
+ livetranslate:["Переводчик","Живой перевод речи в пилюле."],
+ screentranslate:["Перевести область","Выделил кусок экрана — получил перевод."],
+ summary:["Пересказ","Длинный текст — в несколько строк."],
+ lock:["Блокировка","Остров запрётся и попросит PIN."],
+ reading:["Режим чтения","Только текст, ничего лишнего."],
+ videodl:["Скачать видео","Ссылка из буфера — файл в папку."],
  prev:null, next:null
 };
 document.addEventListener("click", function(e){
@@ -1595,7 +1698,7 @@ bindGlass("#glassBlur",function(v){island.style.backdropFilter="blur("+v+"px)"})
 bindGlass("#glassRadius",function(v){if(island.classList.contains("open"))island.style.borderRadius=v+"px"});
 
 /* tabs gallery */
-var TAB_NAMES=[["home","Главная"],["music","Музыка"],["timer","Таймер"],["weather","Погода"],["calendar","Календарь"],["system","Система"],["widgets","Виджеты"],["clip","Буфер"],["notes","Заметки"],["chat","Чат"],["smarthome","Умный дом"],["files","Файлы"],["settings","Настройки"]];
+var TAB_NAMES=[["home","Главная"],["music","Музыка"],["weather","Погода"],["chat","Чат"],["timer","Таймер"],["clip","Буфер"],["files","Файлы"],["notes","Заметки"],["passwords","Пароли"],["calendar","Календарь"],["system","Система"],["smarthome","Умный дом"],["widgets","Виджеты"],["settings","Настройки"]];
 var gallery=$("#tabsGallery");
 if(gallery)gallery.innerHTML=TAB_NAMES.map(function(t){return '<button type="button" data-open-tab="'+t[0]+'">'+t[1]+'</button>'}).join("");
 
@@ -1630,7 +1733,6 @@ if(smartRun)smartRun.addEventListener("click",function(){$("#smartResult").textC
 
 /* extra island rows for Lagoon-only features */
 var EXTRA={
- home:[["Важно","Планы и напоминания не тонут в уведомлениях"]],
  chat:[["Умный ввод","Опечатки, пробелы и запятые; Pause — откат"],["Ответы мессенджеров","Где API позволяет, прямо из пилюли"]],
  calendar:[["Повторы","События и будильник по расписанию"],["Обычным языком","«Завтра в девять позвонить маме»"]],
  system:[["Температуры честно","Нет датчика — остров так и напишет"],["Лёгкий режим","Меньше анимаций на слабом железе"]],
@@ -1871,67 +1973,135 @@ body.chrome-dark .film-dots button.on{background:var(--orange)}
 .film-cue.hide{opacity:0}
 .film-note{position:absolute;z-index:9;left:16px;bottom:16px;max-width:min(430px,86vw);background:rgba(20,16,11,.72);color:#f8f1de;font-size:12.5px;font-weight:600;line-height:1.4;padding:9px 13px;border-radius:14px;backdrop-filter:blur(8px)}
 
-/* ===== остров: новый интерфейс приложения для Windows =====
-   пилюля 200x36 в приложении -> здесь 252x40 с брендом и часами;
-   развёрнутый ~600, точки-страницы, резиновая подсветка вкладок */
-#island{width:252px;top:72px;background:#000;border-radius:999px;
-  box-shadow:0 14px 38px rgba(4,20,18,.42),inset 0 0 0 1px rgba(255,255,255,.14);
+/* ===== остров: оболочка Lagoon 3.0.0, числа из приложения =====
+   компактная пилюля 200x36 (Клод слева, время по центру, погода справа);
+   развёрнутый 608, радиус 32, панель margin 10,6,10,8, шапка 42,
+   ряд вкладок 44: рамка radius 13 padding 4,2, вкладки 34x34 шаг 36,
+   резиновая пилюля radius 10 #006ED1, шестерёнка в шапке справа */
+#island{width:200px;top:72px;background:#000;color:#fff;border-radius:999px;
+  font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  box-shadow:0 6px 34px rgba(0,0,0,.38),inset 0 0 0 1px rgba(255,255,255,.12);
   transition:width .62s cubic-bezier(.3,1.35,.35,1),border-radius .62s cubic-bezier(.3,1.35,.35,1),
     background-color .4s,transform .65s var(--spring),opacity .4s}
-#island.open{width:min(620px,96vw);border-radius:32px;background:rgba(9,10,13,.97);
-  box-shadow:0 34px 90px rgba(3,16,18,.55),inset 0 0 0 1px rgba(255,255,255,.13),inset 0 1px 0 rgba(255,255,255,.09)}
-.pill{height:40px;padding:0 16px;gap:8px}
-.pill .clawd{width:28px;height:19px}
-.pill .brand{font-size:14.5px}
-.pill .clock{font-size:13px;color:#c7cedb}
-#pillState{font-size:11.5px;max-width:72px}
-#island.open .pill{width:100%;margin:0;background:transparent;box-shadow:none;height:48px;padding:0 20px}
-#island.notify-wide:not(.gone){width:min(460px,94vw)}
-.island-body{padding:0 18px 18px;max-height:calc(100svh - 140px)}
-.island-head{display:flex;align-items:center;gap:12px;padding:2px 4px 10px}
-.island-dots{display:flex;gap:5px;align-items:center}
-.island-dots i{width:6px;height:6px;border-radius:99px;background:rgba(255,255,255,.26);
-  transition:width .45s var(--spring),background .3s}
-.island-dots i.on{width:17px;background:#fff}
-.island-page-title{font-size:13.5px;font-weight:600;color:#eef2f8}
-.island-head-clock{margin-left:auto;color:#9aa3b2;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
-.island-hide{width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:#9aa3b2;
-  display:grid;place-items:center;padding:0}
-.island-hide:hover{background:rgba(255,255,255,.1);color:#fff}
-.island-hide svg{width:15px;height:15px}
-.tabs{background:rgba(255,255,255,.055);border-radius:999px;padding:4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
-.tab{height:32px;border-radius:999px;color:#9aa3b2}
-.tab svg{width:17px;height:17px}
-.tab-glider{top:4px;height:32px;border-radius:999px;background:rgba(255,255,255,.17);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 4px 14px rgba(0,0,0,.35);
-  transition:left .5s cubic-bezier(.3,1.4,.35,1),width .5s cubic-bezier(.3,1.4,.35,1)}
+#island.open{width:min(608px,96vw);border-radius:32px;background:#000;
+  box-shadow:0 18px 60px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.07)}
+.pill{height:36px;padding:0 15px;gap:10px}
+.pill .clawd{width:30px;height:20px}
+.pill-center{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:46%}
+.pill .clock{font-size:14px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
+#pillState{font-size:11.5px;font-weight:600;color:#a1a1a6;max-width:86px}
+.pill-right{margin-left:auto;display:flex;align-items:center;gap:6px}
+.pill-weather{font-size:13px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill-weather .wicon,.head-weather .wicon{color:#a8d8ff;margin-right:4px;font-size:12px}
+#island.playing .pill-weather,#island.timing .pill-weather{display:none}
+#island.open .pill{display:none}
+#island.notify-wide:not(.gone){width:min(420px,94vw)}
+.garland{left:16px;right:16px;top:3px;bottom:3px;flex-wrap:wrap;align-content:space-between}
+.garland i{width:4px;height:4px}
+#island.festive .garland{display:flex}
+#island.festive.open .garland{display:none}
+.island-body{padding:6px 10px 8px;max-height:calc(100svh - 128px);overflow-y:auto}
+#island.open .island-body{display:block;animation:bodyIn .45s var(--spring)}
+.island-head,.film-closeup .fc-head{position:relative;display:flex;align-items:center;height:42px;padding:0 3px}
+.head-clawd{border:0;background:transparent;padding:2px;cursor:pointer;border-radius:10px;line-height:0}
+.head-clawd .clawd,.film-closeup .fc-head .clawd{width:30px;height:20px}
+.head-center{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;white-space:nowrap}
+.island-page-title{font-size:13px;font-weight:600;color:#fff;margin-right:10px}
+.island-head-clock,.film-closeup .fc-clock{font-size:13px;font-weight:600;color:#fff;margin-right:10px;font-variant-numeric:tabular-nums}
+.head-weather{font-size:13px;color:#a1a1a6;font-variant-numeric:tabular-nums}
+.island-head .gear-tab{margin-left:auto}
+.tabs-frame{display:flex;justify-content:center;height:44px;align-items:center}
+.tabs,.film-closeup .fc-tabs{position:relative;display:flex;align-items:center;background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.08);border-radius:13px;padding:2px 4px}
+.tab{flex:none;width:34px;height:34px;margin:0 1px;border:0;background:transparent;border-radius:10px;
+  color:#a1a1a6;display:grid;place-items:center;position:relative;z-index:1;padding:0;cursor:pointer;
+  transition:color .22s,transform .32s cubic-bezier(.3,1.6,.4,1)}
+.tab svg{width:16px;height:16px}
+.tab:hover{color:#d8d8dc;background:rgba(255,255,255,.08)}
+.tab:active{transform:scale(.9)}
 .tab.active{color:#fff}
-.panel{padding-top:16px}
-.panel-head{border-bottom:0;padding-bottom:12px;align-items:center}
-.panel-head h3{font-family:"Segoe UI",system-ui,sans-serif;font-size:21px;font-weight:700;letter-spacing:0}
-.panel-head .meta{font-size:13px}
+.tab.active:hover{background:transparent}
+.gear-tab svg{width:18px;height:18px}
+.gear-tab.active{background:#006ed1;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -1px 0 rgba(255,255,255,.19)}
+.tab-glider{position:absolute;top:2px;left:5px;height:34px;width:34px;border-radius:10px;background:#006ed1;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -1px 0 rgba(255,255,255,.19);z-index:0;pointer-events:none}
+.tab .tip{top:calc(100% + 8px);font-size:11.5px;font-weight:500;padding:4px 8px;border-radius:6px;background:#1e1e22;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.gear-tab .tip{left:auto;right:0;transform:translate(0,-3px)}
+.gear-tab:hover .tip,.gear-tab:focus-visible .tip{transform:none}
+#panels{margin-top:6px}
+.panel{display:none;padding:0}
+.panel.active{display:block;animation:bodyIn .35s var(--spring)}
+.panel-meta{font-size:11.5px;font-weight:600;color:#a1a1a6;margin:2px 4px 8px}
 .rows{display:grid;gap:8px}
-.row{background:rgba(255,255,255,.055);border:0;border-radius:16px;padding:13px 16px;gap:14px}
-.row:last-child{border-bottom:0}
-button.row:hover{background:rgba(255,255,255,.09)}
-.row .ric{width:26px;color:#7cc4ff}
-.row .ric svg{width:20px;height:20px}
-.row .rmain b{font-size:15px;font-weight:650}
-.row .rmain span{font-size:13.5px;margin-top:2px}
-.player{padding:14px 2px 2px;gap:16px}
-.cover{width:64px;height:64px;border-radius:14px}
-.cover .clawd{width:40px;height:27px}
-.track b{font-size:19px}
-.track span{font-size:13.5px}
-.lyric{font-size:14.5px;margin-top:14px;padding-top:14px}
-.bigtime{font-size:40px}
-.weather-now{padding:14px 2px 2px}
-.weather-now .deg{font-size:38px}
-.weather-now svg{width:36px;height:36px}
-.weather-now .sub{font-size:14px}
-.hours{margin-top:16px;padding-top:14px}
-.chip{font-size:13.5px;padding:8px 14px;min-height:36px}
-.toast{top:52px;border-radius:16px}
+.row{background:#1a1a1d;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:10px 12px;gap:12px;min-height:64px}
+button.row:hover{background:#232327}
+.row .ric{width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;flex:none}
+.row .ric svg{width:17px;height:17px}
+.row .rmain b{font-size:13px;font-weight:600}
+.row .rmain span{font-size:11px;color:#a1a1a6;margin-top:2px}
+/* главная: плитки как в приложении */
+.home-strips{display:flex;gap:8px;margin:0 4px}
+.home-music{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:#1a1a1d;border:1px solid rgba(255,255,255,.08);
+  border-radius:16px;padding:10px;text-align:left;color:#fff;cursor:pointer;font:inherit}
+.home-art{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.12);display:grid;place-items:center;color:#6e6e73;flex:none}
+.home-art svg{width:18px;height:18px}
+.home-music .hm-main{flex:1;min-width:0}
+.home-music b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-music small{display:block;font-size:11px;color:#a1a1a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.home-transport{display:flex;align-items:center;color:#fff}
+.home-transport span{width:32px;height:32px;display:grid;place-items:center}
+.home-transport span.play{width:34px;height:34px}
+.home-transport svg{width:14px;height:14px}
+.home-weather{width:176px;flex:none;display:flex;align-items:center;gap:10px;background:#1a1a1d;border:1px solid rgba(255,255,255,.08);
+  border-radius:16px;padding:10px 12px;text-align:left;color:#fff;cursor:pointer;font:inherit}
+.home-weather .hw-icon{font-size:24px;color:#a8d8ff;line-height:1}
+.home-weather b{display:block;font-size:18px;font-weight:400;font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}
+.home-weather small{display:block;font-size:11px;color:#a1a1a6}
+.home-wide{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:6px 3px 0}
+.wide-action{height:50px;display:flex;align-items:center;gap:10px;padding:0 12px;background:#1a1a1d;
+  border:1px solid rgba(255,255,255,.08);border-radius:20px;color:#fff;font:inherit;font-size:12px;font-weight:500;cursor:pointer;text-align:left}
+.wide-action:hover{background:#232327}
+.wide-action .wa-chip{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.wide-action .wa-chip svg{width:15px;height:15px}
+.home-round{display:grid;grid-template-columns:repeat(7,1fr);margin:2px 0 0}
+.round-action{border:0;background:transparent;color:#a1a1a6;font:inherit;cursor:pointer;padding:5px 0 0;
+  display:flex;flex-direction:column;align-items:center;gap:4px}
+.round-action .ra-circle{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;transition:transform .4s cubic-bezier(.3,1.6,.4,1)}
+.round-action:hover .ra-circle{transform:scale(1.08)}
+.round-action:active .ra-circle{transform:scale(.88)}
+.round-action .ra-circle svg{width:19px;height:19px}
+.round-action small{font-size:10px;font-weight:500;line-height:1.25;height:23px;max-width:76px;text-align:center;overflow:hidden}
+.home-apps{display:flex;align-items:center;gap:12px;margin:8px 4px 0;background:#1a1a1d;border:1px solid rgba(255,255,255,.08);
+  border-radius:16px;padding:10px 12px;min-height:64px;color:#a1a1a6;font-size:12px;width:calc(100% - 8px);cursor:pointer;font:inherit;text-align:left}
+.home-apps .ha-plus{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;font-size:18px;flex:none}
+.player{padding:12px;gap:14px;background:#1a1a1d;border:1px solid rgba(255,255,255,.08);border-radius:16px}
+.cover{width:80px;height:80px;border-radius:50%;background:radial-gradient(circle,#2c2c30 0 26%,#17171a 27% 62%,#232327 63% 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.cover .clawd{width:36px;height:24px}
+.track b{font-size:16px;font-weight:600}
+.track span{font-size:12.5px;color:#a1a1a6}
+.progress{background:rgba(255,255,255,.2)}
+.progress i{background:#0a84ff}
+.transport{justify-content:center;gap:6px}
+.transport button{background:transparent;width:36px;height:36px}
+.transport button:hover{background:rgba(255,255,255,.12)}
+.transport button.main{background:#fff;color:#000;width:46px;height:46px}
+.transport svg{width:16px;height:16px}
+.lyric{font-size:13px;color:#a1a1a6}
+.tile-wrap{background:#1a1a1d;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:14px}
+.bigtime{font-size:40px;font-weight:600}
+.weather-now{padding:2px;gap:16px}
+.weather-now .deg{font-size:38px;font-weight:400}
+.weather-now svg{width:36px;height:36px;color:#a8d8ff}
+.weather-now .sub{font-size:12.5px;color:#a1a1a6}
+.hours{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
+.hours div{color:#6e6e73;font-size:11px}
+.hours b{font-size:15px;font-weight:600}
+.chip{font-size:12px;font-weight:500;padding:7px 13px;min-height:32px;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.08);color:#fff}
+.chip.solid{background:#fff;border-color:#fff;color:#000}
+.toast{top:46px;left:12px;right:12px;border-radius:16px;background:#1e1e22}
 #island.open .toast{top:calc(100% + 10px)}
 @media(max-width:700px){
   .film{height:900vh}
@@ -1943,17 +2113,24 @@ button.row:hover{background:rgba(255,255,255,.09)}
   .film-cap.final-cap{left:50%;top:52%;transform:translate(-50%,-50%)}
   .film-dots{right:7px;gap:7px}.film-dots button{width:7px;height:7px}.film-dots button.on{height:22px}
   .film-cue{bottom:18px;font-size:12px;max-width:92vw;white-space:normal;text-align:center}
-  #island{top:66px;width:min(252px,92vw)}
+  #island{top:66px}
   #island.open{border-radius:28px}
-  .island-body{padding:0 14px 16px;max-height:calc(100svh - 126px)}
-  .tab{height:30px}.tab svg{width:15px;height:15px}
-  .tab-glider{top:4px;height:30px}
-  .island-dots i{width:5px;height:5px}.island-dots i.on{width:13px}
-  .panel-head h3{font-size:19px}
-  .row{padding:12px 14px}
-  .row .rmain b{font-size:14.5px}
+  .island-body{max-height:calc(100svh - 116px)}
+  .tabs,.film-closeup .fc-tabs{padding:2px 3px}
+  .tab{width:calc((100vw - 66px)/13);max-width:34px;height:32px;margin:0 .5px}
+  .gear-tab{width:34px}
+  .gear-tab svg{width:18px;height:18px}
+  .tab svg{width:15px;height:15px}
+  .tab-glider{height:32px}
+  .home-weather{display:none}
+  .home-wide{grid-template-columns:1fr 1fr 1fr}
+  .wide-action{padding:0 8px;gap:7px;font-size:11px}
+  .wide-action .wa-chip{width:26px;height:26px}
+  .round-action .ra-circle{width:40px;height:40px}
+  .round-action small{max-width:none;font-size:9px;white-space:nowrap}
   .hint{top:118px}
 }
+
 
 /* ===== фильм: цвет, зерно, мобильная композиция без перекрытий ===== */
 .film-grade{position:absolute;inset:0;pointer-events:none;z-index:3;
@@ -2017,38 +2194,17 @@ button.row:hover{background:rgba(255,255,255,.09)}
   opacity:0;visibility:hidden;filter:blur(3px)}
 #island.noticed{animation:islandNoticed .7s cubic-bezier(.3,1.5,.4,1)}
 @keyframes islandNoticed{0%{transform:scale(1)}35%{transform:scale(1.07)}70%{transform:scale(.985)}100%{transform:scale(1)}}
-/* крупный план острова: точная копия развёрнутого интерфейса приложения */
-.film-closeup{position:absolute;z-index:6;right:clamp(20px,4.6vw,88px);top:50%;width:min(560px,52vw);
-  background:rgba(9,10,13,.97);color:#f4f6fa;border-radius:32px;padding:18px 18px 16px;
-  box-shadow:0 34px 90px rgba(3,16,18,.55),inset 0 0 0 1px rgba(255,255,255,.13),inset 0 1px 0 rgba(255,255,255,.09);
-  font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;opacity:0;visibility:hidden}
-.film-closeup .fc-head{display:flex;align-items:center;gap:12px;padding:2px 4px 10px}
-.film-closeup .fc-dots{display:flex;gap:5px;align-items:center}
-.film-closeup .fc-dots i{width:6px;height:6px;border-radius:99px;background:rgba(255,255,255,.26)}
-.film-closeup .fc-dots i.on{width:17px;background:#fff}
-.film-closeup .fc-title{font-size:13.5px;font-weight:600;color:#eef2f8}
-.film-closeup .fc-clock{margin-left:auto;color:#9aa3b2;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
-.film-closeup .fc-pill{display:flex;align-items:center;gap:8px;height:40px;border-radius:999px;background:#000;
-  padding:0 16px;margin:0 auto 14px;width:min(300px,80%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
-.film-closeup .fc-pill .clawd{width:28px;height:19px}
-.film-closeup .fc-pill b{font-size:14.5px}
-.film-closeup .fc-pill time{margin-left:auto;color:#c7cedb;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
-.film-closeup .fc-tabs{display:flex;background:rgba(255,255,255,.055);border-radius:999px;padding:4px;
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
-.film-closeup .fc-tabs span{flex:1;height:32px;border-radius:999px;display:grid;place-items:center;color:#9aa3b2}
-.film-closeup .fc-tabs span.on{background:rgba(255,255,255,.17);color:#fff;
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 4px 14px rgba(0,0,0,.35)}
-.film-closeup .fc-tabs svg{width:17px;height:17px}
-.film-closeup .fc-panel-head{display:flex;align-items:baseline;justify-content:space-between;padding:16px 2px 12px}
-.film-closeup .fc-panel-head h3{font-family:"Segoe UI",system-ui,sans-serif;font-size:21px;font-weight:700}
-.film-closeup .fc-panel-head span{color:#9aa3b2;font-size:13px}
-.film-closeup .fc-rows{display:grid;gap:8px}
-.film-closeup .fc-row{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.055);
-  border-radius:16px;padding:13px 16px}
-.film-closeup .fc-row .ric{width:26px;display:grid;place-items:center;color:#7cc4ff}
-.film-closeup .fc-row .ric svg{width:20px;height:20px}
-.film-closeup .fc-row b{display:block;font-size:15px;font-weight:650}
-.film-closeup .fc-row small{display:block;color:#98a2b3;font-size:13.5px;margin-top:2px}
+/* крупный план: тот же развёрнутый остров 608, что в приложении */
+.film-closeup{position:absolute;z-index:6;right:clamp(20px,4.6vw,88px);top:50%;width:min(608px,54vw);
+  background:#000;color:#fff;border-radius:32px;padding:6px 10px 8px;
+  box-shadow:0 18px 60px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.07);
+  font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;opacity:0;visibility:hidden}
+.film-closeup .fc-gear{margin-left:auto;width:34px;height:34px;display:grid;place-items:center;color:#a1a1a6}
+.film-closeup .fc-gear svg{width:16px;height:16px}
+.film-closeup .fc-tabs span{flex:none;width:34px;height:34px;margin:0 1px;border-radius:10px;display:grid;place-items:center;color:#a1a1a6}
+.film-closeup .fc-tabs span.on{background:#006ed1;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -1px 0 rgba(255,255,255,.19)}
+.film-closeup .fc-tabs svg{width:16px;height:16px}
+.film-closeup .fc-home{margin-top:6px;pointer-events:none}
 @media(max-width:700px){
   .film{height:900vh}
   /* заголовок ниже острова и его уведомления — без перекрытий */
@@ -2067,10 +2223,11 @@ button.row:hover{background:rgba(255,255,255,.09)}
   .flayer.dark .fshade{background:linear-gradient(180deg,rgba(3,28,34,.58),rgba(3,28,34,.14) 54%,transparent 70%)}
   .coco-actor{right:9%;bottom:9.5%;width:104px}
   .coco-shadow{right:calc(9% + 4px);bottom:8.4%;width:104px}
-  .film-closeup{left:16px;right:36px;top:auto;bottom:7%;width:auto;padding:14px 14px 12px;border-radius:28px}
-  .film-closeup .fc-row:nth-child(3){display:none}
-  .film-closeup .fc-tabs span{height:28px}
-  .film-closeup .fc-tabs svg{width:14px;height:14px}
+  .film-closeup{left:14px;right:34px;top:auto;bottom:6%;width:auto;border-radius:28px}
+  .film-closeup .fc-tabs span{width:calc((100vw - 98px)/13);max-width:34px;height:32px;margin:0 .5px}
+  .film-closeup .fc-tabs svg{width:15px;height:15px}
+  .film-closeup .home-apps{display:none}
+  .film-closeup .round-action small{height:20px}
   .scene-pill{right:20px;left:20px;bottom:8%}
   .action-panel{right:20px;left:20px;bottom:8%}
   .weather-card{right:20px;left:20px;bottom:8%}
@@ -2126,29 +2283,26 @@ if(island&&ibody&&!$(".island-head",ibody)){
   $(".island-hide",head).addEventListener("click",function(){ if(island.classList.contains("open")) pill.click(); });
 }
 
-/* крупный план сцены 2: иконки вкладок берём из живого острова — копия один в один */
+/* крупный план сцены 2: тот же развёрнутый остров — иконки и плитки главной из живого */
 var fc=$("#filmCloseup");
 if(fc&&island){
-  var fcTabs=$(".fc-tabs",fc), fcDots=$(".fc-dots",fc);
-  $$(".tab",island).forEach(function(t,i){
-    var s=document.createElement("span"); if(i===0)s.className="on";
-    var svg=t.querySelector("svg"); if(svg)s.appendChild(svg.cloneNode(true));
-    fcTabs.appendChild(s);
-    var d=document.createElement("i"); if(i===0)d.className="on"; fcDots.appendChild(d);
+  var fcTabs=$(".fc-tabs",fc);
+  $$(".tab",$("#tabs",island)).forEach(function(t,i){
+    var sp=document.createElement("span"); if(i===0)sp.className="on";
+    var svg=t.querySelector("svg"); if(svg)sp.appendChild(svg.cloneNode(true));
+    fcTabs.appendChild(sp);
   });
-  var fcRows=$(".fc-rows",fc);
-  [["music","Ничего не играет","Музыка · караоке-строка"],
-   ["widgets","Приложения","Быстрый запуск · Alt+Space"],
-   ["clip","Скриншот","Область · весь экран · текст с экрана"]].forEach(function(r){
-    var tab=island.querySelector('.tab[data-id="'+r[0]+'"]');
-    var row=document.createElement("div"); row.className="fc-row";
-    row.innerHTML='<span class="ric"></span><span><b>'+r[1]+'</b><small>'+r[2]+'</small></span>';
-    if(tab){var s2=tab.querySelector("svg"); if(s2)row.querySelector(".ric").appendChild(s2.cloneNode(true));}
-    fcRows.appendChild(row);
-  });
+  var gearSvg=$(".gear-tab svg",island);
+  if(gearSvg) $(".fc-gear",fc).appendChild(gearSvg.cloneNode(true));
+  var home=$("#panel-home",island), fcHome=$(".fc-home",fc);
+  if(home&&fcHome){
+    fcHome.innerHTML=home.innerHTML;
+    $$("[id]",fcHome).forEach(function(el){el.removeAttribute("id");});
+    $$("button",fcHome).forEach(function(el){el.setAttribute("tabindex","-1");});
+  }
   function fcClock(){
     var d=new Date(), t=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
-    $$(".fc-clock,.fc-pill time",fc).forEach(function(el){el.textContent=t;});
+    $$(".fc-clock",fc).forEach(function(el){el.textContent=t;});
   }
   fcClock(); setInterval(fcClock,1000);
 }
