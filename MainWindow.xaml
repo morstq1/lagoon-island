@@ -21,6 +21,27 @@
               Opacity="0.85"/>
     </Grid>
 
+    <!-- Curtain card (3.0.0): the island swiped out through a side edge leaves this
+         translucent glass card at that edge — character, time and one badge. Only the
+         card itself takes clicks; the transparent window around it lets them through. -->
+    <Border x:Name="CurtainCard" Width="56" Height="124" HorizontalAlignment="Right" VerticalAlignment="Center"
+            Margin="0,0,6,0" CornerRadius="18" BorderThickness="1" Visibility="Collapsed" Cursor="Hand"
+            MouseLeftButtonDown="CurtainCard_MouseLeftButtonDown" MouseMove="CurtainCard_MouseMove"
+            MouseLeftButtonUp="CurtainCard_MouseLeftButtonUp">
+      <Border.Background><DynamicResource ResourceKey="IslandBg"/></Border.Background>
+      <Border.BorderBrush><DynamicResource ResourceKey="GlassRim"/></Border.BorderBrush>
+      <Border.RenderTransform><TranslateTransform x:Name="CurtainCardShift"/></Border.RenderTransform>
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+        <v:CharacterView x:Name="CurtainCharacter" HorizontalAlignment="Center"/>
+        <TextBlock x:Name="CurtainTime" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+        <Border x:Name="CurtainBadge" Background="{DynamicResource AccentBlue}" CornerRadius="8" Padding="6,1"
+                HorizontalAlignment="Center" Margin="0,6,0,0" Visibility="Collapsed">
+          <TextBlock x:Name="CurtainBadgeText" FontSize="10.5" FontWeight="SemiBold" Foreground="White"
+                     TextTrimming="CharacterEllipsis" MaxWidth="44"/>
+        </Border>
+      </StackPanel>
+    </Border>
+
     <!-- The island's shadow, drawn apart from the island and kept as a cached picture: the character and
          the clock can change inside the island without the shadow (a big blur) being computed again. -->
     <Canvas x:Name="ShadowHost" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Top"
@@ -276,15 +297,20 @@
         </Grid>
 
         <!-- ================= EXPANDED ================= -->
+        <!-- 3.0.0 shell: header (42), then one equal tab row (44) right under it inside the
+             panel — 13 tabs + the Settings gear, rubber selection, tooltips; the page below.
+             No bottom dock, no burger. Proportions for the Linux mirror: panel margin
+             10,6,10,8; header 42; tab row 44; tabs 34x34 with 1+1 margins (36 pitch);
+             strip border radius 13, padding 4,2; rubber pill radius 10; page top margin 6. -->
         <Grid x:Name="ExpandedView" Opacity="0" Visibility="Collapsed" Margin="10,6,10,8" VerticalAlignment="Top">
           <Grid.RowDefinitions>
             <RowDefinition Height="42"/>
+            <RowDefinition Height="44"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="46"/>
           </Grid.RowDefinitions>
           <Grid Margin="8,0,8,0">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="WorkspaceTitle" Text="{Binding Content, ElementName=TabHome}" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -293,9 +319,8 @@
               <v:VectorIcon Text="{Binding Text, ElementName=CompactWeatherIcon}" Foreground="{Binding Foreground, ElementName=CompactWeatherIcon}" FontSize="13" VerticalAlignment="Center" Margin="0,0,4,0"/>
               <TextBlock Text="{Binding Text, ElementName=CompactTemp}" FontSize="12" Foreground="{DynamicResource Fg2}" VerticalAlignment="Center" Margin="0,0,8,0"/>
             </StackPanel>
-            <RadioButton Grid.Column="2" x:Name="TabSettings" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Настройки" ToolTip="Настройки" Tag="&#xE713;" Checked="Tab_Checked"/>
           </Grid>
-          <Grid x:Name="TabArea" Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" Background="Transparent" Margin="0,6,0,0">
+          <Grid x:Name="TabArea" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Background="Transparent">
             <Border Background="{DynamicResource TileBg}" BorderBrush="{DynamicResource TileStroke}" BorderThickness="1" CornerRadius="13" Padding="4,2">
             <v:RubberStack x:Name="TabStrip" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Rim="True" PillRadius="10">
             <RadioButton x:Name="TabHome" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Главная" ToolTip="Главная" Tag="&#xE80F;" IsChecked="True" Checked="Tab_Checked"/>
@@ -311,10 +336,11 @@
             <RadioButton x:Name="TabSystem" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Система" ToolTip="Система" Tag="&#xE950;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabSmartHome" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Умный дом" ToolTip="Умный дом" Tag="&#xF08C;" Checked="Tab_Checked"/>
             <RadioButton x:Name="TabWidgets" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Виджеты" ToolTip="Виджеты" Tag="&#xE8A9;" Checked="Tab_Checked"/>
+            <RadioButton x:Name="TabSettings" Style="{StaticResource TabButton}" GroupName="Tabs" Content="Настройки" ToolTip="Настройки" Tag="&#xE713;" Checked="Tab_Checked"/>
             </v:RubberStack>
             </Border>
           </Grid>
-          <ScrollViewer x:Name="PagesScroll" Grid.Row="1" Margin="0,4,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
+          <ScrollViewer x:Name="PagesScroll" Grid.Row="2" Margin="0,6,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
           <Grid x:Name="Pages">
 
             <!-- ======== HOME ======== -->
@@ -1600,9 +1626,9 @@
             <StackPanel x:Name="WidgetsPage" Width="600" Visibility="Collapsed"/>
 
             <!-- ======== SETTINGS: sidebar + one section at a time ======== -->
-            <Grid x:Name="SettingsPage" Width="660" Height="430" Visibility="Collapsed">
+            <Grid x:Name="SettingsPage" Width="682" Height="430" Visibility="Collapsed">
               <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="150"/>
+                <ColumnDefinition Width="172"/>
                 <ColumnDefinition Width="*"/>
               </Grid.ColumnDefinitions>
               <DockPanel>
@@ -1616,7 +1642,18 @@
                     </StackPanel>
                   </Button>
                 </DockPanel>
-                <v:RubberStack x:Name="SettingsNav" PillRadius="12"/>
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                  <Grid>
+                    <TextBox x:Name="SettingsSearchBox" Style="{StaticResource SoftBox}" Height="30"
+                             TextChanged="SettingsSearch_TextChanged"/>
+                    <TextBlock x:Name="SettingsSearchPlaceholder" Text="Поиск настроек" Style="{StaticResource Muted}" FontSize="12.5"
+                               Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                  </Grid>
+                  <StackPanel x:Name="SettingsSearchResults" Margin="0,6,0,0" Visibility="Collapsed"/>
+                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
+                  <v:RubberStack x:Name="SettingsNav" PillRadius="12"/>
+                </ScrollViewer>
               </DockPanel>
               <ScrollViewer x:Name="SettingsScroll" Grid.Column="1" Margin="16,0,0,0" VerticalScrollBarVisibility="Auto">
                 <Grid x:Name="SettingsSections">
@@ -1872,6 +1909,27 @@
                   </StackPanel>
                   <StackPanel Tag="Поведение|&#xE713;" Visibility="Collapsed">
                 <Border Style="{StaticResource Tile}" Margin="0,0,0,7">
+                  <StackPanel>
+                    <TextBlock Style="{StaticResource Caption}" Text="ШТОРКА"/>
+                    <CheckBox x:Name="CurtainGestureSwitch" Style="{StaticResource Switch}" Margin="0,6,0,0"
+                              Click="CurtainSettings_Click" Content="Смахивать остров за край экрана"
+                              ToolTip="Возьмите пилюлю или открытый остров за шапку либо боковой край и смахните за край экрана: у края останется стеклянная карточка"/>
+                    <DockPanel Margin="0,2,0,6">
+                      <TextBlock Text="Край карточки" FontSize="13" VerticalAlignment="Center"/>
+                      <Border Background="{DynamicResource TileBg}" CornerRadius="13" Padding="2" HorizontalAlignment="Right">
+                        <StackPanel Orientation="Horizontal">
+                          <RadioButton x:Name="CurtainEdgeLeft" Style="{StaticResource Segment}" GroupName="CurtainEdge" Content="Левый" Checked="CurtainEdge_Checked"/>
+                          <RadioButton x:Name="CurtainEdgeRight" Style="{StaticResource Segment}" GroupName="CurtainEdge" Content="Правый" Checked="CurtainEdge_Checked"/>
+                        </StackPanel>
+                      </Border>
+                    </DockPanel>
+                    <v:Scrubber x:Name="CurtainSizeSlider" Minimum="70" Maximum="140" Step="5" Margin="0,0,0,8" ValueChanged="CurtainSize_ValueChanged"/>
+                    <v:Scrubber x:Name="CurtainOpacitySlider" Minimum="25" Maximum="100" Step="5" ValueChanged="CurtainOpacity_ValueChanged"/>
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"
+                               Text="Карточку можно тянуть обратно или кликнуть. Короткий или медленный свайп — остров пружинит назад."/>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Tile}" Margin="0,0,0,7">
                   <DockPanel>
                     <ComboBox x:Name="LanguageBox" DockPanel.Dock="Right" Style="{StaticResource SoftCombo}" Width="250"
                               SelectionChanged="LanguageBox_SelectionChanged">
@@ -1994,6 +2052,7 @@
                           <CheckBox x:Name="T9PeriodSwitch" Style="{StaticResource Switch}" Click="T9_Click" Content="Точка в конце предложения"/>
                           <CheckBox x:Name="T9SpacesSwitch" Style="{StaticResource Switch}" Click="T9_Click" Content="Пробелы после знаков препинания"/>
                           <CheckBox x:Name="T9DoubleSpaceSwitch" Style="{StaticResource Switch}" Click="T9_Click" Content="Двойной пробел — точка"/>
+                    <CheckBox x:Name="SmartHintsSwitch" Style="{StaticResource Switch}" Click="SmartHints_Click" Content="Подсказка у пилюли после исправления (Pause — отменить)"/>
                         </StackPanel>
                       </StackPanel>
                     </Border>
@@ -2319,6 +2378,12 @@
                   </StackPanel>
                   <StackPanel Tag="Проверка|&#xE9D9;" Visibility="Collapsed">
                     <StackPanel x:Name="CheckHost"/>
+                  </StackPanel>
+                  <StackPanel Tag="Поддерживаемые программы|&#xE71D;" Visibility="Collapsed">
+                    <StackPanel x:Name="SupportedHost"/>
+                  </StackPanel>
+                  <StackPanel Tag="Что нового|&#xE8A5;" Visibility="Collapsed">
+                    <StackPanel x:Name="WhatsNewHost"/>
                   </StackPanel>
                 </Grid>
               </ScrollViewer>

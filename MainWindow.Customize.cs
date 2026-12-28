@@ -238,11 +238,13 @@ public partial class MainWindow
         _pageTabs = null;
         var ordered = OrderedTabs();
         foreach (var t in ordered) TabStrip.Children.Remove(t);
+        TabStrip.Children.Remove(TabSettings);   // the gear rides in the same row, always last
         foreach (var t in ordered)
         {
             TabStrip.Children.Add(t);
             t.Visibility = PageTabs.Contains(t) ? Visibility.Visible : Visibility.Collapsed;
         }
+        TabStrip.Children.Add(TabSettings);
         if (PageTabs.All(t => t.IsChecked != true) && TabSettings.IsChecked != true) TabHome.IsChecked = true;
     }
 

@@ -1,14 +1,14 @@
 ; Lagoon for Windows — installer (Inno Setup 6).
 ;
 ;   dotnet publish Lagoon.csproj -c Release -r win-x64 --self-contained true -o publish/Lagoon
-;   iscc /DAppVer=2.22.0 installer\Lagoon.iss          -> dist\Lagoon-2.22.0-setup.exe
+;   iscc /DAppVer=3.0.0 installer\Lagoon.iss          -> dist\Lagoon-3.0.0-setup.exe
 ;
 ; Per-user install (no admin rights), Start-menu entry, optional desktop icon and autostart,
 ; a proper entry in Windows "Installed apps", and an uninstaller that also removes the Claude Code
 ; hooks and autostart, and offers to delete settings, notes and chat logins.
 
 #ifndef AppVer
-  #define AppVer "2.22.0"
+  #define AppVer "3.0.0"
 #endif
 
 [Setup]
@@ -76,7 +76,6 @@ Source: "..\publish\Lagoon\*"; DestDir: "{app}"; Flags: ignoreversion recursesub
 
 [Icons]
 Name: "{autoprograms}\Lagoon"; Filename: "{app}\Lagoon.exe"
-Name: "{autoprograms}\Lagoon Launcher"; Filename: "{app}\LagoonLauncher.exe"
 Name: "{autodesktop}\Lagoon"; Filename: "{app}\Lagoon.exe"; Tasks: desktopicon
 
 [Registry]
@@ -85,8 +84,10 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
   ValueData: """{app}\Lagoon.exe"""; Tasks: autostart; Flags: uninsdeletevalue
 
 [InstallDelete]
-; shortcuts from before the rename
+; shortcuts from before the rename, and the retired games app of 2.x
 Type: files; Name: "{autoprograms}\Lagoon.lnk"
+Type: files; Name: "{autoprograms}\Lagoon *.lnk"
+Type: files; Name: "{app}\Lagoon????????.exe"
 Type: files; Name: "{autodesktop}\Lagoon.lnk"
 
 [Run]

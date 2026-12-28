@@ -17,7 +17,7 @@ Lagoon turns the top of your screen into a living island, inspired by the Lagoon
 
 **What's new**: apps right in the island, a control center (Wi‑Fi, Bluetooth, VPN, power), FPS and load in games, much lower CPU use.
 
-**Features** (one per line): Music with live lyrics · Live activities: timers, downloads, Discord calls · Screenshots with OCR, QR codes and translation · Screen recording · Weather and a calendar · Notes and clipboard history · Control center and app launcher · FPS and CPU/GPU in games · Claude Code approvals on the island · 7 languages
+**Features** (one per line): Music with live lyrics · Live activities: timers, downloads, Discord calls · Screenshots with OCR, QR codes and translation · Screen recording · Weather and a calendar · Notes and clipboard history · Control center and app dock · FPS and CPU/GPU in games · Claude Code approvals on the island · 7 languages
 
 ## Store listing (Русский)
 **Описание**

@@ -143,7 +143,7 @@ public partial class MainWindow
         _settings.Save();
         ApplyDock(animate: false);   // the notch margin/shape follow DockedNow
         UpdateHideMenuLabel();
-        if (_hidden) { PlaceHandle(); return; }
+        if (_hidden) { if (!_curtain) PlaceHandle(); return; }
         if (place == IslandPlace.Top)
         {
             if (_settings.PlacePerApp && _frontApp != null && _settings.AppPlaces.ContainsKey(_frontApp))
@@ -162,6 +162,7 @@ public partial class MainWindow
         if (!EdgeAnchored || _dragging || _posActive || _fullscreenHidden || _editMode || _liveDemo) return;
         if (_hidden)
         {
+            if (_curtain) return;   // the card stays at its own edge of its monitor
             var want = HandleWindowPos();
             if (Math.Abs(Left - want.X) > 1.5 || Math.Abs(Top - want.Y) > 1.5) PlaceHandle();
             return;

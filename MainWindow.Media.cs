@@ -328,7 +328,7 @@ public partial class MainWindow
         }
     }
 
-    // ------------------------------------------------------------------ player choice (Atoll 2.5)
+    // ------------------------------------------------------------------ player choice 
 
     private string _playerChipsKey = "";
 

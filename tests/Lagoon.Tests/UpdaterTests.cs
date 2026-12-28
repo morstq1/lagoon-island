@@ -36,23 +36,19 @@ public class UpdaterTests
     }
 
     [Fact]
-    public void TheLauncherAssetAndItsDigestAreFound()
+    public void OnlySetupAndZipAssetsArePicked()
     {
+        // a release carrying any other exe beside the setup and the zip: ignored
         var json = $$"""
-            { "tag_name": "v2.19.0", "assets": [
-              { "name": "Lagoon-2.19.0-setup.exe", "browser_download_url": "https://github.com/x/setup.exe", "size": 1 },
-              { "name": "LagoonLauncher.exe", "browser_download_url": "https://github.com/morstq1/lagoon-island/releases/download/v2.19.0/LagoonLauncher.exe",
-                "size": 64949814, "digest": "sha256:{{Sha}}" } ] }
+            { "tag_name": "v3.0.0", "assets": [
+              { "name": "SomethingElse.exe", "browser_download_url": "https://github.com/x/other.exe", "size": 5, "digest": "sha256:{{Sha}}" },
+              { "name": "Lagoon-3.0.0-setup.exe", "browser_download_url": "https://github.com/x/Lagoon-3.0.0-setup.exe", "size": 10, "digest": "sha256:{{Sha}}" },
+              { "name": "Lagoon-win-x64.zip", "browser_download_url": "https://github.com/x/Lagoon-win-x64.zip", "size": 20, "digest": "sha256:{{Sha}}" } ] }
             """;
-        var a = Updater.ParseLauncher(json)!;
-        Assert.EndsWith("LagoonLauncher.exe", a.Url);
-        Assert.Equal(64949814, a.Size);
-        Assert.Equal(Sha, a.Sha256);
+        var u = Updater.Parse(json, new Version(2, 22, 0))!;
+        Assert.EndsWith("Lagoon-3.0.0-setup.exe", u.SetupUrl);
+        Assert.EndsWith("Lagoon-win-x64.zip", u.ZipUrl);
     }
-
-    [Fact]
-    public void NoLauncherAssetIsNull() =>
-        Assert.Null(Updater.ParseLauncher(Release("v2.0.1")));
 
     [Fact]
     public void ThePortableZipAndItsDigestAreFound()

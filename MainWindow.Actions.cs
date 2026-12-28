@@ -21,7 +21,7 @@ public partial class MainWindow
         ["livetranslate"] = ("#30D158", "#248A3D"),
         ["screentranslate"] = ("#BF5AF2", "#8944AB"), ["summary"] = ("#FF9F0A", "#E07B00"), ["ocrclip"] = ("#FFB340", "#F08A00"),
         ["lock"] = ("#5E5CE6", "#3634A3"), ["reading"] = ("#30B0C7", "#1B7F99"),
-        ["videodl"] = ("#FF6482", "#D6336C"), ["games"] = ("#30D158", "#248A3D"),
+        ["videodl"] = ("#FF6482", "#D6336C"),
     };
 
     private static Brush ChipBrush(string id)
@@ -52,7 +52,6 @@ public partial class MainWindow
         ("lock", "\uE72E", L.T("Блокировка")),
         ("reading", "\uE736", L.T("Режим чтения")),
         ("videodl", "\uE896", L.T("Скачать видео")),
-        ("games", "\uE7FC", L.T("Лаунчер игр")),
         ("shazam", "\uE720", L.T("Распознать музыку")),
     ];
 
@@ -86,7 +85,12 @@ public partial class MainWindow
         var wide = chosen.Where(a => WideActions.Contains(a.Id)).ToList();
         var round = chosen.Where(a => !WideActions.Contains(a.Id)).ToList();
         double wideWidth = wide.Count == 0 ? 0 : Math.Floor((568 - 8.0 * wide.Count) / wide.Count);
-        double roundWidth = round.Count == 0 ? 0 : Math.Floor(Math.Min(113, 566.0 / Math.Max(5, round.Count)));
+        // round actions: balanced rows of at most 5, so every label fits on
+        // one line at 11px (14 in one row squeezed cells to 40px on Windows;
+        // 7 per row wrapped Russian labels onto two lines)
+        int roundRows = round.Count == 0 ? 1 : (int)Math.Ceiling(round.Count / 5.0);
+        int roundCols = round.Count == 0 ? 1 : (int)Math.Ceiling(round.Count / (double)roundRows);
+        double roundWidth = round.Count == 0 ? 0 : Math.Floor(572.0 / roundCols);
 
         foreach (var (id, glyph, label) in wide.Concat(round))
         {
@@ -170,7 +174,6 @@ public partial class MainWindow
                 case "lock": await LockIslandAsync(); break;
                 case "reading": ToggleReadingMode(); break;
                 case "videodl": OpenVideoDownload(); break;
-                case "games": await OpenLauncherAsync(); break;
                 case "shazam": OpenTab(TabMusic); await RecognizeMusicAsync(); break;
             }
         }

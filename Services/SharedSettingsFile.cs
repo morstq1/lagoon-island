@@ -1,15 +1,11 @@
 using System.IO;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Threading;
 
 namespace Lagoon.Services;
 
-/// <summary>Serializes read/modify/replace of the shared settings by the island and launcher.</summary>
+/// <summary>Serializes read/modify/replace of the settings file and replaces it atomically.</summary>
 internal static class SharedSettingsFile
 {
-    private static readonly string[] LauncherKeys = ["ManualGames", "GamePlay", "GameSort", "EpicFolder", "GameFavorites"];
-
     internal static void WithLock(Action action)
     {
         using var mutex = new Mutex(false, @"Local\Lagoon.Settings.v1");
@@ -22,17 +18,6 @@ internal static class SharedSettingsFile
             action();
         }
         finally { if (held) mutex.ReleaseMutex(); }
-    }
-
-    // The Windows island no longer edits these keys. Its in-memory copy may be stale.
-    internal static string PreserveLauncherData(string islandJson, string? currentJson)
-    {
-        if (currentJson == null) return islandJson;
-        var island = JsonNode.Parse(islandJson) as JsonObject ?? throw new JsonException();
-        var current = JsonNode.Parse(currentJson) as JsonObject ?? throw new JsonException();
-        foreach (var key in LauncherKeys)
-            if (current.TryGetPropertyValue(key, out var value)) island[key] = value?.DeepClone();
-        return island.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
     }
 
     internal static void Replace(string path, string json)

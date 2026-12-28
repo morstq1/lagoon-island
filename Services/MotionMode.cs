@@ -1,7 +1,7 @@
 namespace Lagoon.Services;
 
 /// <summary>
-/// The island's motion setting (Atoll 2.5 style): expressive springs with a
+/// The island's motion setting (expressive style): expressive springs with a
 /// little overshoot, calm critically-damped springs, or off. Pure logic so
 /// the choice - including the older Bouncy switch and Windows' reduced
 /// animations - is unit-tested.

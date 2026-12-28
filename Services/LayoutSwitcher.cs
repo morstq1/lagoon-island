@@ -862,6 +862,101 @@ public static class LayoutSwitcher
             ? char.ToUpperInvariant(correction[0]) + correction[1..]
             : correction;
 
+    // ------------------------------------------------------------------ smart-input notices & undo
+
+    /// <summary>One fix the island just made (original → fixed), for the hint pill.</summary>
+    public sealed record Correction(string Original, string Fixed);
+
+    /// <summary>Raised on the hook thread after a layout/typo fix; the island shows the hint pill.</summary>
+    public static event Action<Correction>? CorrectionNotice;
+
+    private sealed record LastFix(IntPtr Window, IntPtr Focus, string Before, string After,
+                                  bool? SwitchBackToRussian, DateTime At);
+    private static LastFix? _lastFix;
+    private const int VK_PAUSE = 0x13;
+
+    /// <summary>Terminals: commands and code are never "fixed" (class, not one app).</summary>
+    private static readonly HashSet<string> TerminalProcesses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "WindowsTerminal", "cmd", "powershell", "pwsh", "conhost", "mintty", "wezterm-gui",
+        "alacritty", "kitty", "ConEmu64", "ConEmu", "Tabby", "Hyper", "putty", "OpenConsole",
+    };
+
+    internal static bool IsTerminalProcess(string? processName)
+    {
+        if (string.IsNullOrWhiteSpace(processName)) return false;
+        string name = processName.Trim();
+        if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) name = name[..^4];
+        return TerminalProcesses.Contains(name);
+    }
+
+    /// <summary>«привет , как» → «привет, как»: only after a letter, never after a digit (decimals).</summary>
+    internal static bool ShouldTidySpaceBeforePunctuation(char punctuation, bool lastWasSpace, bool lastWasLetter) =>
+        lastWasSpace && lastWasLetter && punctuation is ',' or ';' or ':' or '.' or '!' or '?';
+
+    private static uint _namePid;
+    private static string _nameCache = "";
+    private static string ProcessNameOf(uint pid)
+    {
+        if (pid == _namePid) return _nameCache;
+        _namePid = pid;
+        try { using var p = Process.GetProcessById((int)pid); _nameCache = p.ProcessName; }
+        catch { _nameCache = ""; }
+        return _nameCache;
+    }
+
+    private static void RecordFix(IntPtr window, IntPtr focus, string before, string after,
+                                  bool? switchBackToRussian, Settings settings)
+    {
+        _lastFix = new LastFix(window, focus, before, after, switchBackToRussian, DateTime.UtcNow);
+        if (settings.SmartInputHints && before.TrimEnd() != after.TrimEnd())
+        {
+            try { CorrectionNotice?.Invoke(new Correction(before.TrimEnd(), after.TrimEnd())); }
+            catch (Exception ex) { Log.Write("smart input hint: " + ex.GetType().Name); }
+        }
+    }
+
+    /// <summary>
+    /// Pause undoes the last fix: the fixed text (still right before the caret —
+    /// any other keypress forgets the fix) is deleted and the original retyped,
+    /// layout switched back when the fix had switched it.
+    /// </summary>
+    private static bool TryUndoLastFix(IntPtr window, IntPtr focus)
+    {
+        var fix = _lastFix;
+        if (fix == null || fix.Window != window) return false;
+        if (fix.Focus != IntPtr.Zero && focus != IntPtr.Zero && fix.Focus != focus) return false;
+        if ((DateTime.UtcNow - fix.At).TotalSeconds > 60) { _lastFix = null; return false; }
+        if (IsPasswordField(focus)) return false;
+        _lastFix = null;
+        var inputs = new List<INPUT>();
+        for (int i = 0; i < fix.After.Length; i++) { inputs.Add(Key(VK_BACK, false)); inputs.Add(Key(VK_BACK, true)); }
+        SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<INPUT>());
+        SendScreenText(fix.Before);
+        if (fix.SwitchBackToRussian is bool toRussian) SwitchLayout(window, toRussian);
+        ResetTypingState();
+        return true;
+    }
+
+    /// <summary>Type text as it was on screen (Enter/Tab as keys, the rest as unicode).</summary>
+    private static void SendScreenText(string text)
+    {
+        var inputs = new List<INPUT>();
+        foreach (char c in text)
+        {
+            int vk = c switch { '\n' => VK_RETURN, '\t' => VK_TAB, _ => 0 };
+            if (vk != 0) { inputs.Add(Key(vk, false)); inputs.Add(Key(vk, true)); }
+            else { inputs.Add(Unicode(c, false)); inputs.Add(Unicode(c, true)); }
+        }
+        if (inputs.Count > 0) SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<INPUT>());
+    }
+
+    private static string BoundaryText(int vk, char boundary) => vk switch
+    {
+        VK_SPACE => " ", VK_RETURN => "\n", VK_TAB => "\t",
+        _ => boundary == '\0' ? "" : boundary.ToString(),
+    };
+
     // ------------------------------------------------------------------ keyboard hook
 
     private const int WH_KEYBOARD_LL = 13;
@@ -1061,6 +1156,7 @@ public static class LayoutSwitcher
     private static bool _lastWasSpace;
     private static char _lastPunctuation;    // , ; : ! ? right before the caret, '\0' when none
     private static bool _lastWasWordChar;    // a letter/digit right before the caret
+    private static bool _lastWasLetter;      // a letter (not a digit) before the last space
     private static bool _afterCodeBoundary;  // word starts right after @ / _ = digit…: code, not text
 
     private static void ResetTypingState()
@@ -1070,6 +1166,7 @@ public static class LayoutSwitcher
         _lastWasSpace = false;
         _lastPunctuation = '\0';
         _lastWasWordChar = false;
+        _lastWasLetter = false;
         _afterCodeBoundary = false;
         LivePauseTimer.Change(Timeout.Infinite, Timeout.Infinite);
         lock (LiveLock) LiveSegment.Reset();
@@ -1253,6 +1350,14 @@ public static class LayoutSwitcher
             ResetTypingState();   // never inside Lagoon itself
             return false;
         }
+        if (vk == VK_PAUSE)
+            return TryUndoLastFix(fg, FocusedControl(thread));   // Pause cancels the last fix
+        _lastFix = null;   // any other key: the fixed text is no longer right before the caret
+        if (IsTerminalProcess(ProcessNameOf(pid)))
+        {
+            ResetTypingState();   // terminals: commands are never "fixed"
+            return false;
+        }
         var focus = FocusedControl(thread);
         // clicked or tabbed into another field (a zero focus means "unknown", not "changed":
         // some programs report it intermittently and must not wipe the word being typed)
@@ -1268,9 +1373,12 @@ public static class LayoutSwitcher
         bool pairLayout = typedEnglish || lang == 0x19;
         var settings = Settings.Current;
         bool live = settings.LiveTranslateEnabled && !IsPasswordField(focus);
+        // Axel Keys running (and the hint on): its fixing owns the word, ours pauses
+        // so nothing is changed twice (Settings → Supported programs)
+        bool axelPaused = SupportedApps.OwnFixingPaused(settings.AxelHint, SupportedApps.AxelRunning());
         // the translator owns the text while it is on: T9 and the layout
         // switcher stand down instead of fighting it for the same sentences
-        bool t9 = !live && settings.T9Enabled && pairLayout && !IsPasswordField(focus);
+        bool t9 = !live && !axelPaused && settings.T9Enabled && pairLayout && !IsPasswordField(focus);
 
         if (LetterKeys.TryGetValue(vk, out var letters))
         {
@@ -1331,6 +1439,7 @@ public static class LayoutSwitcher
             _lastPunctuation = '\0';
             _sentenceStart = false;
             _lastWasWordChar = true;
+            _lastWasLetter = char.IsLetter(typedEnglish ? letters.En : letters.Ru);
             return false;
         }
 
@@ -1358,6 +1467,22 @@ public static class LayoutSwitcher
         }
 
         char boundary = vk is VK_SPACE or VK_RETURN or VK_TAB ? '\0' : BoundaryChar(vk, scan, thread);
+
+        // «привет , как» → «привет, как» (same switch as the other spacing fixes)
+        if (t9 && settings.T9Spaces && word.Length == 0
+            && ShouldTidySpaceBeforePunctuation(boundary, _lastWasSpace, _lastWasLetter))
+        {
+            var inputs = new List<INPUT> { Key(VK_BACK, false), Key(VK_BACK, true),
+                                           Unicode(boundary, false), Unicode(boundary, true) };
+            SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<INPUT>());
+            RecordFix(fg, focus, " " + boundary, boundary.ToString(), switchBackToRussian: null, settings);
+            _lastWasSpace = false;
+            _lastWasLetter = false;
+            _lastPunctuation = boundary is ',' or ';' or ':' ? boundary : '\0';
+            _sentenceStart = boundary is '.' or '!' or '?';
+            _lastWasWordChar = false;
+            return true;
+        }
 
         bool converted = false;
         bool codeContext = _afterCodeBoundary || IsCodeBoundary(boundary);
@@ -1404,7 +1529,7 @@ public static class LayoutSwitcher
             if (!pairLayout) return false;   // no layout switching/T9 outside the RU/EN pair
         }
 
-        if (!live && word.Length >= 2 && settings.AutoLayoutSwitch && !codeContext)
+        if (!live && !axelPaused && word.Length >= 2 && settings.AutoLayoutSwitch && !codeContext)
         {
             // A trailing key that is punctuation in the typed layout but a letter in the other one
             // ("ghbdtn." / "руддщ,") is probably punctuation, not part of the word — unless the whole
@@ -1436,6 +1561,9 @@ public static class LayoutSwitcher
                 string tail = take < word.Length ? WordText(word, typedEnglish, word.Length)[take..] : "";
                 SwitchLayout(fg, toRussian: typedEnglish);
                 RetypeWord(word.Length, fixedWord + tail, vk, boundary);
+                RecordFix(fg, focus, typedOriginal + tail + BoundaryText(vk, boundary),
+                          fixedWord + tail + BoundaryText(vk, boundary),
+                          switchBackToRussian: !typedEnglish, settings);
                 converted = true;
             }
         }
@@ -1448,7 +1576,10 @@ public static class LayoutSwitcher
                 : FindTypoCorrection(typedWord.ToLowerInvariant(), typedEnglish);
             if (correction != null)
             {
-                RetypeWord(word.Length, MatchCase(typedWord, correction), vk, boundary);
+                string fixedWord = MatchCase(typedWord, correction);
+                RetypeWord(word.Length, fixedWord, vk, boundary);
+                RecordFix(fg, focus, typedWord + BoundaryText(vk, boundary),
+                          fixedWord + BoundaryText(vk, boundary), switchBackToRussian: null, settings);
                 converted = true;
             }
         }
@@ -1468,6 +1599,7 @@ public static class LayoutSwitcher
         {
             _lastWasSpace = true;
             _lastPunctuation = '\0';
+            // _lastWasLetter stays: it describes the word before this space
         }
         else if (vk == VK_RETURN)
         {
@@ -1493,7 +1625,7 @@ public static class LayoutSwitcher
         {
             _lastWasSpace = false;
             _lastPunctuation = '\0';
-            if (vk is >= '0' and <= '9') _lastWasWordChar = true;
+            if (vk is >= '0' and <= '9') { _lastWasWordChar = true; _lastWasLetter = false; }
         }
         _afterCodeBoundary = IsCodeBoundary(boundary);
         return converted;

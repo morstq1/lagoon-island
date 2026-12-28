@@ -190,7 +190,8 @@ public partial class MainWindow : Window
             _ = Dispatcher.InvokeAsync(() => ShowToast("\uE7BA", L.T("Включена облегчённая графика"),
                 L.T("Прошлый запуск не удался, поэтому эффекты выключены. Вернуть: Настройки → Поведение."), ms: 8000),
                 System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-        if (_settings.Hidden) HideIsland(animate: false);
+        if (_settings.CurtainHidden) { _curtain = true; HideIsland(animate: false); }
+        else if (_settings.Hidden) HideIsland(animate: false);
         else Safely("born from a point", BornFromPoint);
         Log.Write($"start: pill ready {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds:0} ms after process start");
         void FirstFrame(object? s, EventArgs e)
@@ -518,7 +519,7 @@ public partial class MainWindow : Window
                     (string Name, string Path)[] fronts =
                     [
                         ("chrome", @"C:\Program Files\Google\Chrome\Application\chrome.exe"), ("msedge", ""), ("Firefox", ""), ("browser", ""), ("explorer", @"C:\Windows\explorer.exe"), ("Lagoon", ""),
-                        ("Cyberpunk2077", ""), ("game", System.IO.Path.Combine(gameDir, "Pirate", "game.exe")), ("launcher", System.IO.Path.Combine(gameDir, "Pirate", "launcher.exe")),
+                        ("Cyberpunk2077", ""), ("game", System.IO.Path.Combine(gameDir, "Pirate", "game.exe")), ("apps", System.IO.Path.Combine(gameDir, "Pirate", "starter.exe")),
                         ("Witcher3", System.IO.Path.Combine(gameDir, "Witcher", "bin", "Witcher3.exe")), ("Witcher3", System.IO.Path.Combine(gameDir, "WitcherOld", "Witcher3.exe")),
                         ("eldenring", ""), ("", ""),
                     ];
@@ -2490,7 +2491,7 @@ public partial class MainWindow : Window
                     foreach (var (id, w) in _widgets) GlassShot(w, "w-" + id);
                     Log.Write("widgettest: shot all");
                     // opened widgets
-                    foreach (var id in new[] { "music", "weather", "month", "todo", "notes", "system", "timer", "worldclock", "stopwatch", "photos", "countdown", "launcher", "reminders", "clipboard", "water" })
+                    foreach (var id in new[] { "music", "weather", "month", "todo", "notes", "system", "timer", "worldclock", "stopwatch", "photos", "countdown", "apps", "reminders", "clipboard", "water" })
                     {
                         if (!_widgets.TryGetValue(id, out var w)) continue;
                         ExpandWidget(id);
@@ -3323,7 +3324,7 @@ public partial class MainWindow : Window
             ("buddy", () => { Safely("buddy", InitBuddyReactions); return Task.CompletedTask; }),
             ("live pill", () => { Safely("live pill", InitLivePill); return Task.CompletedTask; }),
             ("updates", () => { Safely("updates", InitUpdates); return Task.CompletedTask; }),
-            ("layout switcher", () => { Safely("layout switcher", () => { if ((_settings.AutoLayoutSwitch || _settings.T9Enabled || _settings.LiveTranslateEnabled) && !IsToolRun) LayoutSwitcher.Start(); }); return Task.CompletedTask; }),
+            ("layout switcher", () => { Safely("layout switcher", () => { HookSmartInputHints(); if ((_settings.AutoLayoutSwitch || _settings.T9Enabled || _settings.LiveTranslateEnabled) && !IsToolRun) LayoutSwitcher.Start(); }); return Task.CompletedTask; }),
             ("control center", () => { Safely("control center", InitControlCenter); return Task.CompletedTask; }),
             ("zapret", () => { Safely("zapret", InitZapret); return Task.CompletedTask; }),
             ("apps", () => { Safely("apps", InitApps); return Task.CompletedTask; }),
@@ -3867,9 +3868,9 @@ public partial class MainWindow : Window
             {
                 var page = CurrentPage;
                 page.Measure(new Size(page.Width, double.PositiveInfinity));
-                // header 32 + its margins, the page, the bottom margin; a long page stops at a share of
+                // header + tab row + margins, the page; a long page stops at a share of
                 // the work area and scrolls inside (PagesScroll) instead of covering the whole screen
-                const double chrome = 6 + 42 + 46 + 4 + 8;
+                const double chrome = 6 + 42 + 44 + 6 + 8;   // panel top + header + tab row + page margin + panel bottom
                 double want = chrome + page.DesiredSize.Height;
                 double work = _hwnd != IntPtr.Zero
                     ? System.Windows.Forms.Screen.FromHandle(_hwnd).WorkingArea.Height / Dpi
@@ -4126,6 +4127,13 @@ public partial class MainWindow : Window
 
     private void Island_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        // Alt+click: customise the part that was clicked (3.0.0)
+        if ((Keyboard.Modifiers & ModifierKeys.Alt) != 0 && !_editMode)
+        {
+            OpenAtelierFor(e.OriginalSource as DependencyObject);
+            e.Handled = true;
+            return;
+        }
         // every touch makes a wave
         SpawnRipple(e.GetPosition(RippleLayer));
         Kick(1.4);
@@ -4139,7 +4147,8 @@ public partial class MainWindow : Window
             Squish(1 - 0.045 * LiquidK);
             if (!Services.Motion.Reduced) { _press.Target = 96; StartRendering(); }
         }
-        if (interactive) return;
+        if (interactive) { _curtainGrabZone = false; return; }
+        NoteCurtainGrab(e);
         _pressed = true;
         _dragging = false;
         _pressCursor = CursorDip();
@@ -4220,6 +4229,8 @@ public partial class MainWindow : Window
             _sx.Target = _sy.Target = 1; // ...and wobbles back into shape
             Kick(Math.Min(5, 1.5 + v.Length * 0.002));
 
+            if (TryCurtainRelease(v)) return;   // swiped out through the side edge, or sprung back
+
             if (EdgeAnchored)
             {
                 // let go anywhere: it glides back to its edge at that spot along it —
@@ -4276,7 +4287,8 @@ public partial class MainWindow : Window
         if (_yield.Reset()) StopYield(reopen: false);   // the gaze loop rests while hidden: the handle would stay see-through
         UpdateAuraVisibility();
         _posActive = false;
-        _settings.Hidden = true;
+        _settings.Hidden = !_curtain;
+        _settings.CurtainHidden = _curtain;
         if (!EdgeAnchored && _placeOwner == null)   // at a program's place: that one is kept already, the usual one stays
         {
             if (Top > SystemParameters.VirtualScreenTop + 1) _settings.Top = Top; // remember where it was
@@ -4287,22 +4299,33 @@ public partial class MainWindow : Window
         void Finish()
         {
             Island.Visibility = Visibility.Hidden;
-            PlaceHandle();   // the handle on the island's own edge (the top, as always, in the classic place)
-            Handle.Visibility = Visibility.Visible;
-            Reveal(Handle, 0.6, 0);
+            if (_curtain)
+            {
+                Handle.Visibility = Visibility.Collapsed;
+                PlaceCurtainCard();   // the glass card at the curtain edge of its monitor
+                CurtainCard.Visibility = Visibility.Visible;
+                Reveal(CurtainCard, 0.9, 0);
+            }
+            else
+            {
+                CurtainCard.Visibility = Visibility.Collapsed;
+                PlaceHandle();   // the handle on the island's own edge (the top, as always, in the classic place)
+                Handle.Visibility = Visibility.Visible;
+                Reveal(Handle, 0.6, 0);
+            }
         }
 
         if (!animate) { Finish(); return; }
 
         // a drop being pulled out through its edge: stretch thin, then zip away
-        var (hideX, hideY) = HideDir();
+        var (hideX, hideY) = _curtain ? (CurtainSign, 0) : HideDir();
         if (Liquid)
         {
             _sx.Target = hideX != 0 ? 1.25 : 0.8;
             _sy.Target = hideX != 0 ? 0.8 : 1.25;
         }
         _x.Target = hideX * (Island.ActualWidth + 40);
-        _x.Velocity = hideX * 900;
+        _x.Velocity = hideX * (_curtain ? Math.Max(900, Math.Abs(_curtainVelocity)) : 900);
         _y.Target = hideY * (Island.ActualHeight + IslandTopMargin + 40);
         _y.Velocity = hideY * 900;
         Kick(4);
@@ -4314,12 +4337,16 @@ public partial class MainWindow : Window
     {
         if (!_hidden) return;
         _hidden = false;
+        bool wasCurtain = _curtain;
+        _curtain = false;
         UpdateGazeTimer();
         UpdateAuraVisibility();
         _settings.Hidden = false;
+        _settings.CurtainHidden = false;
         _settings.Save();
 
         Handle.Visibility = Visibility.Collapsed;
+        CurtainCard.Visibility = Visibility.Collapsed;
         if (EdgeAnchored)
         {
             var pos = AnchorWindowPos(_w.Target * UiScale, _h.Target * UiScale);
@@ -4331,11 +4358,15 @@ public partial class MainWindow : Window
             var (cx, top) = PlaceOf(_placeOwner);
             MoveWindow(cx - Width / 2, top);
         }
+        else if (wasCurtain)
+            // back from the card at the screen edge to the island's own place
+            MoveWindow((_settings.CenterX ?? SystemParameters.PrimaryScreenWidth / 2) - Width / 2,
+                       _settings.Top ?? MonitorTop());
         else MoveWindow(Left, _settings.Top ?? MonitorTop());
         ClampPosition();
         Island.Visibility = Visibility.Visible;
-        // slides back in from its edge (the top, as always, in the classic place)
-        var (hideX, hideY) = HideDir();
+        // slides back in from its edge (the curtain edge, or the top in the classic place)
+        var (hideX, hideY) = wasCurtain ? (CurtainGesture.EdgeSign(_settings.CurtainEdge), 0) : HideDir();
         _x.Snap(hideX * (Island.ActualWidth + 30));
         _x.Target = 0;
         _y.Snap(hideY * (Island.ActualHeight + IslandTopMargin + 30));
@@ -4490,6 +4521,7 @@ public partial class MainWindow : Window
         }
 
         UpdateProgress();
+        if (_curtain) UpdateCurtainCard();
         KeepRepeating();
         WatchKeyboard();
         // brightness: a Task.Run + a display-driver query — twice a second is plenty

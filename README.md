@@ -42,6 +42,13 @@ notes, a calendar, notifications and a little character that lives in the pill �
 
 ---
 
+## What's new in 3.0
+
+- 🧭 **New shell**: one equal tab row right under the header inside the panel — 13 tabs and the Settings gear, no bottom dock, no burger menu. Your tab order, hidden tabs and start tab are kept.
+- 🪟 **Curtain**: swipe the pill (or the open island by its header or side edge) out through the screen edge and a translucent glass card with the character, time and a badge stays there. Pull it back or click it to bring the island home.
+- 🔎 **Settings search**, a **Supported programs** page (Axel Keys first, with an honest status) and a **What's new** page. **Alt+click** on the island customises the part you clicked.
+- ⌨️ **Smart input**: layout/typo fixes show a hint pill, **Pause** undoes the last fix, terminals and password fields are left alone.
+
 ## What's new in 1.8
 
 - ↔️ **Resize the island by pulling its edge**, and **arrange it your way**: drag tabs and Home buttons into your order, hide what you don't use, choose what the idle pill shows.

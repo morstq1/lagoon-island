@@ -31,7 +31,7 @@ public partial class MainWindow
     {
         "calc" => "LX",
         "month" or "worldclock" => "MWLX",
-        "todo" or "reminders" or "clipboard" or "launcher" or "top" => "MTLWX",
+        "todo" or "reminders" or "clipboard" or "apps" or "top" => "MTLWX",
         _ => WidgetSizes.All,
     };
 
@@ -791,7 +791,7 @@ public partial class MainWindow
                 var b = WKey(W(L.T("Изменить событие и дату…"), 13, FontWeights.SemiBold, white), null, null, () => { _widgetEditor?.Close(); ExpandWidget("countdown"); }, double.NaN, 34, 17, evenWhenEditing: true);
                 return b;
             }
-            case "launcher":
+            case "apps":
             {
                 return WKey(W(L.T("Выбрать приложения в доке острова…"), 13, FontWeights.SemiBold, white), null, null, () => { _widgetEditor?.Close(); OpenTab(TabHome); }, double.NaN, 34, 17, evenWhenEditing: true);
             }

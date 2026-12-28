@@ -18,7 +18,7 @@ def unique(pairs):
 
 def main():
     ok = True
-    for folder in ('Assets/lang', 'launcher/Assets/lang'):
+    for folder in ('Assets/lang',):
         data = {lang: json.loads((ROOT / folder / f'{lang}.json').read_text(encoding='utf-8-sig'),
                                 object_pairs_hook=unique) for lang in LANGS}
         baseline = set(data['en'])

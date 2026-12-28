@@ -93,7 +93,10 @@ public partial class MainWindow
         BuildEventFxSettings();
         ApplyTabLayout();
         BuildCharacterGallery();
+        BuildSupportedApps();
+        BuildWhatsNew();
         BuildSettingsNav();
+        BuildSettingsSearchIndex();
         BuildAuraChips();
         RefreshSettingsPage();
     }
@@ -162,6 +165,8 @@ public partial class MainWindow
 
     private void RefreshSettingsPage()
     {
+        RefreshCurtainSettings();
+        RefreshAxelStatus();
         _settingsLoading = true;
         DarkSwitch.IsChecked = _settings.DarkTheme;
         LiquidSwitch.IsChecked = _settings.LiquidWaves;

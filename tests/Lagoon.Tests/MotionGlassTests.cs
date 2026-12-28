@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Lagoon.Tests;
 
-/// <summary>Atoll 2.5 package: motion choice, spring constants, glass rim maths, player pick.</summary>
+/// <summary>Motion/glass package: motion choice, spring constants, glass rim maths, player pick.</summary>
 public class MotionGlassTests
 {
     [Theory]

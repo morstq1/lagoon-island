@@ -2,6 +2,21 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 3.0.0 — 2026-12-29
+
+- **New shell:** the tab strip now sits in one equal row right under the header inside the panel — 13 tabs and the Settings gear, rubber selection, tooltips, no bottom dock and no burger menu. Your tab order, hidden tabs and start tab are kept.
+- **Curtain:** grab the pill (or the open island by its header or side edge) and swipe it out through the right edge of the screen — the island leaves and a translucent glass card with the character, the time and a badge (notification, timer or music) stays at the edge. Pull the card back in or click it to bring the island home; the show/hide shortcut works too. The gesture, the edge (right or left), the card size and its opacity are in Settings → Behaviour, and the hidden state is remembered between starts.
+- **Settings, easier to explore:** a search box over the sections, a «Supported programs» page (Axel Keys first: what it does, a download link, an honest status — there is no public protocol, so the island never receives your text; while Axel Keys runs, Lagoon's own layout fixing pauses so a word is never changed twice) and a «What's new» page with this changelog, the channel and support links.
+- **Alt+click** on the island opens the customisation of that part (character, tabs, Home buttons, look).
+- **Smart input:** layout and typo fixes now show a small hint pill by the island (what was fixed), Pause undoes the last fix, terminals and password fields are left alone, and a space before a comma is tidied under the same switch as the other spacing fixes.
+- **Slimmer release:** the 2.x games button and its separate app are removed; the release is the setup, the portable zip and SHA256SUMS. Old settings fields are simply ignored.
+- **Новая оболочка:** полоса вкладок теперь одним равным рядом сразу под шапкой внутри панели — 13 вкладок и шестерёнка настроек, резиновая подсветка, подсказки, без нижнего дока и бургер-меню. Порядок вкладок, скрытые вкладки и стартовая вкладка сохраняются.
+- **Шторка:** возьмите пилюлю (или открытый остров за шапку либо боковой край) и смахните её за правый край экрана — остров уйдёт, а у края останется полупрозрачная стеклянная карточка с персонажем, временем и бейджем (уведомление, таймер или музыка). Тяните карточку обратно или кликните её — остров вернётся; горячая клавиша показа тоже работает. Жест, край (правый или левый), размер и прозрачность карточки — в Настройки → Поведение, состояние «скрыт шторкой» запоминается между запусками.
+- **Настройки удобнее:** поиск по разделам, страница «Поддерживаемые программы» (первой — Axel Keys: что умеет, ссылка на скачивание, честный статус — публичного протокола нет, текст остров не получает; пока Axel Keys запущена, собственное исправление раскладки Lagoon на паузе, чтобы слово не менялось дважды) и страница «Что нового» с этим журналом, ссылками на канал и поддержку.
+- **Alt+клик** по острову открывает кастомизацию той части (персонаж, вкладки, кнопки Главной, внешний вид).
+- **Умный ввод:** исправления раскладки и опечаток теперь показывают маленькую подсказку у пилюли (что исправлено), Pause отменяет последнее исправление, терминалы и поля паролей не трогаются, а пробел перед запятой убирается тем же тумблером, что и остальные пробелы.
+- **Релиз легче:** кнопка игр 2.x и её отдельное приложение удалены; в релизе установщик, портативный zip и SHA256SUMS. Старые поля настроек просто игнорируются.
+
 ## 2.22.0 — 2026-12-17
 
 - **Minimalist redesign:** new shell with the section title, clock and weather in the header and the tab dock at the bottom (13 tabs 34×34, all visible, rubber selection, Settings gear); geometric cards and buttons, calmer hover/press animation, larger type. Home actions first, bigger music cover and timer dial, wider settings sidebar with visible scrollbar. No functions removed: mail stays removed, AudD recognition, microphone fix, Telegram in the pill, notch and Essentials all stay.
@@ -19,8 +34,6 @@ All notable changes to Lagoon. Русская версия каждого пун
 
 - **Navigation, final form:** one centered row of 14 tabs 29×30 with a 2-DIP gap, vector icons and a single rubber selection; Settings is a visible gear; no dots, title, burger or overflow. Both garland strings hide while the island is expanded.
 - **Навигация в финальном виде:** один центральный ряд из 14 вкладок 29×30 с зазором 2, векторные иконки и единая резиновая подсветка; настройки — видимая шестерёнка; без точек, заголовка, бургера и «Ещё». Обе гирлянды скрываются в развёрнутом острове.
-- **Launcher button no longer freezes the island:** starting LagoonLauncher.exe and moving the downloaded file now happen in the background (Windows/antivirus inspecting a 65 MB exe blocked the UI thread), download progress updates every 5%, three-minute timeout, honest toast on failure.
-- **Кнопка лаунчера больше не вешает остров:** запуск LagoonLauncher.exe и перенос скачанного файла теперь в фоне (проверка 65-МБ exe Windows и антивирусом блокировала UI-поток), прогресс скачивания раз в 5%, таймаут три минуты, честный тост при ошибке.
 
 ## 2.21.4 — 2026-12-17
 
@@ -67,10 +80,8 @@ All notable changes to Lagoon. Русская версия каждого пун
 
 - **Navigation:** stable title, separate navigation row, explicit section picker, visible page scrollbar and a strict height budget. Home now prioritises media and weather.
 - **Files:** removed the retired relay default, exposed connection errors, and clear the error when polling recovers. Explicit address replacement and stale callback guards.
-- **Launcher:** Epic discovery report is visible even in an empty library or alongside other stores.
 - **Навигация:** постоянный заголовок, отдельная строка вкладок, явное меню разделов, видимая прокрутка и строгий бюджет высоты. Главная начинается с музыки и погоды.
 - **Файлы:** удалён устаревший адрес реле, ошибки связи видны, статус очищается после восстановления опроса. Явная замена адреса и защита от устаревших ответов.
-- **Лаунчер:** диагностика Epic видна даже в пустой библиотеке или при наличии игр других магазинов.
 
 ## 2.20.5 — 2026-12-15
 
@@ -79,11 +90,6 @@ All notable changes to Lagoon. Русская версия каждого пун
 
 ## 2.20.4 — 2026-12-15
 
-- **Shared settings are safe:** the island and the launcher write the shared settings under a mutex, so the island no longer overwrites launcher data (favourites, play time, manual games).
-- **Hardening from an outside review:** password vault and game-cover downloads are stricter, Lagoon Files downloads are better protected, the frost layer is cached instead of redrawn, and the launcher is localised.
-- **Общие настройки в безопасности:** остров и лаунчер пишут общие настройки под mutex, поэтому остров больше не затирает данные лаунчера (избранное, время в игре, ручные игры).
-- **Усиления по внешнему ревью:** хранилище паролей и загрузка обложек игр строже, загрузки Lagoon Files защищены лучше, слой инея кэшируется вместо перерисовки, а лаунчер локализован.
-
 ## 2.20.3 — 2026-12-15
 
 - **Faster island startup:** multicore JIT profile, the interface tree is translated after the pill shows, code pages load lazily, the first tick is clock-only, theme photos are size-capped, and the first-frame time is written to the log.
@@ -91,65 +97,38 @@ All notable changes to Lagoon. Русская версия каждого пун
 
 ## 2.20.2 — 2026-12-15
 
-- **Launcher icons are real vector paths:** icon-font glyphs that rendered as empty tofu boxes are gone — every launcher button (search, add, refresh, window controls, back, play, favourite, folder, remove) carries a drawn Path icon in the island's style, and the game-page buttons are all one even height.
-- **Иконки лаунчера — настоящие векторные:** глифы иконочного шрифта, которые рисовались пустыми квадратиками, убраны — у каждой кнопки лаунчера (поиск, добавить, обновить, кнопки окна, назад, играть, избранное, папка, удалить) нарисованная Path-иконка в стиле острова, а кнопки на странице игры все одной ровной высоты.
-
 ## 2.20.1 — 2026-12-15
-
-- **Lagoon Launcher starts again:** frozen WPF brushes from XAML no longer kill the launcher before its window shows — brushes are unfrozen at startup and theme recolouring is guarded.
-- **Launcher errors are visible:** unhandled errors are written to `%LOCALAPPDATA%\Lagoon\launcher.log` and shown in an error window instead of dying silently.
-- **Instant launcher start:** the game library is cached in JSON and shown immediately on open while the real scan runs; a failed scan keeps the cached games.
-- **Lagoon Launcher снова запускается:** замороженные кисти WPF из XAML больше не убивают лаунчер до показа окна — кисти размораживаются при старте, перекраска темы защищена.
-- **Ошибки лаунчера видны:** необработанные ошибки пишутся в `%LOCALAPPDATA%\Lagoon\launcher.log` и показываются в окне ошибки, а не умирают молча.
-- **Мгновенный старт лаунчера:** библиотека игр кэшируется в JSON и показывается сразу при открытии, пока идёт настоящий скан; если скан упал — остаются кэшированные игры.
 
 ## 2.20.0 — 2026-12-15
 
-- **Lagoon Launcher, Steam × Epic mix:** Epic-style top bar and cover grid, Steam-style left game list and game page with a green Play button, favourites.
-- **Launcher theme follows the island:** New Year garland, snow and frost in the launcher too, and the "Winter" theme — change the island theme and the launcher follows.
 - **Covers for Fortnite, Fart Together Demo and WARDOGS:** plus a by-name fallback search, so letter placeholders are gone.
 - **Island is more compact and neater:** tighter tokens everywhere, the System page is about 15% shorter, the winter scene no longer covers text, and the doubled garland is gone.
-- **Lagoon Launcher — смесь Steam × Epic:** шапка и сетка обложек как у Epic, левая колонка игр и страница игры с зелёной кнопкой «Играть» как у Steam, избранное.
-- **Тема лаунчера следует за островом:** новогодняя гирлянда, снег и иней в лаунчере тоже, тема «Зима» — поменял тему острова, лаунчер подхватил.
 - **Обложки Fortnite, Fart Together Demo и WARDOGS:** плюс запасной поиск по названию — букв-заглушек больше нет.
 - **Остров компактнее и аккуратнее:** плотнее токены везде, страница «Система» примерно на 15% ниже, зимняя сцена не перекрывает текст, дубль гирлянды убран.
 
 ## 2.19.1 — 2026-12-15
 
-- **Games launcher button on Home:** the "Лаунчер игр" button on the Home tab opens the separate Lagoon Launcher app; if the exe is not beside the island, it is downloaded from the latest release with SHA-256 verification and started. Alt+Space: «лаунчер».
-- **Кнопка лаунчера на Главной:** кнопка «Лаунчер игр» на вкладке «Главная» открывает отдельное приложение Lagoon Launcher; если exe рядом с островом нет, он скачивается из последнего релиза с проверкой SHA-256 и запускается. Alt+Space: «лаунчер».
-
 ## 2.19.0 — 2026-12-15
 
-- **No launcher inside the island:** the "Games" tab is gone — Lagoon Launcher is a separate app only, as it should be.
-- **Lagoon Launcher looks like the island:** dark glass theme, the island's cards, accent and rounding, no white Windows frame.
 - **Epic Games, searched deeper:** all manifest locations and formats, visible diagnostics where it looked, and a button to point at the Epic folder by hand (remembered).
 - **Banners for new Steam games:** when the CDN has no cover yet, the banner is fetched via Steam appdetails, so fresh games stop showing letter placeholders.
-- **Лаунчера в острове больше нет:** вкладка «Игры» убрана — Lagoon Launcher только отдельным приложением, как и должно быть.
-- **Lagoon Launcher как остров:** тёмное стекло, карточки, акцент и скругления острова, без белой рамки Windows.
 - **Epic Games ищется глубже:** все места и форматы манифестов, видимая диагностика, где искали, и кнопка указать папку Epic вручную (запоминается).
 - **Баннеры новых игр Steam:** если на CDN обложки ещё нет, баннер подтягивается через Steam appdetails — свежие игры больше не показывают буквы-заглушки.
 
 ## 2.18.0 — 2026-12-15
 
 - **Neat garland, smooth edges, more frost:** the New Year garland is smaller and no longer climbs over the tabs, pill and island edges are anti-aliased and clipped to the rounding, and the frost on the pill and island edges is stronger — a proper icy rim, without covering text.
-- **Epic Games games are found now:** the launcher reads Epic's real data folder from the registry (AppDataPath) instead of guessing ProgramData, so installed Epic games show up in the library.
 - **Game banners everywhere:** covers missing locally are fetched from Steam's public CDN and Epic's catalog and cached on disk, so games show real banners instead of letter placeholders.
-- **Lagoon Launcher beside the island:** the separate launcher app now ships inside the installer and the portable zip, and the Games tab has a clear "Open Lagoon Launcher" button that downloads it from the release if it is missing.
 - **Base theme "Winter":** a deep blue night theme with warm yellow light and falling snow, from morstq's picture — now a built-in base theme of the island.
 - **Аккуратная гирлянда, сглаженные края, больше инея:** новогодняя гирлянда мельче и больше не налезает на вкладки, края пилюли и острова сглажены и обрезаны по скруглению, а иней по краям пилюли и острова усилен — настоящая морозная кромка, текст не перекрывает.
-- **Игры Epic Games теперь находятся:** лаунчер читает настоящую папку данных Epic из реестра (AppDataPath), а не угадывает ProgramData, поэтому установленные игры Epic появляются в библиотеке.
 - **Баннеры у всех игр:** обложки, которых нет локально, подтягиваются с публичного CDN Steam и из каталога Epic и кэшируются на диск — у игр настоящие баннеры вместо букв-заглушек.
-- **Lagoon Launcher рядом с островом:** отдельное приложение лаунчера теперь внутри установщика и portable-архива, а во вкладке «Игры» заметная кнопка «Открыть Lagoon Launcher», которая скачает его из релиза, если его нет.
 - **Базовая тема «Зима»:** глубокая синяя ночь, тёплый жёлтый свет и падающий снег, по картинке morstq — теперь встроенная базовая тема острова.
 
 ## 2.17.0 — 2026-12-15
 
-- **Game launcher:** a "Games" tab with your library from Steam, Epic Games, Xbox, GOG, shortcuts and manual adds — covers, search, launch in one click. The same library engine powers the standalone **Lagoon Launcher** app, shipped as a separate `LagoonLauncher.exe` file in the release.
 - **Mail tab:** sign in to your own mailbox (IMAP/SMTP, app password stored DPAPI-encrypted on your PC), read and reply right inside the island, in the island's own interface. No middleman servers.
 - **Your sounds and animations for events:** charging full, download ready, call, notification, timer done, update ready and more — pick a sound and a pill animation per event, or turn it off.
 - **Ping monitor:** a live ping graph right in the pill, handy in games, with your own host setting.
-- **Лаунчер игр:** вкладка «Игры» с библиотекой из Steam, Epic Games, Xbox, GOG, ярлыков и ручного добавления — обложки, поиск, запуск в один клик. Тот же движок библиотеки работает в отдельном приложении **Lagoon Launcher** — оно лежит в релизе отдельным файлом `LagoonLauncher.exe`.
 - **Вкладка «Почта»:** вход в свою почту (IMAP/SMTP, пароль приложения хранится зашифрованным DPAPI на твоём ПК), чтение и ответы прямо в острове, в интерфейсе острова. Никаких серверов-посредников.
 - **Свои звуки и анимации на события:** зарядка полная, загрузка готова, звонок, уведомление, таймер закончился, обновление готово и другие — на каждое событие свой звук и анимация пилюли, можно выключить.
 - **Монитор пинга:** живой график пинга прямо в пилюле, удобно в играх, хост настраивается.
@@ -834,7 +813,6 @@ Everything promised for December 16 and 18, out early.
 - Redesigned buttons (several distinct button kinds instead of one), a simpler settings page with a sidebar.
 
 ### New features
-- **Command bar** (`Alt+Space`, or `Ctrl+Alt+Space` if another launcher owns it): apps, websites, web search, island actions.
 - **Shelf** for files dropped on the island and **text tools**: fix text typed in the wrong keyboard layout, change case, transliterate, clean up.
 
 ### Fixes

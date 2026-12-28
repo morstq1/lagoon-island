@@ -53,15 +53,6 @@ jobs:
             publish/Lagoon/Lagoon.exe publish/Lagoon/Lagoon.dll
           if ($LASTEXITCODE -ne 0) { throw "signtool failed: $LASTEXITCODE" }
 
-      - name: Publish Lagoon Launcher (single-file exe)
-        run: dotnet publish launcher/LagoonLauncher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish/launcher
-
-      # the launcher app ships beside the island: in the zip and in the installer,
-      # so the Games tab button opens it without a separate download
-      - name: Launcher beside the island
-        shell: pwsh
-        run: Copy-Item publish/launcher/LagoonLauncher.exe publish/Lagoon/LagoonLauncher.exe
-
       - name: Zip
         shell: pwsh
         run: Compress-Archive -Path publish/Lagoon -DestinationPath Lagoon-win-x64.zip
@@ -101,11 +92,6 @@ jobs:
           name: Lagoon-setup
           path: dist/*-setup.exe
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: LagoonLauncher
-          path: publish/launcher/LagoonLauncher.exe
-
       - name: Release
         if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
@@ -113,7 +99,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $setup = (Get-ChildItem dist/*-setup.exe).FullName
-          $files = @($setup, (Resolve-Path Lagoon-win-x64.zip).Path, (Resolve-Path publish/launcher/LagoonLauncher.exe).Path)
+          $files = @($setup, (Resolve-Path Lagoon-win-x64.zip).Path)
           $lines = foreach ($f in $files) { "$(Get-FileHash $f -Algorithm SHA256 | Select-Object -ExpandProperty Hash)  $(Split-Path $f -Leaf)" }
           $lines | Set-Content SHA256SUMS.txt -Encoding ascii
-          gh release create $env:GITHUB_REF_NAME $setup Lagoon-win-x64.zip publish/launcher/LagoonLauncher.exe SHA256SUMS.txt --title "Lagoon $env:GITHUB_REF_NAME" --generate-notes
+          gh release create $env:GITHUB_REF_NAME $setup Lagoon-win-x64.zip SHA256SUMS.txt --title "Lagoon $env:GITHUB_REF_NAME" --generate-notes

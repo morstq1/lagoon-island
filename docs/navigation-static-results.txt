@@ -16,7 +16,6 @@ PASS: original source preservation; only 15 whitelisted originals changed; all o
   Views/SeasonView.cs
   installer/Lagoon.iss
 Assets/lang: 2164 reference keys, 6 languages
-launcher/Assets/lang: 68 reference keys, 6 languages
 \bGetDefaultAudioEndpoint\s*\(\s*DataFlow\.Capture {'Services/AudioService.cs': 2}
 \bEnumerateAudioEndPoints\s*\(\s*DataFlow\.Capture {}
 \bWithLoopbackCapture\s*\( {}

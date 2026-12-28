@@ -1,0 +1,95 @@
+<Window x:Class="Lagoon.Views.ScreenshotEditor"
+        x:CompileBindings="False"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Скриншот — Lagoon"
+        SystemDecorations="None" TransparencyLevelHint="Transparent" Background="Transparent"
+        CanResize="False" WindowStartupLocation="CenterScreen" Topmost="True"
+        FontFamily="Segoe UI Variable Text, Segoe UI, Inter, DejaVu Sans, sans-serif" Foreground="{DynamicResource Fg}"
+        SizeToContent="WidthAndHeight">
+
+  <Border Margin="20" CornerRadius="26" Background="{DynamicResource IslandBg}"
+          BorderBrush="{DynamicResource TileStroke}" BorderThickness="1" Padding="12">
+    <Border.Effect>
+      <DropShadowEffect BlurRadius="30" Opacity="0.45" OffsetX="2.83" OffsetY="2.83"/>
+    </Border.Effect>
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+
+      <!-- toolbar (also the drag handle) -->
+      <Grid Background="Transparent" PointerPressed="Toolbar_MouseLeftButtonDown" Margin="2,0,2,10">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Theme="{StaticResource Swatch}" Background="#FF453A" Tag="#FF453A" Click="Color_Click" ToolTip.Tip="Красный"/>
+          <Button Theme="{StaticResource Swatch}" Background="#FFD60A" Tag="#FFD60A" Click="Color_Click" ToolTip.Tip="Жёлтый"/>
+          <Button Theme="{StaticResource Swatch}" Background="#30D158" Tag="#30D158" Click="Color_Click" ToolTip.Tip="Зелёный"/>
+          <Button Theme="{StaticResource Swatch}" Background="#0A84FF" Tag="#0A84FF" Click="Color_Click" ToolTip.Tip="Синий"/>
+          <Button Theme="{StaticResource Swatch}" Background="#FFFFFF" Tag="#FFFFFF" Click="Color_Click" ToolTip.Tip="Белый"/>
+          <Border Width="1" Height="20" Background="{DynamicResource TileStroke}" Margin="4,0,8,0"/>
+          <Button x:Name="PenButton" Theme="{StaticResource IconButton}" Content="&#xE76D;" Click="Pen_Click" ToolTip.Tip="Ручка"/>
+          <Button x:Name="MarkerButton" Theme="{StaticResource IconButton}" Content="&#xE7E6;" Click="Marker_Click" ToolTip.Tip="Маркер"/>
+          <Button x:Name="EraserButton" Theme="{StaticResource IconButton}" Content="&#xE75C;" Click="Eraser_Click" ToolTip.Tip="Ластик"/>
+          <Button Theme="{StaticResource IconButton}" Content="&#xE7A7;" Click="Undo_Click" ToolTip.Tip="Отменить (Ctrl+Z)"/>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+          <Button Theme="{StaticResource Pill}" Click="Ocr_Click" Margin="0,0,6,0">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE8D2;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+              <TextBlock Text="Текст"/>
+            </StackPanel>
+          </Button>
+          <Button Theme="{StaticResource Pill}" Click="Translate_Click" Margin="0,0,6,0">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE774;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+              <TextBlock Text="Перевести"/>
+            </StackPanel>
+          </Button>
+          <Button Theme="{StaticResource Pill}" Click="Qr_Click" Margin="0,0,10,0">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xED14;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+              <TextBlock Text="QR"/>
+            </StackPanel>
+          </Button>
+          <Button Theme="{StaticResource IconButton}" Content="&#xE8C8;" Click="Copy_Click" ToolTip.Tip="Копировать (Ctrl+C)"/>
+          <Button Theme="{StaticResource IconButton}" Content="&#xE74E;" Click="Save_Click" ToolTip.Tip="Сохранить (Ctrl+S)"/>
+          <Button Theme="{StaticResource IconButton}" Content="&#xE711;" Click="Close_Click" ToolTip.Tip="Закрыть (Esc)"/>
+        </StackPanel>
+      </Grid>
+
+      <!-- picture + ink -->
+      <Border Grid.Row="1" CornerRadius="16" ClipToBounds="True" x:Name="CanvasHost">
+        <Viewbox x:Name="Zoom" Stretch="Uniform">
+          <Grid x:Name="Surface">
+            <Image x:Name="Picture" Stretch="Fill"/>
+            <Canvas x:Name="Ink" Background="Transparent" Cursor="Cross"/>
+          </Grid>
+        </Viewbox>
+      </Border>
+
+      <!-- OCR / translation / QR result -->
+      <Border x:Name="ResultPanel" Grid.Row="2" Classes="Tile" Margin="0,10,0,0" IsVisible="False">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+          <DockPanel>
+            <TextBlock x:Name="ResultTitle" Classes="Caption" Text="ТЕКСТ" VerticalAlignment="Center"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+              <Button x:Name="OpenLinkButton" Theme="{StaticResource Pill}" Content="Открыть ссылку" Margin="0,0,6,0"
+                      IsVisible="False" Click="OpenLink_Click"/>
+              <Button Theme="{StaticResource Pill}" Content="Копировать" Click="CopyText_Click"/>
+            </StackPanel>
+          </DockPanel>
+          <TextBox x:Name="ResultText" Theme="{StaticResource BareBox}" Grid.Row="1" Margin="0,8,0,0" IsReadOnly="True" TextWrapping="Wrap"
+                   MaxHeight="150" ScrollViewer.VerticalScrollBarVisibility="Auto" Background="Transparent" BorderThickness="0"
+                   Foreground="{DynamicResource Fg}" FontSize="13"/>
+        </Grid>
+      </Border>
+    </Grid>
+  </Border>
+</Window>

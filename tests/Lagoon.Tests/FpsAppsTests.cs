@@ -45,7 +45,7 @@ public class FpsAppsTests
     public void ProgramPathMatchesOnlyThatProgram()
     {
         Assert.True(FpsMeter.CountsAsGame("game", @"d:\games\pirate\GAME.EXE", true, Listed));
-        Assert.False(FpsMeter.CountsAsGame("launcher", @"D:\Games\Pirate\launcher.exe", true, Listed));
+        Assert.False(FpsMeter.CountsAsGame("starter", @"D:\Games\Pirate\starter.exe", true, Listed));
         Assert.False(FpsMeter.CountsAsGame("game", "", true, Listed));
     }
 

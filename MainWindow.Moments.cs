@@ -8,7 +8,7 @@ using Lagoon.Services;
 namespace Lagoon;
 
 /// <summary>
-/// Atoll 2.5 "moments": the island is born from a point at launch, a
+/// "Moments": the island is born from a point at launch, a
 /// notification lands on it like a drop, a second timer lives in a bubble
 /// beside the pill (click swaps the timers), and the countdown digits roll
 /// like a drum. All of it respects the motion setting: off / reduced /

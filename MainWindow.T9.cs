@@ -22,12 +22,19 @@ public partial class MainWindow
         T9PeriodSwitch.IsChecked = _settings.T9Period;
         T9SpacesSwitch.IsChecked = _settings.T9Spaces;
         T9DoubleSpaceSwitch.IsChecked = _settings.T9DoubleSpacePeriod;
+        SmartHintsSwitch.IsChecked = _settings.SmartInputHints;
         bool on = _settings.T9Enabled;
         T9TyposSwitch.IsEnabled = on;
         T9CapitalizeSwitch.IsEnabled = on;
         T9PeriodSwitch.IsEnabled = on;
         T9SpacesSwitch.IsEnabled = on;
         T9DoubleSpaceSwitch.IsEnabled = on;
+    }
+
+    private void SmartHints_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.SmartInputHints = SmartHintsSwitch.IsChecked == true;
+        _settings.Save();
     }
 
     private void T9Toggle_Click(object sender, RoutedEventArgs e)

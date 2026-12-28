@@ -590,7 +590,7 @@ public partial class MainWindow
         @"C:\Windows\System32\control.exe", @"C:\Windows\System32\charmap.exe", @"C:\Windows\regedit.exe", @"C:\Windows\System32\mstsc.exe",
     ];
 
-    private Action LauncherWidget(Grid body, int max)
+    private Action AppsWidget(Grid body, int max)
     {
         // names under the icons only where there is height for them (a wide-short card keeps one row more)
         bool big = _buildTall;

@@ -49,7 +49,7 @@ public partial class MainWindow
     /// <summary>Registers every shortcut; returns the labels of the ones another program already owns.</summary>
     private List<string> RegisterAllHotkeys()
     {
-        // hidden debug panel, fixed combination (Atoll 2.5 style), not in the settings list
+        // hidden debug panel, fixed combination (expressive style), not in the settings list
         if (_hwnd != IntPtr.Zero)
             Native.RegisterHotKey(_hwnd, 13, Hotkey.Control | Hotkey.Alt | Hotkey.Shift | Native.MOD_NOREPEAT, 0x44);   // Ctrl+Alt+Shift+D
         var failed = new List<string>();
@@ -61,7 +61,7 @@ public partial class MainWindow
     /// <summary>
     /// (Re)registers one shortcut — <paramref name="value"/> instead of the saved one while a capture is
     /// being tried out. False when another program already owns the combination (off counts as fine).
-    /// The command bar on Alt+Space also takes Ctrl+Alt+Space as a spare, in case another launcher
+    /// The command bar on Alt+Space also takes Ctrl+Alt+Space as a spare, in case another app
     /// already owns Alt+Space; then the spare alone is enough.
     /// </summary>
     private bool RegisterHotkeyAction(HotkeyAction action, string? value = null)

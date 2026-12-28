@@ -151,4 +151,15 @@ public partial class MainWindow
         _keyTimer.Stop();
         _keyTimer.Start();
     }
+    private bool _smartHintsHooked;
+
+    /// <summary>Smart input: a small hint pill by the island after a layout/typo fix.</summary>
+    private void HookSmartInputHints()
+    {
+        if (_smartHintsHooked) return;
+        _smartHintsHooked = true;
+        LayoutSwitcher.CorrectionNotice += c => Dispatcher.BeginInvoke(() =>
+            ShowKeyPill("✎", c.Fixed, L.F("было: {0} · Pause — отменить", c.Original), null, kind: "smartfix"));
+    }
+
 }

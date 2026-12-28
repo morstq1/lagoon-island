@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Lagoon</RootNamespace>
+    <AssemblyName>Lagoon</AssemblyName>
+    <Version>3.0.0</Version>
+    <Product>Lagoon</Product>
+    <Description>Lagoon — островок сверху экрана для Linux: музыка, слова песен, погода, таймеры, скриншоты, чат и многое другое. Порт Windows-версии на Avalonia.</Description>
+    <Copyright>Copyright (c) 2026 morstq, MIT License</Copyright>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <!-- ReadyToRun: the published island (AppImage / self-contained) starts without
+         JIT-compiling the whole XAML tree and settings first — measured pill-first
+         roughly twice as fast; plain `dotnet build/run` is unaffected. -->
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <!-- портированный код местами неидеален по nullable — не валим сборку предупреждениями -->
+    <NoWarn>$(NoWarn);CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8625;CS0649;CS0169;CS0414;CS0067;CS1998;CS4014</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Lagoon.Linux.Tests" />
+    <PackageReference Include="Avalonia" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.2.3" />
+    <PackageReference Include="ZXing.Net" Version="0.16.11" />
+    <!-- веб-чаты и музыкальные сайты: WebKitGTK на Linux (фасад WebView2 в Compat/WebView2Shim.cs) -->
+    <PackageReference Include="WebView.Avalonia" Version="11.0.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- оригинальные WPF .xaml лежат рядом для сверки, в сборку идут только .axaml -->
+    <None Remove="**\*.xaml" />
+    <AvaloniaResource Include="Assets\icon.png" Condition="Exists('Assets\icon.png')" />
+    <!-- Segoe PUA-иконки интерфейса свободными глифами (tools/make-icon-font.py) -->
+    <AvaloniaResource Include="Assets\LagoonIcons.ttf" />
+    <EmbeddedResource Include="Assets\lang\*.json" />
+    <EmbeddedResource Include="Assets\layout-words.gz" LogicalName="Lagoon.layout-words.gz" />
+    <EmbeddedResource Include="CHANGELOG.md" LogicalName="Lagoon.CHANGELOG.md" />
+    <None Include="themes\themes.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

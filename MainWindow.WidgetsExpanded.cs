@@ -28,7 +28,7 @@ public partial class MainWindow
         "stopwatch" => StopwatchWidget(body, big: true),
         "worldclock" => WorldClockBig(body),
         "photos" => PhotosWidget(body, wash, big: true),
-        "launcher" => LauncherWidget(body, 30),
+        "apps" => AppsWidget(body, 30),
         "folder" => FolderWidget(body, 6, 6, expanded: true),
         "countdown" => CountdownEditor(body, wash),
         "tree" => TreeWidget(body, expanded: true),

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Lagoon
+Comment=Остров Lagoon для Linux
+Exec=Lagoon
+Icon=lagoon-linux
+Categories=Utility;
+Terminal=false

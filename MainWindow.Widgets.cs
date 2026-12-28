@@ -61,7 +61,7 @@ public partial class MainWindow
 
         new("calc", L.T("Калькулятор"), L.T("Настоящий калькулятор прямо на столе"), WidgetSize.Large, GTools, "", Expands: false),
         new("volume", L.T("Громкость"), L.T("Ведите по карточке вверх и вниз"), WidgetSize.Small, GTools, "", Expands: false),
-        new("launcher", L.T("Приложения"), L.T("Ваши приложения из дока острова"), WidgetSize.Medium, GTools, ""),
+        new("apps", L.T("Приложения"), L.T("Ваши приложения из дока острова"), WidgetSize.Medium, GTools, ""),
         new("clipboard", L.T("Буфер обмена"), L.T("Последнее скопированное — клик копирует снова"), WidgetSize.Medium, GTools, ""),
         new("actions", L.T("Быстрые действия"), L.T("Скриншот, запись, текст с экрана, пипетка"), WidgetSize.Small, GTools, ""),
         new("folder", L.T("Папка"), L.T("Файлы из выбранной папки, клик открывает файл"), WidgetSize.Medium, GTools, "\uE8B7"),
@@ -793,7 +793,7 @@ public partial class MainWindow
         "timer" or "stopwatch" => (338, 400),
         "worldclock" => (380, 400),
         "photos" => (560, 400),
-        "launcher" => (400, 320),
+        "apps" => (400, 320),
         "folder" => (512, 520),
         "countdown" => (338, 360),
         "tree" => (360, 470),
@@ -1068,7 +1068,7 @@ public partial class MainWindow
         "countdown" => CountdownWidget(body, wash),
         "volume" => VolumeWidget(body, wash),
         "folder" => FolderWidget(body, _buildCells.Cols, _buildCells.Rows),
-        "launcher" => LauncherWidget(body, LauncherCount()),
+        "apps" => AppsWidget(body, AppsCount()),
         "photos" => PhotosWidget(body, wash, big: false),
         "moon" => MoonWidget(body),
         "month" => MonthWidget(body),
@@ -1214,7 +1214,7 @@ public partial class MainWindow
     private bool _buildBig => _buildSize == WidgetSize.Large || _buildTall;
 
     /// <summary>How many app tiles fit the card being built (tall cards carry names: bigger tiles, a caption).</summary>
-    private int LauncherCount()
+    private int AppsCount()
     {
         var (w, h) = SizeOf(_buildSpan);
         int perRow = Math.Max(1, (int)((w - 32) / (_buildTall ? 70 : 77)));

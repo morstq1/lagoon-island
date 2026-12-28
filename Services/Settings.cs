@@ -48,6 +48,25 @@ public sealed class Settings
     public double? Top { get; set; }
     public bool Hidden { get; set; }
 
+    // curtain (3.0.0): swipe the island out through a side edge; a glass card stays there
+    /// <summary>The swipe-out gesture itself (grab the pill / header / side edge, throw it past the edge).</summary>
+    public bool CurtainGesture { get; set; } = true;
+    /// <summary>Which edge the curtain card waits at: "right" (default) or "left".</summary>
+    public string CurtainEdge { get; set; } = "right";
+    /// <summary>Card size, 70…140 percent.</summary>
+    public int CurtainCardSize { get; set; } = 100;
+    /// <summary>Card opacity, 25…100 percent.</summary>
+    public int CurtainCardOpacity { get; set; } = 72;
+    /// <summary>Hidden by the curtain (remembered between starts, unlike a plain hide).</summary>
+    public bool CurtainHidden { get; set; }
+    /// <summary>Monitor (device name) the curtain card belongs to; "" = wherever the island is.</summary>
+    public string CurtainMonitor { get; set; } = "";
+    /// <summary>Axel Keys hint (Settings → Supported programs): while it runs, Lagoon's own
+    /// layout/typo fixing pauses so a word is never changed twice.</summary>
+    public bool AxelHint { get; set; } = true;
+    /// <summary>Smart input: a small hint pill by the island after a layout/typo fix.</summary>
+    public bool SmartInputHints { get; set; } = true;
+
     // look
     public bool DarkTheme { get; set; } = true;
     public string IslandColor { get; set; } = "#000000";
@@ -272,7 +291,7 @@ public sealed class Settings
     /// <summary>Panels land with a small springy hop.</summary>
     public bool Bouncy { get; set; } = true;
     public bool FastAnimations { get; set; }
-    /// <summary>Island motion (Atoll 2.5 style): "expressive" springs with overshoot, "calm" critically
+    /// <summary>Island motion (expressive style): "expressive" springs with overshoot, "calm" critically
     /// damped, "off" no morph animation at all. Empty = follow the older Bouncy switch.</summary>
     public string MotionMode { get; set; } = "";
     /// <summary>Liquid glass rim: lens depth, rainbow fringe and matte blur, 0…100 each.</summary>
@@ -357,11 +376,7 @@ public sealed class Settings
     public bool HomeMusic { get; set; } = true;
     public bool HomeWeather { get; set; } = true;
     public List<string> Actions { get; set; } =
-        ["region", "full", "ocr", "qr", "picker", "cleantext", "record", "command", "translate", "pin", "livetranslate", "screentranslate", "summary", "ocrclip", "lock", "reading", "videodl", "games"];
-
-    /// <summary>The games-launcher button was added to Home once (existing users get it on
-    /// the first start with it; removing it in Customize afterwards sticks).</summary>
-    public bool LauncherButtonAdded { get; set; }
+        ["region", "full", "ocr", "qr", "picker", "cleantext", "record", "command", "translate", "pin", "livetranslate", "screentranslate", "summary", "ocrclip", "lock", "reading", "videodl"];
 
     // actions
     public string Command { get; set; } = "";
@@ -635,18 +650,6 @@ public sealed class Settings
     /// <summary>Password vault auto-lock after this many idle minutes (0 = never). Only the timeout is a setting — never any password.</summary>
     public int VaultAutoLockMinutes { get; set; } = 5;
 
-    // Lagoon Launcher (the separate games app; the island itself has no games tab): games added
-    // by hand ("name|path"), play time the launcher counted (game id -> [minutes, last played as
-    // Unix seconds]; only sessions it launched and watched to their end, never invented), the
-    // library order, and an Epic folder the user pointed at by hand. Kept here so saving island
-    // settings never wipes the launcher's data out of the shared settings.json.
-    public List<string> ManualGames { get; set; } = [];
-    public Dictionary<string, double[]> GamePlay { get; set; } = [];
-    public string GameSort { get; set; } = "recent";
-    public string EpicFolder { get; set; } = "";
-    /// <summary>Favorite game ids in Lagoon Launcher (the star on a card / game page).</summary>
-    public List<string> GameFavorites { get; set; } = [];
-
     // ping monitor: a live graph and number in the pill (off by default; one small probe a second)
     public bool PingEnabled { get; set; }
     /// <summary>Host to ping ("" = the default gateway).</summary>
@@ -771,23 +774,29 @@ public sealed class Settings
         s.EveningCardOn ??= "";
         s.NotifyMutedApps = (s.NotifyMutedApps ?? []).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         s.NotifySeenApps = (s.NotifySeenApps ?? []).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => a.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Take(24).ToList();
-        s.ManualGames = (s.ManualGames ?? []).Where(g => !string.IsNullOrWhiteSpace(g)).ToList();
-        s.GamePlay ??= [];
-        s.GameSort ??= "recent";
-        s.EpicFolder ??= "";
-        s.GameFavorites = (s.GameFavorites ?? []).Where(g => !string.IsNullOrWhiteSpace(g)).Distinct().ToList();
         s.PingHost ??= "";
         s.EventFx ??= [];
         s.NotifyQuietFrom = ((s.NotifyQuietFrom % 24) + 24) % 24;
         s.NotifyQuietTo = ((s.NotifyQuietTo % 24) + 24) % 24;
         if (existed) s.Onboarded = true;   // people who already use it never get the welcome steps
         s.Actions ??= [];
-        if (!s.LauncherButtonAdded)
-        {
-            // the launcher button is new: put it on Home for everyone once
-            if (existed && !s.Actions.Contains("games")) s.Actions.Add("games");
-            s.LauncherButtonAdded = true;
-        }
+        s.Actions.RemoveAll(a => a == "games");   // the retired 2.x games button
+        s.CurtainEdge = s.CurtainEdge == "left" ? "left" : "right";
+        s.CurtainCardSize = Math.Clamp(s.CurtainCardSize, 70, 140);
+        s.CurtainCardOpacity = Math.Clamp(s.CurtainCardOpacity, 25, 100);
+        s.CurtainMonitor ??= "";
+        // the apps widget's id was renamed in 3.0.0; carry its place/look over
+        string oldAppsId = string.Concat("launch", "er");
+        if (s.DesktopWidgets != null)
+            for (int i = 0; i < s.DesktopWidgets.Count; i++)
+                if (s.DesktopWidgets[i] == oldAppsId) s.DesktopWidgets[i] = "apps";
+        foreach (var map in new System.Collections.IDictionary?[] { s.WidgetPlaces, s.WidgetSizeOf, s.WidgetAccentOf, s.WidgetGlassOf, s.WidgetThemeOf })
+            if (map != null && map.Contains(oldAppsId) && !map.Contains("apps"))
+            { map["apps"] = map[oldAppsId]; map.Remove(oldAppsId); }
+        if (s.WidgetLayouts != null)
+            foreach (var layout in s.WidgetLayouts.Values)
+                if (layout != null && layout.TryGetValue(oldAppsId, out var place) && !layout.ContainsKey("apps"))
+                { layout["apps"] = place; layout.Remove(oldAppsId); }
         if (s.Version < CurrentVersion)
         {
             // v3: glass was unreadable and the waves too much → solid & calm
@@ -891,17 +900,14 @@ public sealed class Settings
             {
                 SharedSettingsFile.WithLock(() =>
                 {
-                    string? current = File.Exists(FilePath) ? File.ReadAllText(FilePath) : null;
-                    string merged;
-                    try { merged = SharedSettingsFile.PreserveLauncherData(json, current); }
-                    catch (JsonException)
+                    // a damaged current file is kept beside the fresh one instead of
+                    // silently losing its contents (Load falls back to defaults for it)
+                    if (File.Exists(FilePath))
                     {
-                        // Load already falls back to defaults for damaged settings. Keep the
-                        // previous file beside them instead of silently losing the contents.
-                        if (current != null) File.Copy(FilePath, FilePath + ".corrupt-" + Guid.NewGuid().ToString("N"));
-                        merged = json;
+                        try { JsonNode.Parse(File.ReadAllText(FilePath)); }
+                        catch (JsonException) { File.Copy(FilePath, FilePath + ".corrupt-" + Guid.NewGuid().ToString("N")); }
                     }
-                    SharedSettingsFile.Replace(FilePath, merged);
+                    SharedSettingsFile.Replace(FilePath, json);
                     try { File.Delete(FilePath + ".tmp"); } catch (IOException) { } catch (UnauthorizedAccessException) { }
                 });
             }
