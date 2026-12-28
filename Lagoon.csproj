@@ -56,6 +56,13 @@
     <Compile Remove="tests\**" />
     <None Remove="tests\**" />
     <Page Remove="tests\**" />
+    <!-- the Linux port lives in linux\ in the same repository; it is its own project -->
+    <Compile Remove="linux\**" />
+    <None Remove="linux\**" />
+    <Page Remove="linux\**" />
+    <Content Remove="linux\**" />
+    <EmbeddedResource Remove="linux\**" />
+    <ApplicationDefinition Remove="linux\**" />
   </ItemGroup>
 
   <ItemGroup>
