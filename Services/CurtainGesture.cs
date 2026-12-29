@@ -14,15 +14,23 @@ public static class CurtainGesture
     public enum CardRelease { None, SpringBack, Return }
 
     /// <summary>How far toward the edge a grab-zone drag must travel before it counts as a curtain attempt.</summary>
-    public const double AttemptDistance = 48;
-    /// <summary>A deliberate slow push this far, ending at the screen edge, hides even without speed.</summary>
-    public const double PushDistance = 120;
-    /// <summary>A flick this fast toward the edge hides from the attempt distance on.</summary>
-    public const double FlickVelocity = 900;
-    /// <summary>The island's edge (or the cursor) must be this close to the screen edge — the swipe goes out through it.</summary>
+    public const double AttemptDistance = 40;
+    /// <summary>A deliberate push this far hides even slowly and even mid-screen: nobody
+    /// repositions the island by dragging it this far sideways in one throw.</summary>
+    public const double PushDistance = 170;
+    /// <summary>A natural swipe: this much travel at this speed hides, wherever it ends.
+    /// 3.0.0 also demanded reaching the screen edge itself — from the top-centre pill
+    /// that meant dragging ~half the screen, so a normal swipe only sprang back.</summary>
+    public const double SwipeDistance = 56;
+    public const double FlickVelocity = 520;
+    /// <summary>Ending this close to the screen edge hides with a shorter push.</summary>
     public const double EdgeReach = 28;
+    public const double EdgePushDistance = 64;
+    /// <summary>A failed flick (fast, but short) springs home; a slow short drag is
+    /// ordinary repositioning and lands where it was let go.</summary>
+    public const double SpringBackVelocity = 260;
     /// <summary>Horizontal must dominate vertical by this factor, or it is an ordinary drag.</summary>
-    public const double HorizontalDominance = 1.5;
+    public const double HorizontalDominance = 1.2;
     /// <summary>Pulling the card this far inward (or flicking it) brings the island back.</summary>
     public const double ReturnDistance = 48;
     public const double ReturnFlickVelocity = 700;
@@ -32,18 +40,17 @@ public static class CurtainGesture
     public static int EdgeSign(string? edge) => edge == "left" ? -1 : 1;
 
     /// <summary>
-    /// Is this press a curtain grab? The folded pill can be grabbed anywhere; the open
-    /// island only by its header row or the strip along the curtain-side edge, so
-    /// dragging pages, sliders and cards by the body stays an ordinary drag.
-    /// Coordinates are inside the island body.
+    /// Is this press a curtain grab? Anywhere on the island. The pill expands on
+    /// hover within ~100 ms, so by the time a hand presses, the island is usually
+    /// already open — restricting the open island to its header/edge strip (3.0.0)
+    /// meant most natural grabs landed outside the zone and the swipe did nothing.
+    /// Buttons, sliders and text fields are filtered out by the caller, so dragging
+    /// controls stays ordinary. Coordinates are inside the island body.
     /// </summary>
     public static bool IsGrabZone(bool expanded, double x, double y, double width, double height, string? edge)
     {
         if (width <= 0 || height <= 0 || x < 0 || y < 0 || x > width || y > height) return false;
-        if (!expanded) return true;
-        const double header = 48, strip = 28;
-        if (y <= header) return true;
-        return EdgeSign(edge) > 0 ? x >= width - strip : x <= strip;
+        return true;
     }
 
     /// <summary>
@@ -62,8 +69,11 @@ public static class CurtainGesture
         if (toward < AttemptDistance) return Release.None;              // a click or a nudge
         if (Math.Abs(dx) < Math.Abs(dy) * HorizontalDominance) return Release.None; // mostly vertical: ordinary
         bool atEdge = edgeGap <= EdgeReach;
-        if (atEdge && (toward >= PushDistance || speed >= FlickVelocity)) return Release.Hide;
-        return Release.SpringBack;   // short or slow: the island springs home
+        if (toward >= PushDistance) return Release.Hide;                       // deliberate long push
+        if (toward >= SwipeDistance && speed >= FlickVelocity) return Release.Hide; // natural swipe
+        if (atEdge && toward >= EdgePushDistance) return Release.Hide;         // pushed out through the edge
+        if (speed >= SpringBackVelocity || atEdge) return Release.SpringBack;  // failed flick: springs home
+        return Release.None;   // slow and short: ordinary repositioning, lands where let go
     }
 
     /// <summary>

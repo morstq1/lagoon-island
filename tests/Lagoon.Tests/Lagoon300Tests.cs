@@ -8,18 +8,21 @@ namespace Lagoon.Tests;
 public class CurtainGestureTests
 {
     [Theory]
-    // a deliberate push to the right edge hides; a flick hides sooner
-    [InlineData(160, 0, 0, 0, CurtainGesture.Release.Hide)]
-    [InlineData(60, 0, 1200, 10, CurtainGesture.Release.Hide)]
-    [InlineData(200, 10, 0, -30, CurtainGesture.Release.Hide)]       // past the edge
-    // short or slow attempts spring back
-    [InlineData(60, 0, 100, 0, CurtainGesture.Release.SpringBack)]    // at the edge but slow and short
-    [InlineData(160, 0, 0, 200, CurtainGesture.Release.SpringBack)]   // never reached the edge
-    [InlineData(80, 0, 2000, 100, CurtainGesture.Release.SpringBack)] // fast but not out through the edge
+    // 3.0.1: a natural swipe hides wherever the hand lets go — no need to drag
+    // the island from the top centre all the way to the screen edge (3.0.0 bug)
+    [InlineData(180, 0, 0, 800, CurtainGesture.Release.Hide)]         // long push, mid-screen, slow
+    [InlineData(70, 5, 700, 800, CurtainGesture.Release.Hide)]        // natural quick swipe, mid-screen
+    [InlineData(60, 0, 1200, 10, CurtainGesture.Release.Hide)]        // flick at the edge
+    [InlineData(200, 10, 0, -30, CurtainGesture.Release.Hide)]        // past the edge
+    [InlineData(80, 0, 100, 0, CurtainGesture.Release.Hide)]          // pushed out through the edge
+    // failed flicks spring home; slow short drags just reposition the island
+    [InlineData(45, 0, 400, 800, CurtainGesture.Release.SpringBack)]  // fast but too short
+    [InlineData(60, 0, 100, 0, CurtainGesture.Release.SpringBack)]    // at the edge but short
+    [InlineData(100, 0, 50, 800, CurtainGesture.Release.None)]        // slow short drag: repositioning
     // clicks, nudges and vertical drags are not curtain attempts
     [InlineData(10, 0, 0, 0, CurtainGesture.Release.None)]
     [InlineData(120, 200, 0, 0, CurtainGesture.Release.None)]
-    [InlineData(-160, 0, 0, 0, CurtainGesture.Release.None)]          // away from the edge
+    [InlineData(-200, 0, 0, 0, CurtainGesture.Release.None)]          // away from the edge
     public void ReleaseDecisions(double dx, double dy, double vx, double edgeGap, CurtainGesture.Release expected) =>
         Assert.Equal(expected, CurtainGesture.DecideRelease(true, "right", dx, dy, vx, edgeGap));
 
@@ -29,8 +32,9 @@ public class CurtainGestureTests
             CurtainGesture.DecideRelease(false, "right", 300, 0, 2000, 0));
 
     [Theory]
-    [InlineData(-160, 0, 0, 0, CurtainGesture.Release.Hide)]          // left edge mirrors right
-    [InlineData(160, 0, 0, 0, CurtainGesture.Release.None)]
+    [InlineData(-180, 0, 0, 800, CurtainGesture.Release.Hide)]        // left edge mirrors right
+    [InlineData(-70, 5, -700, 800, CurtainGesture.Release.Hide)]
+    [InlineData(180, 0, 0, 800, CurtainGesture.Release.None)]
     public void LeftEdgeMirrors(double dx, double dy, double vx, double edgeGap, CurtainGesture.Release expected) =>
         Assert.Equal(expected, CurtainGesture.DecideRelease(true, "left", dx, dy, vx, edgeGap));
 
@@ -38,8 +42,9 @@ public class CurtainGestureTests
     [InlineData(false, 100, 18, 200, 36, true)]     // the folded pill: grab anywhere
     [InlineData(true, 300, 20, 640, 500, true)]     // open island: header
     [InlineData(true, 630, 300, 640, 500, true)]    // open island: right strip
-    [InlineData(true, 10, 300, 640, 500, false)]    // open island: left strip is not the curtain side
-    [InlineData(true, 320, 300, 640, 500, false)]   // open island: body stays an ordinary drag
+    [InlineData(true, 10, 300, 640, 500, true)]     // open island: any side (3.0.1 — hover expands before the press)
+    [InlineData(true, 320, 300, 640, 500, true)]    // open island: body too; controls are filtered by the caller
+    [InlineData(true, 700, 300, 640, 500, false)]   // outside the island
     public void GrabZones(bool expanded, double x, double y, double w, double h, bool expected) =>
         Assert.Equal(expected, CurtainGesture.IsGrabZone(expanded, x, y, w, h, "right"));
 

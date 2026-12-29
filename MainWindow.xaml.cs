@@ -4224,6 +4224,7 @@ public partial class MainWindow : Window
             _justDragged = true;
             Dispatcher.BeginInvoke(() => _justDragged = false, DispatcherPriority.Background);
 
+            _samples.Add((DateTime.Now, CursorDip()));   // the release point itself: a fast flick's last move event may lag the hand
             var v = CursorVelocity();
             _skew.Target = 0;
             _sx.Target = _sy.Target = 1; // ...and wobbles back into shape

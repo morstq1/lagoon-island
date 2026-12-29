@@ -2,6 +2,11 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 3.0.1 — 2026-12-29
+
+- **Curtain swipe fixed:** a natural swipe of the pill to the right now hides the island behind the edge card. 3.0.0 demanded dragging the island all the way to the screen edge before letting go, and the open island could only be grabbed by its header or side strip — so an ordinary swipe just sprang back. Now the island can be grabbed anywhere (buttons and sliders still drag normally), a quick swipe or a long push hides it wherever the hand lets go, and a slow short drag still just moves the island.
+- **Шторка исправлена:** обычное смахивание пилюли вправо теперь прячет остров за карточку у края. В 3.0.0 надо было дотащить остров до самого края экрана, а открытый остров можно было хватать только за шапку или боковой край — поэтому обычное смахивание просто отпружинивало обратно. Теперь остров можно хватать где угодно (кнопки и ползунки по-прежнему тянутся как обычно), быстрый взмах или длинный толчок прячет его, где бы рука ни отпустила, а медленное короткое перетаскивание по-прежнему просто двигает остров.
+
 ## 3.0.0 — 2026-12-29
 
 - **New shell:** the tab strip now sits in one equal row right under the header inside the panel — 13 tabs and the Settings gear, rubber selection, tooltips, no bottom dock and no burger menu. Your tab order, hidden tabs and start tab are kept.
