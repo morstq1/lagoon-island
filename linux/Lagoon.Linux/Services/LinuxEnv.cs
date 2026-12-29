@@ -158,9 +158,31 @@ internal static class LinuxEnv
         public bool Ok => Code == 0;
     }
 
-    /// <summary>Run a tool and collect its output. Never throws: a missing tool is code -1.</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, long> UiRunLogged = new();
+
+    /// <summary>Run a tool and collect its output. Never throws: a missing tool is code -1.
+    /// Synchronous: callers on the UI thread freeze the island for the tool's whole
+    /// lifetime, so those are logged (once a minute per tool) to be found and moved
+    /// to the background — a frozen pill on GNOME was exactly this.</summary>
     public static RunResult Run(string name, IEnumerable<string> args, int timeoutMs = 10000, string? input = null,
-        IDictionary<string, string>? env = null) => RunCoreAsync(name, args, timeoutMs, input, env).GetAwaiter().GetResult();
+        IDictionary<string, string>? env = null)
+    {
+        try
+        {
+            if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+            {
+                long now = Environment.TickCount64;
+                if (!UiRunLogged.TryGetValue(name, out var last) || now - last > 60000)
+                {
+                    UiRunLogged[name] = now;
+                    Log.Write($"sync tool on ui thread: {name} (timeout {timeoutMs} ms)\n" +
+                        string.Join("\n", Environment.StackTrace.Split('\n').Skip(2).Take(8)));
+                }
+            }
+        }
+        catch { /* diagnostics must never break the call */ }
+        return RunCoreAsync(name, args, timeoutMs, input, env).GetAwaiter().GetResult();
+    }
 
     public static Task<RunResult> RunAsync(string name, IEnumerable<string> args, int timeoutMs = 10000, string? input = null) =>
         RunCoreAsync(name, args, timeoutMs, input, env: null);

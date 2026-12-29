@@ -129,6 +129,14 @@ public sealed class WallpaperService
 
     public void Start()
     {
+        // asking gsettings where the wallpaper lives is external work: background,
+        // or a slow D-Bus freezes the island at startup (the GNOME freeze)
+        Task.Run(StartWatching);
+        Rebuild();
+    }
+
+    private void StartWatching()
+    {
         // watch the places desktops record the wallpaper: a change there (or a
         // slideshow swapping the file) rebuilds the glass picture
         foreach (var (dir, filter) in WatchTargets())
@@ -147,7 +155,6 @@ public sealed class WallpaperService
             }
             catch (Exception e) { Log.Write("wallpaper watch: " + e.Message); }
         }
-        Rebuild();
     }
 
     private static IEnumerable<(string Dir, string Filter)> WatchTargets()
@@ -176,23 +183,44 @@ public sealed class WallpaperService
         return false;
     }
 
+    private int _rebuilding;
+    private volatile bool _rebuildAgain;
+
     public void Rebuild()
     {
-        var sw = Stopwatch.StartNew();
-        LiveWallpaper = Override == null && DetectLiveWallpaper();
-        FromLivePreview = false;
-        var list = new List<Monitor>();
-        try
+        // gsettings probes + picture decode/blur in the background; the UI only
+        // receives the finished monitors. On the UI thread this froze the pill.
+        if (Interlocked.Exchange(ref _rebuilding, 1) == 1) { _rebuildAgain = true; return; }
+        Task.Run(() =>
         {
-            if (Override != null)
-                list.Add(Build(PrimaryPx(), Override, WallpaperFit.Fill, Colors.Black, PrimaryPx()));
-            else if (!LiveWallpaper)
-                list.AddRange(FromDesktop());
-        }
-        catch (Exception e) { Log.Write("wallpaper: " + e.Message); }
-        Monitors = list;
-        Log.Write($"wallpaper: {list.Count} monitor(s), live wallpaper={LiveWallpaper}, built in {sw.ElapsedMilliseconds} ms");
-        Changed?.Invoke();
+            try
+            {
+                do
+                {
+                    _rebuildAgain = false;
+                    var sw = Stopwatch.StartNew();
+                    bool live = Override == null && DetectLiveWallpaper();
+                    var list = new List<Monitor>();
+                    try
+                    {
+                        if (Override != null)
+                            list.Add(Build(PrimaryPx(), Override, WallpaperFit.Fill, Colors.Black, PrimaryPx()));
+                        else if (!live)
+                            list.AddRange(FromDesktop());
+                    }
+                    catch (Exception e) { Log.Write("wallpaper: " + e.Message); }
+                    Log.Write($"wallpaper: {list.Count} monitor(s), live wallpaper={live}, built in {sw.ElapsedMilliseconds} ms");
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        LiveWallpaper = live;
+                        FromLivePreview = false;
+                        Monitors = list;
+                        Changed?.Invoke();
+                    });
+                } while (_rebuildAgain);
+            }
+            finally { Interlocked.Exchange(ref _rebuilding, 0); }
+        });
     }
 
     private static Rect PrimaryPx()

@@ -15,25 +15,59 @@ internal static class Portals
 {
     private static readonly Dictionary<string, bool> Cache = new();
     private static readonly object Gate = new();
+    private static int _probing;
+
+    /// <summary>Fired (background thread) when the first probe lands and the cache is real.</summary>
+    public static event Action? Probed;
 
     public static bool HasGdbus => LinuxEnv.Has("gdbus");
 
-    /// <summary>Does org.freedesktop.portal.Desktop offer this interface here? Cached.</summary>
+    /// <summary>
+    /// Does org.freedesktop.portal.Desktop offer this interface here? Never blocks the
+    /// caller: the gdbus introspect (4 s timeout) used to run under a lock on the UI thread
+    /// during hotkey registration and froze the island on GNOME. Until the background probe
+    /// lands this answers false and <see cref="Probed"/> fires when the truth is known.
+    /// </summary>
     public static bool Available(string iface)
     {
         lock (Gate)
         {
             if (Cache.TryGetValue(iface, out var hit)) return hit;
-            bool ok = false;
-            if (HasGdbus && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS")))
-            {
-                var r = LinuxEnv.Run("gdbus",
-                    ["introspect", "--session", "--dest", "org.freedesktop.portal.Desktop",
-                     "--object-path", "/org/freedesktop/portal/desktop"], 4000);
-                ok = r.Ok && r.Out.Contains(iface, StringComparison.Ordinal);
-            }
-            return Cache[iface] = ok;
         }
+        Prewarm();
+        return false;
+    }
+
+    /// <summary>Start the one background probe now (idempotent).</summary>
+    public static void Prewarm()
+    {
+        if (Interlocked.Exchange(ref _probing, 1) == 1) return;
+        _ = Task.Run(() =>
+        {
+            string all = "";
+            try
+            {
+                if (HasGdbus && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS")))
+                {
+                    var r = LinuxEnv.Run("gdbus",
+                        ["introspect", "--session", "--dest", "org.freedesktop.portal.Desktop",
+                         "--object-path", "/org/freedesktop/portal/desktop"], 4000);
+                    if (r.Ok) all = r.Out;
+                }
+            }
+            catch { /* no portal: every interface stays unavailable */ }
+            lock (Gate)
+            {
+                foreach (var iface in new[]
+                         {
+                             "org.freedesktop.portal.Screenshot",
+                             "org.freedesktop.portal.GlobalShortcuts",
+                             "org.freedesktop.portal.ScreenCast",
+                         })
+                    Cache[iface] = all.Contains(iface, StringComparison.Ordinal);
+            }
+            try { Probed?.Invoke(); } catch { /* a listener must not kill the probe */ }
+        });
     }
 
     public static bool ScreenshotAvailable => Available("org.freedesktop.portal.Screenshot");

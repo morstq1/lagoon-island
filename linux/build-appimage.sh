@@ -20,18 +20,26 @@ rm -rf publish AppDir
 "$DOTNET" publish Lagoon.Linux/Lagoon.Linux.csproj -c Release -r linux-x64 --self-contained true -o publish
 
 echo "==> Собираю AppDir"
-mkdir -p AppDir/usr/bin
+mkdir -p AppDir/usr/bin AppDir/usr/share/metainfo AppDir/usr/share/icons/hicolor/256x256/apps
 cp -r publish/. AppDir/usr/bin/
-cp Lagoon.Linux/Assets/icon.png AppDir/lagoon-linux.png
-cat > AppDir/lagoon-linux.desktop <<'EOF'
+cp Lagoon.Linux/Assets/icon.png AppDir/lagoon.png
+cp Lagoon.Linux/Assets/icon.png AppDir/usr/share/icons/hicolor/256x256/apps/lagoon.png
+cp packaging/io.github.morstq1.lagoon.metainfo.xml AppDir/usr/share/metainfo/
+cat > AppDir/lagoon.desktop <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=Lagoon
-Comment=Остров Lagoon для Linux
+Name[ru]=Lagoon
+GenericName=Dynamic Island pill
+GenericName[ru]=Остров-пилюля Dynamic Island
+Comment=Dynamic Island pill for Linux: music, timer, weather and more
+Comment[ru]=Остров-пилюля для Linux: музыка, таймер, погода и другое
 Exec=Lagoon
-Icon=lagoon-linux
+Icon=lagoon
 Categories=Utility;
+Keywords=dynamic island;music;timer;weather;остров;музыка;таймер;погода;
 Terminal=false
+StartupWMClass=Lagoon
 EOF
 cat > AppDir/AppRun <<'EOF'
 #!/usr/bin/env bash

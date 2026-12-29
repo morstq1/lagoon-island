@@ -73,7 +73,7 @@ public sealed class WidgetCard
         };
 
         Card = new Border { Width = width, Height = height, CornerRadius = new CornerRadius(Radius), Child = _layers, Background = Brushes.Transparent };
-        Avalonia.Controls.Documents.TextElement.SetFontFamily(Card, new FontFamily("Segoe UI Variable Text, Segoe UI, Inter, DejaVu Sans, sans-serif"));
+        Avalonia.Controls.Documents.TextElement.SetFontFamily(Card, new FontFamily("Inter, Segoe UI Variable Text, Segoe UI, DejaVu Sans, sans-serif"));
         Card.SetResourceReference(Avalonia.Controls.Documents.TextElement.ForegroundProperty, "WFg");
 
         Card.PointerEntered += (_, e) => Hover(true, e.GetPosition(_layers));

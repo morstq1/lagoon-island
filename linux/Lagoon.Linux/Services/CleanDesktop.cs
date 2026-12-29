@@ -73,10 +73,11 @@ public static class CleanDesktop
     /// </summary>
     public static void Apply(bool on, bool taskbarWasAutoHide, bool iconsWereVisible)
     {
-        try
+        // gsettings writes in the background: never hold the UI thread
+        Task.Run(() =>
         {
-            IconsVisible = !on && iconsWereVisible;
-        }
-        catch (Exception e) { Log.Write("clean desktop: " + e.Message); }
+            try { IconsVisible = !on && iconsWereVisible; }
+            catch (Exception e) { Log.Write("clean desktop: " + e.Message); }
+        });
     }
 }

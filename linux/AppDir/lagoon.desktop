@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Lagoon
+Name[ru]=Lagoon
+GenericName=Dynamic Island pill
+GenericName[ru]=Остров-пилюля Dynamic Island
+Comment=Dynamic Island pill for Linux: music, timer, weather and more
+Comment[ru]=Остров-пилюля для Linux: музыка, таймер, погода и другое
+Exec=Lagoon
+Icon=lagoon
+Categories=Utility;
+Keywords=dynamic island;music;timer;weather;остров;музыка;таймер;погода;
+Terminal=false
+StartupWMClass=Lagoon

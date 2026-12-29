@@ -12,22 +12,39 @@ namespace Lagoon.Services;
 /// </summary>
 public static class Motion
 {
-    private static bool? _reduced;
-    private static DateTime _reducedAt;
+    private static volatile bool _reduced;
+    private static long _reducedAt;
+    private static int _reducedBusy;
 
+    /// <summary>
+    /// Never blocks the caller: this is read from animation paths on the UI thread, and a
+    /// synchronous gsettings (2 s timeout) there froze the island whenever DConf was slow.
+    /// The last known value is returned; a background probe refreshes it at most every 5 s.
+    /// </summary>
     public static bool Reduced
     {
         get
         {
-            if (_reduced.HasValue && (DateTime.Now - _reducedAt).TotalSeconds < 5) return _reduced.Value;
-            _reducedAt = DateTime.Now;
-            _reduced = false;
-            if (LinuxEnv.Has("gsettings"))
+            long now = Environment.TickCount64;
+            if (now - Interlocked.Read(ref _reducedAt) >= 5000
+                && Interlocked.Exchange(ref _reducedBusy, 1) == 0)
             {
-                var r = LinuxEnv.Run("gsettings", ["get", "org.gnome.desktop.interface", "enable-animations"], 2000);
-                if (r.Ok) _reduced = r.Out.Trim().Equals("false", StringComparison.OrdinalIgnoreCase);
+                Interlocked.Exchange(ref _reducedAt, now);
+                _ = Task.Run(() =>
+                {
+                    try
+                    {
+                        if (LinuxEnv.Has("gsettings"))
+                        {
+                            var r = LinuxEnv.Run("gsettings", ["get", "org.gnome.desktop.interface", "enable-animations"], 2000);
+                            if (r.Ok) _reduced = r.Out.Trim().Equals("false", StringComparison.OrdinalIgnoreCase);
+                        }
+                    }
+                    catch { /* keep the last known value */ }
+                    finally { Interlocked.Exchange(ref _reducedBusy, 0); }
+                });
             }
-            return _reduced.Value;
+            return _reduced;
         }
     }
 

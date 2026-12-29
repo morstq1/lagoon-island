@@ -13,24 +13,32 @@ public static class FocusMode
 
     public static void Start(TimeSpan duration)
     {
-        var s = Settings.Current;
-        if (string.IsNullOrEmpty(s.RestoreToasts))
-        {
-            s.RestoreToasts = BannersOn() ? "1" : "0";
-            s.Save();
-        }
-        SetBanners(false);
         Until = DateTime.Now + duration;
+        // gsettings & friends run in the background: on the UI thread a slow
+        // D-Bus froze the whole island
+        Task.Run(() =>
+        {
+            var s = Settings.Current;
+            if (string.IsNullOrEmpty(s.RestoreToasts))
+            {
+                s.RestoreToasts = BannersOn() ? "1" : "0";
+                s.Save();
+            }
+            SetBanners(false);
+        });
     }
 
     public static void End()
     {
         Until = null;
-        var s = Settings.Current;
-        if (string.IsNullOrEmpty(s.RestoreToasts)) return;
-        SetBanners(s.RestoreToasts != "0");
-        s.RestoreToasts = "";
-        s.Save();
+        Task.Run(() =>
+        {
+            var s = Settings.Current;
+            if (string.IsNullOrEmpty(s.RestoreToasts)) return;
+            SetBanners(s.RestoreToasts != "0");
+            s.RestoreToasts = "";
+            s.Save();
+        });
     }
 
     /// <summary>After a crash the old value is still in settings - put it back on start.</summary>

@@ -7,7 +7,7 @@
         Width="900" Height="720"
         SystemDecorations="None" TransparencyLevelHint="Transparent" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" CanResize="False" ShowActivated="False"
-        FontFamily="Segoe UI Variable Text, Segoe UI, Inter, DejaVu Sans, sans-serif" Foreground="{DynamicResource Fg}"
+        FontFamily="Inter, Segoe UI Variable Text, Segoe UI, DejaVu Sans, sans-serif" Foreground="{DynamicResource Fg}"
         UseLayoutRounding="True">
 
   <Grid x:Name="Root">
@@ -225,7 +225,7 @@
             <TextBlock x:Name="ClaudeTitle" FontSize="13" Margin="0,10,0,6" TextWrapping="Wrap"/>
             <Border Classes="Tile" Padding="12,10">
               <ScrollViewer MaxHeight="170" VerticalScrollBarVisibility="Auto">
-                <TextBlock x:Name="ClaudeDetails" FontFamily="Cascadia Mono, Consolas, DejaVu Sans Mono, monospace" FontSize="12"
+                <TextBlock x:Name="ClaudeDetails" FontFamily="DejaVu Sans Mono, Cascadia Mono, Consolas, monospace" FontSize="12"
                            TextWrapping="Wrap" Foreground="{DynamicResource Fg}"/>
               </ScrollViewer>
             </Border>

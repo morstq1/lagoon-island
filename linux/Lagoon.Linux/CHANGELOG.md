@@ -2,6 +2,20 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 3.0.1 — 2026-12-29
+
+- **The island no longer freezes on GNOME:** media (playerctl), volume (pactl), portal and gsettings probes all run in the background now — none of them can hold the UI thread, so the clock, hover and the right-click menu keep answering even when D-Bus or PipeWire is slow.
+- **Stall watchdog:** if the UI thread ever stops answering for 15 seconds, the island restarts itself once (and exits instead of looping if it just restarted), instead of sitting frozen with no way to close it. Ctrl+Q always quits.
+- **Text like on Windows:** the embedded Inter (the closest open analogue of Segoe UI) is now first in the font stack — before, a missing Segoe made the island fall back to a default serif, and the pill clock was bold serif. Sizes and weights already matched Windows.
+- **App Center page:** the .deb and AppImage now ship AppStream metainfo — name Lagoon, icon, MIT licence, developer morstq and a readable Russian description instead of "????".
+
+### По-русски
+
+- **Остров больше не зависает на GNOME:** опросы музыки (playerctl), громкости (pactl), порталов и gsettings теперь все в фоне — ни один не может держать UI-поток, поэтому часы, наведение и меню по правой кнопке отвечают, даже когда D-Bus или PipeWire тормозят.
+- **Сторож зависаний:** если UI-поток всё же перестанет отвечать на 15 секунд, остров сам перезапустится один раз (а если только что перезапускался — закроется вместо цикла), а не будет висеть замороженным без возможности закрыть. Ctrl+Q всегда выходит.
+- **Текст как на Windows:** встроенный Inter (ближайший открытый аналог Segoe UI) теперь первый в стеке шрифтов — раньше без Segoe остров падал в шрифт по умолчанию с засечками, и часы пилюли были жирным serif. Размеры и веса уже совпадали с Windows.
+- **Страница в Центре приложений:** .deb и AppImage теперь несут AppStream metainfo — имя Lagoon, иконка, лицензия MIT, разработчик morstq и читаемое русское описание вместо «????».
+
 ## 3.0.0 — 2026-12-29
 
 - **New shell:** the expanded island is a header (section name, character, clock, weather, gear) over one equal row of 13 tabs with a blue rubber selection pill (#006ED1) and a white active icon. No bottom dock, no burger, tooltips on every tab.

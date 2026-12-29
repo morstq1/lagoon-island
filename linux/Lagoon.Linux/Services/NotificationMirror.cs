@@ -32,11 +32,34 @@ public sealed class NotificationMirror
     public string? Hint => LinuxEnv.Has("dbus-monitor") ? null : LinuxEnv.Hint("dbus-monitor", "dbus-bin");
 
     /// <summary>Banners are switched off desktop-wide: notifications still arrive, just not shown by the desktop.</summary>
+    private static volatile bool _centerDisabled;
+    private static long _centerAt;
+    private static int _centerBusy;
+
+    /// <summary>
+    /// Cached and non-blocking (called from UI paths): a synchronous gsettings with a 3 s
+    /// timeout froze the island when DConf was slow. Background probe at most every 30 s.
+    /// </summary>
     public static bool CenterDisabled()
     {
-        if (!LinuxEnv.Has("gsettings")) return false;
-        var r = LinuxEnv.Run("gsettings", ["get", "org.gnome.desktop.notifications", "show-banners"], 3000);
-        return r.Ok && r.Out.Trim().Equals("false", StringComparison.OrdinalIgnoreCase);
+        long now = Environment.TickCount64;
+        if (now - Interlocked.Read(ref _centerAt) >= 30_000
+            && Interlocked.Exchange(ref _centerBusy, 1) == 0)
+        {
+            Interlocked.Exchange(ref _centerAt, now);
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    if (!LinuxEnv.Has("gsettings")) { _centerDisabled = false; return; }
+                    var r = LinuxEnv.Run("gsettings", ["get", "org.gnome.desktop.notifications", "show-banners"], 3000);
+                    if (r.Ok) _centerDisabled = r.Out.Trim().Equals("false", StringComparison.OrdinalIgnoreCase);
+                }
+                catch { /* keep the last known value */ }
+                finally { Interlocked.Exchange(ref _centerBusy, 0); }
+            });
+        }
+        return _centerDisabled;
     }
 
     public Task<bool> InitAsync()

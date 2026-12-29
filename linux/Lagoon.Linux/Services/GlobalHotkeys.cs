@@ -16,6 +16,18 @@ internal static class GlobalHotkeys
 {
     public enum Backend { None, X11, Portal }
 
+    static GlobalHotkeys()
+    {
+        // The portal probe is background now (it must not freeze the UI at startup):
+        // bindings registered before it landed get bound when the truth arrives.
+        Portals.Probed += () =>
+        {
+            bool any;
+            lock (Gate) any = Bindings.Count > 0;
+            if (any && Current == Backend.Portal) PortalRebindSoon();
+        };
+    }
+
     public static Backend Current =>
         !LinuxEnv.IsWayland && LinuxEnv.IsX11 ? Backend.X11
         : Portals.GlobalShortcutsAvailable ? Backend.Portal

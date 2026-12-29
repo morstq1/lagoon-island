@@ -31,43 +31,55 @@ public partial class MainWindow
     {
         if (_livePillInit) return;
         _livePillInit = true;
-        // Linux: следим за файлом обоев рабочего стола (gsettings/KDE/XFCE — WallpaperService)
-        try
+        // Linux: следим за файлом обоев рабочего стола (gsettings/KDE/XFCE — WallpaperService).
+        // Asking gsettings is external work: background, or a slow D-Bus freezes the pill.
+        Task.Run(() =>
         {
-            if (WallpaperPath() is { } wp && System.IO.Path.GetDirectoryName(wp) is { } dir && Directory.Exists(dir))
+            try
             {
-                _wallpaperWatch = new FileSystemWatcher(dir, System.IO.Path.GetFileName(wp))
-                { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size };
-                _wallpaperWatch.Changed += (_, _) => Dispatcher.UIThread.BeginInvoke(RefreshWallpaperPill);
-                _wallpaperWatch.EnableRaisingEvents = true;
+                if (WallpaperPath() is { } wp && System.IO.Path.GetDirectoryName(wp) is { } dir && Directory.Exists(dir))
+                {
+                    _wallpaperWatch = new FileSystemWatcher(dir, System.IO.Path.GetFileName(wp))
+                    { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size };
+                    _wallpaperWatch.Changed += (_, _) => RefreshWallpaperPill();
+                    _wallpaperWatch.EnableRaisingEvents = true;
+                }
             }
-        }
-        catch (Exception e) { Log.Write("live pill watch: " + e.Message); }
-        RefreshWallpaperPill();
+            catch (Exception e) { Log.Write("live pill watch: " + e.Message); }
+            RefreshWallpaperPill();
+        });
     }
 
     /// <summary>Текущий файл обоев: где рабочий стол Linux его записывает (WallpaperService).</summary>
     private static string? WallpaperPath() => Services.WallpaperService.WallpaperPath();
 
     /// <summary>Re-read the wallpaper if it changed (cached by path + write time + size), then re-tint.</summary>
+    private int _wallpaperBusy;
+
     private void RefreshWallpaperPill()
     {
         if (!_settings.WallpaperPill) return;
-        try
+        if (Interlocked.Exchange(ref _wallpaperBusy, 1) == 1) return;
+        // gsettings + file decode in the background; only the re-tint is UI work
+        Task.Run(() =>
         {
-            var path = WallpaperPath();
-            if (path == null) return;
-            var info = new FileInfo(path);
-            var key = WallpaperPill.CacheKey(path, info.LastWriteTimeUtc, info.Length);
-            if (key == _wallpaperKey && _wallpaperDominant != null) return;   // same picture: nothing to do
-            _wallpaperKey = key;
-            // decode tiny: the dominant colour does not need the full picture (memory rule)
-            var bytes = File.ReadAllBytes(path);
-            var img = BitmapImage.DecodeToWidth(new MemoryStream(bytes), 48);
-            _wallpaperDominant = ColorTools.Dominant(img);
-            ApplyTheme();   // re-tints through ApplyWallpaperPill below, with the glide
-        }
-        catch (Exception e) { Log.Write("live pill: " + e.Message); }
+            try
+            {
+                var path = WallpaperPath();
+                if (path == null) return;
+                var info = new FileInfo(path);
+                var key = WallpaperPill.CacheKey(path, info.LastWriteTimeUtc, info.Length);
+                if (key == _wallpaperKey && _wallpaperDominant != null) return;   // same picture: nothing to do
+                _wallpaperKey = key;
+                // decode tiny: the dominant colour does not need the full picture (memory rule)
+                var bytes = File.ReadAllBytes(path);
+                var img = BitmapImage.DecodeToWidth(new MemoryStream(bytes), 48);
+                _wallpaperDominant = ColorTools.Dominant(img);
+                Dispatcher.UIThread.BeginInvoke(() => ApplyTheme());   // re-tints through ApplyWallpaperPill below, with the glide
+            }
+            catch (Exception e) { Log.Write("live pill: " + e.Message); }
+            finally { Interlocked.Exchange(ref _wallpaperBusy, 0); }
+        });
     }
 
     /// <summary>

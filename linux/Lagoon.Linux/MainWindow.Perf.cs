@@ -32,6 +32,8 @@ public partial class MainWindow
     /// A background timer watches the heartbeat. If the UI thread stops answering for a few seconds, the log
     /// gets one line saying so and what it was doing — so a "the island hung" report can be acted on.
     /// </summary>
+    private int _stallActed;
+
     private void InitStallWatch()
     {
         Karaoke.Spent = SpentElsewhere;
@@ -40,12 +42,50 @@ public partial class MainWindow
             long late = Environment.TickCount64 - Interlocked.Read(ref _uiBeat);
             if (late is > 4000 and < 120000)   // longer than that is the computer waking from sleep, not a hang
             {
-                if (_stallLogged) return;
-                _stallLogged = true;
-                Log.Write($"ui thread not answering for {late / 1000} s, last step: {_uiStep}");
+                if (!_stallLogged)
+                {
+                    _stallLogged = true;
+                    Log.Write($"ui thread not answering for {late / 1000} s, last step: {_uiStep}");
+                }
+                // A frozen island the person cannot even close is worse than a restart:
+                // after 15 s of silence, restart once (guarded against a restart loop);
+                // if we already restarted recently, just exit so the desktop is usable.
+                if (late > 15000 && Interlocked.Exchange(ref _stallActed, 1) == 0)
+                    RecoverFromStall(late);
             }
             else _stallLogged = false;
         }, null, 3000, 1000);
+    }
+
+    private void RecoverFromStall(long late)
+    {
+        try
+        {
+            string guard = System.IO.Path.Combine(LinuxEnv.ConfigDir, "stall-restart.txt");
+            long last = 0;
+            try { if (System.IO.File.Exists(guard)) long.TryParse(System.IO.File.ReadAllText(guard).Trim(), out last); }
+            catch { /* unreadable guard: treat as never restarted */ }
+            long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            bool mayRestart = now - last > 600;
+            Log.Write($"ui thread frozen for {late / 1000} s at step {_uiStep}: " +
+                      (mayRestart ? "restarting the island" : "already restarted recently, exiting instead"));
+            if (mayRestart)
+            {
+                try
+                {
+                    LinuxEnv.EnsureDir(LinuxEnv.ConfigDir, priv: true);
+                    System.IO.File.WriteAllText(guard, now.ToString());
+                }
+                catch { /* the restart matters more than the guard file */ }
+                var args = Environment.GetCommandLineArgs().Skip(1)
+                    .Where(a => a != "--expand" && a != "--run").ToArray();
+                var psi = new ProcessStartInfo(LinuxEnv.SelfExe) { UseShellExecute = false };
+                foreach (var a in args) psi.ArgumentList.Add(a);
+                Process.Start(psi);
+            }
+        }
+        catch (Exception e) { Log.Write("stall recovery: " + e.Message); }
+        Environment.Exit(0);
     }
 
     // ------------------------------------------------------------------ memory: give idle pages back

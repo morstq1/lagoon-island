@@ -132,13 +132,24 @@ public static class ShellIcons
         });
     }
 
-    private static string? _theme;
+    private static volatile string? _theme;
+    private static int _themeProbing;
     private static string CurrentTheme()
     {
-        if (_theme != null) return _theme;
-        var r = LinuxEnv.Run("gsettings", ["get", "org.gnome.desktop.interface", "icon-theme"], 2000);
-        _theme = r.Ok ? r.Out.Trim().Trim('\'') : "";
-        return _theme;
+        // never block icon lookup (UI) on gsettings: order by hicolor until the
+        // background probe lands, then by the real theme
+        if (_theme is { } known) return known;
+        if (Interlocked.Exchange(ref _themeProbing, 1) == 0)
+            Task.Run(() =>
+            {
+                try
+                {
+                    var r = LinuxEnv.Run("gsettings", ["get", "org.gnome.desktop.interface", "icon-theme"], 2000);
+                    _theme = r.Ok ? r.Out.Trim().Trim('\'') : "";
+                }
+                catch { _theme = ""; }
+            });
+        return "";
     }
 
     private static IImage? FromFile(string file, int size)

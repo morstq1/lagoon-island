@@ -68,6 +68,15 @@ public partial class MainWindow : Window
         // Esc folds the open island (when nothing inside used the key first, e.g. the app search)
         KeyDown += (_, e) =>
         {
+            // Ctrl+Q always quits (GNOME has no tray icon to exit from; Alt+F4 only folds,
+            // as on Windows, and the right-click menu needs a responsive island)
+            if (e.Key == Key.Q && e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Control))
+            {
+                _allowClose = true;
+                Close();
+                e.Handled = true;
+                return;
+            }
             if (e.Key != Key.Escape || e.Handled || _mode != Mode.Expanded) return;
             _pinnedOpen = false;
             SetMode(Mode.Compact);

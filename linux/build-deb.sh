@@ -17,6 +17,7 @@ mkdir -p "$STAGE/DEBIAN" \
          "$STAGE/usr/bin" \
          "$STAGE/usr/share/applications" \
          "$STAGE/usr/share/icons/hicolor/256x256/apps" \
+         "$STAGE/usr/share/metainfo" \
          "$STAGE/usr/share/doc/lagoon"
 
 # Приложение (без отладочных .pdb)
@@ -30,16 +31,23 @@ cat > "$STAGE/usr/share/applications/lagoon.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=Lagoon
-Comment=Dynamic Island-пилюля для Linux
-Comment[en]=Dynamic Island pill for Linux
+Name[ru]=Lagoon
+GenericName=Dynamic Island pill
+GenericName[ru]=Остров-пилюля Dynamic Island
+Comment=Dynamic Island pill for Linux: music, timer, weather and more
+Comment[ru]=Остров-пилюля для Linux: музыка, таймер, погода и другое
 Exec=lagoon
 Icon=lagoon
 Categories=Utility;
+Keywords=dynamic island;music;timer;weather;остров;музыка;таймер;погода;
 Terminal=false
 StartupWMClass=Lagoon
 EOF
 
-cp AppDir/lagoon-linux.png "$STAGE/usr/share/icons/hicolor/256x256/apps/lagoon.png"
+cp Lagoon.Linux/Assets/icon.png "$STAGE/usr/share/icons/hicolor/256x256/apps/lagoon.png"
+# AppStream metainfo: без него Центр приложений Ubuntu показывает серый круг,
+# «Неизвестный издатель», лицензию unknown и русское описание как «????»
+cp packaging/io.github.morstq1.lagoon.metainfo.xml "$STAGE/usr/share/metainfo/"
 cp Lagoon.Linux/LICENSE "$STAGE/usr/share/doc/lagoon/copyright"
 
 INSTALLED_KB="$(du -sk "$STAGE" | cut -f1)"

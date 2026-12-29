@@ -45,7 +45,7 @@ public sealed class MediaService
 {
     private readonly object _lock = new();
     private Timer? _poll;
-    private bool _polling;
+    private int _polling;   // 0/1, Interlocked: Refresh runs on background threads only
 
     private string _title = "", _artist = "", _source = "", _appId = "", _album = "", _artUrl = "";
     private LegacyPlayers.Track? _legacy;
@@ -70,7 +70,7 @@ public sealed class MediaService
     public void Choose(string appId)
     {
         _chosen = appId;
-        Refresh();
+        RefreshSoon();
     }
 
     /// <summary>The next session after the one shown (wraps around).</summary>
@@ -112,8 +112,15 @@ public sealed class MediaService
         return Task.CompletedTask;
     }
 
-    /// <summary>Call ~once a second: refreshes MPRIS and picks up title-only players when nothing modern plays.</summary>
-    public void PollLegacy() => Refresh();
+    /// <summary>
+    /// Call ~once a second: refreshes MPRIS and picks up title-only players when nothing
+    /// modern plays. The work itself (playerctl over D-Bus, up to its 4 s timeout) runs on a
+    /// background thread — this is called from the island's UI tick, and a hung playerctl
+    /// there froze the whole island (clock included) for seconds at a time on GNOME.
+    /// </summary>
+    public void PollLegacy() => RefreshSoon();
+
+    private void RefreshSoon() => _ = Task.Run(Refresh);
 
     private sealed record Row(string Player, string Status, string Title, string Artist, string Album,
         long PositionUs, long LengthUs, string ArtUrl, string Loop);
@@ -140,8 +147,7 @@ public sealed class MediaService
 
     private void Refresh()
     {
-        if (_polling) return;
-        _polling = true;
+        if (Interlocked.Exchange(ref _polling, 1) == 1) return;
         try
         {
             var rows = ReadRows();
@@ -193,7 +199,7 @@ public sealed class MediaService
             if (changed) Changed?.Invoke();
         }
         catch (Exception ex) { Log.Error("media: refresh", ex); }
-        finally { _polling = false; }
+        finally { Interlocked.Exchange(ref _polling, 0); }
     }
 
     private TimeSpan CurrentPositionLocked()

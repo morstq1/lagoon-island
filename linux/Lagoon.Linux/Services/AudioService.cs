@@ -42,22 +42,34 @@ public sealed class AudioService
 
     internal sealed record Session(int Id, string Name, int Pid, float Volume, bool Muted, bool Corked);
 
-    private List<Session>? _sessionsCache;
+    private volatile List<Session>? _sessionsCache;
     private long _sessionsAt;
-    private readonly object _sessionsLock = new();
+    private int _sessionsBusy;
 
+    /// <summary>
+    /// Stale-while-revalidate: callers include the UI tick (volume slider refresh every
+    /// second), and a synchronous `pactl list` (4 s timeout, lock held) froze the island
+    /// whenever PipeWire was slow. The last list is returned at once; a background probe
+    /// refreshes it at most once a second.
+    /// </summary>
     private List<Session> SinkInputs()
     {
-        lock (_sessionsLock)
+        long now = Environment.TickCount64;
+        if (now - Interlocked.Read(ref _sessionsAt) >= 1000
+            && Interlocked.Exchange(ref _sessionsBusy, 1) == 0)
         {
-            if (_sessionsCache != null && Environment.TickCount64 - _sessionsAt < 1000) return _sessionsCache;
-            _sessionsCache = ListStreams("sink-inputs");
-            _sessionsAt = Environment.TickCount64;
-            return _sessionsCache;
+            Interlocked.Exchange(ref _sessionsAt, now);
+            _ = Task.Run(() =>
+            {
+                try { _sessionsCache = ListStreams("sink-inputs"); }
+                catch { /* keep the last list */ }
+                finally { Interlocked.Exchange(ref _sessionsBusy, 0); }
+            });
         }
+        return _sessionsCache ?? [];
     }
 
-    private void InvalidateSessions() { lock (_sessionsLock) _sessionsCache = null; }
+    private void InvalidateSessions() => Interlocked.Exchange(ref _sessionsAt, 0);
 
     /// <summary>Parse `pactl list sink-inputs` / `source-outputs` (pure, unit-tested).</summary>
     internal static List<Session> ParseStreamText(string text)
@@ -287,10 +299,28 @@ public sealed class AudioService
 
     private (float Volume, bool Muted)? _masterCache;
     private long _masterAt;
+    private int _masterBusy;
 
+    /// <summary>Same stale-while-revalidate as the sessions: UI callers never wait on pactl.</summary>
     private (float Volume, bool Muted) ReadMaster()
     {
-        if (_masterCache != null && Environment.TickCount64 - _masterAt < 500) return _masterCache.Value;
+        long now = Environment.TickCount64;
+        if (now - Interlocked.Read(ref _masterAt) >= 500
+            && Interlocked.Exchange(ref _masterBusy, 1) == 0)
+        {
+            Interlocked.Exchange(ref _masterAt, now);
+            _ = Task.Run(() =>
+            {
+                try { _masterCache = ReadMasterNow(); }
+                catch { /* keep the last value */ }
+                finally { Interlocked.Exchange(ref _masterBusy, 0); }
+            });
+        }
+        return _masterCache ?? (-1, false);
+    }
+
+    private (float Volume, bool Muted) ReadMasterNow()
+    {
         float volume = -1;
         bool muted = false;
         if (LinuxEnv.Has("pactl"))
@@ -308,9 +338,7 @@ public sealed class AudioService
             if (v.Ok && m.Success) volume = float.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
             muted = v.Out.Contains("MUTED", StringComparison.OrdinalIgnoreCase);
         }
-        _masterCache = (volume, muted);
-        _masterAt = Environment.TickCount64;
-        return _masterCache.Value;
+        return (volume, muted);
     }
 
     /// <summary>The volume of the speakers (0..1); -1 when there are none.</summary>
@@ -320,13 +348,17 @@ public sealed class AudioService
         set
         {
             value = Math.Clamp(value, 0f, 1f);
-            if (LinuxEnv.Has("pactl"))
-                LinuxEnv.Run("pactl", ["set-sink-volume", "@DEFAULT_SINK@",
-                    ((int)Math.Round(value * 100)).ToString(CultureInfo.InvariantCulture) + "%"], 3000);
-            else if (LinuxEnv.Has("wpctl"))
-                LinuxEnv.Run("wpctl", ["set-volume", "@DEFAULT_AUDIO_SINK@",
-                    value.ToString("0.00", CultureInfo.InvariantCulture)], 3000);
-            _masterCache = null;
+            _masterCache = (value, _masterCache?.Muted ?? false);   // the slider shows it now
+            _ = Task.Run(() =>
+            {
+                if (LinuxEnv.Has("pactl"))
+                    LinuxEnv.Run("pactl", ["set-sink-volume", "@DEFAULT_SINK@",
+                        ((int)Math.Round(value * 100)).ToString(CultureInfo.InvariantCulture) + "%"], 3000);
+                else if (LinuxEnv.Has("wpctl"))
+                    LinuxEnv.Run("wpctl", ["set-volume", "@DEFAULT_AUDIO_SINK@",
+                        value.ToString("0.00", CultureInfo.InvariantCulture)], 3000);
+                Interlocked.Exchange(ref _masterAt, 0);
+            });
         }
     }
 
@@ -335,23 +367,30 @@ public sealed class AudioService
         get => ReadMaster().Muted;
         set
         {
-            if (LinuxEnv.Has("pactl"))
-                LinuxEnv.Run("pactl", ["set-sink-mute", "@DEFAULT_SINK@", value ? "1" : "0"], 3000);
-            else if (LinuxEnv.Has("wpctl"))
-                LinuxEnv.Run("wpctl", ["set-mute", "@DEFAULT_AUDIO_SINK@", value ? "1" : "0"], 3000);
-            _masterCache = null;
+            _ = Task.Run(() =>
+            {
+                if (LinuxEnv.Has("pactl"))
+                    LinuxEnv.Run("pactl", ["set-sink-mute", "@DEFAULT_SINK@", value ? "1" : "0"], 3000);
+                else if (LinuxEnv.Has("wpctl"))
+                    LinuxEnv.Run("wpctl", ["set-mute", "@DEFAULT_AUDIO_SINK@", value ? "1" : "0"], 3000);
+                Interlocked.Exchange(ref _masterAt, 0);
+            });
         }
     }
 
     public void SetVolume(string appId, float value)
     {
         value = Math.Clamp(value, 0f, 1f);
-        var s = FindSession(appId);
+        var s = FindSession(appId);   // cache read, never blocks
         if (s != null)
         {
-            LinuxEnv.Run("pactl", ["set-sink-input-volume", s.Id.ToString(),
-                ((int)Math.Round(value * 100)).ToString(CultureInfo.InvariantCulture) + "%"], 3000);
-            InvalidateSessions();
+            int id = s.Id;
+            _ = Task.Run(() =>
+            {
+                LinuxEnv.Run("pactl", ["set-sink-input-volume", id.ToString(),
+                    ((int)Math.Round(value * 100)).ToString(CultureInfo.InvariantCulture) + "%"], 3000);
+                InvalidateSessions();
+            });
         }
         else Master = value;
     }

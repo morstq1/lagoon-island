@@ -491,15 +491,20 @@ public partial class MainWindow
 
     private void SetCleanDesktop(bool on)
     {
-        if (on && !_settings.CleanDesktop)
-        {
-            // remember the user's own choices, to give exactly them back later
-            _settings.TaskbarWasAutoHide = CleanDesktop.TaskbarAutoHide;
-            _settings.IconsWereVisible = CleanDesktop.IconsVisible;
-        }
+        bool remember = on && !_settings.CleanDesktop;
         _settings.CleanDesktop = on;
         _settings.Save();
-        CleanDesktop.Apply(on, _settings.TaskbarWasAutoHide, _settings.IconsWereVisible);
+        // reading the desktop's own choices is gsettings work: background, then apply
+        Task.Run(() =>
+        {
+            if (remember)
+            {
+                _settings.TaskbarWasAutoHide = CleanDesktop.TaskbarAutoHide;
+                _settings.IconsWereVisible = CleanDesktop.IconsVisible;
+                _settings.Save();
+            }
+            CleanDesktop.Apply(on, _settings.TaskbarWasAutoHide, _settings.IconsWereVisible);
+        });
         CleanDesktopSwitch.IsChecked = on;
         ShowToastIfCompact("", on ? L.T("Чистый рабочий стол включён") : L.T("Значки рабочего стола вернулись"));
     }

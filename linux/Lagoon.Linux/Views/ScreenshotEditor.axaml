@@ -5,7 +5,7 @@
         Title="Скриншот — Lagoon"
         SystemDecorations="None" TransparencyLevelHint="Transparent" Background="Transparent"
         CanResize="False" WindowStartupLocation="CenterScreen" Topmost="True"
-        FontFamily="Segoe UI Variable Text, Segoe UI, Inter, DejaVu Sans, sans-serif" Foreground="{DynamicResource Fg}"
+        FontFamily="Inter, Segoe UI Variable Text, Segoe UI, DejaVu Sans, sans-serif" Foreground="{DynamicResource Fg}"
         SizeToContent="WidthAndHeight">
 
   <Border Margin="20" CornerRadius="26" Background="{DynamicResource IslandBg}"

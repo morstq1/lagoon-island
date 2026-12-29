@@ -92,9 +92,11 @@ public partial class MainWindow
             UseShellExecute = false,
             CreateNoWindow = true,
         }) ?? throw new InvalidOperationException(file + " не запустился");
-        string outp = p.StandardOutput.ReadToEnd();
-        p.WaitForExit(3000);
-        return outp;
+        // read with a deadline: ReadToEnd first would wait forever on a hung pactl
+        var read = p.StandardOutput.ReadToEndAsync();
+        if (!read.Wait(3000)) { try { p.Kill(true); } catch { } return ""; }
+        p.WaitForExit(1000);
+        return read.Result;
     }
 
     private void OnVolumeLinux(float vol, bool mute, bool first)

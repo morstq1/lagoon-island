@@ -17,9 +17,9 @@
 
     <FontFamily x:Key="IconFont">avares://Lagoon/Assets/LagoonIcons.ttf#Lagoon Icons, Segoe Fluent Icons, Segoe MDL2 Assets, DejaVu Sans, sans-serif</FontFamily>
 
-    <FontFamily x:Key="SymbolFont">Segoe UI Symbol, Noto Sans Symbols 2, DejaVu Sans, sans-serif</FontFamily>
+    <FontFamily x:Key="SymbolFont">Noto Sans Symbols 2, Segoe UI Symbol, DejaVu Sans, sans-serif</FontFamily>
 
-    <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI, Inter, DejaVu Sans, sans-serif</FontFamily>
+    <FontFamily x:Key="DisplayFont">Inter, Segoe UI Variable Display, Segoe UI, DejaVu Sans, sans-serif</FontFamily>
 
 <!-- Theme brushes: replaced at runtime by Theme.Apply (dark/light + island colour). -->
 
@@ -496,7 +496,7 @@
 
     <ControlTheme x:Key="{x:Type ContextMenu}" TargetType="ContextMenu">
       <Setter Property="Foreground" Value="#FFFFFFFF"/>
-      <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI, Inter, DejaVu Sans, sans-serif"/>
+      <Setter Property="FontFamily" Value="Inter, Segoe UI Variable Text, Segoe UI, DejaVu Sans, sans-serif"/>
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="Grid.IsSharedSizeScope" Value="True"/>
       <Setter Property="Template">
