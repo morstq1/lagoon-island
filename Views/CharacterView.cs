@@ -30,7 +30,7 @@ public sealed partial class CharacterView : FrameworkElement
         ("mushroom", L.T("Грибочек")), ("cactus", L.T("Кактус")), ("alien", L.T("Пришелец")), ("bat", L.T("Летучая мышь")),
         ("moon", L.T("Луна")), ("sun", L.T("Солнышко")), ("flame", L.T("Огонёк")), ("drop", L.T("Капелька")),
         ("heart", L.T("Сердечко")), ("pumpkin", L.T("Тыква")),
-        // 3.1.0: four more, drawn in code like the rest (40 characters in all)
+        // 3.1.0: four more, drawn in code like the rest (41 characters in all)
         ("turtle", L.T("Черепашка")), ("whale", L.T("Кит")), ("snail", L.T("Улитка")), ("rocket", L.T("Ракета")),
         // nobody at all: the pill is just the clock (and the gap closes)
         ("none", L.T("Без персонажа")),

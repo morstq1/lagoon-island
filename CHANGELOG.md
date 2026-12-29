@@ -12,7 +12,7 @@ All notable changes to Lagoon. Русская версия каждого пун
 - **Desktop snow:** seasonal snow falls over the whole desktop (click-through, light on the CPU, calmer in Lite graphics), beside the garland in the seasonal settings.
 - **Widgets:** Alt+click a widget, or click it in edit mode, to cycle its size; the calculator, month and world clock now take all six sizes.
 - **Script line:** your scripts (the scripts folder or files you add: .bat/.ps1/.py/programs) print a line and the island shows it — in Settings → Script and in the folded pill, on an interval, with a timeout. An honest take on plugins.
-- **Four new characters** (40 in all): turtle, whale, snail and rocket, drawn in code like the rest.
+- **Four new characters** (41 in all): turtle, whale, snail and rocket, drawn in code like the rest.
 - **Axel Keys, really integrated:** Axel Keys now signals the island when it fixes a typo, layout or spacing — the island shows a short note crediting Axel Keys (never your text), knows whether it is on, paused or closed, and Lagoon's own fixing rests exactly while Axel Keys is on. Settings → Supported programs shows its icon, author (Axel), live status, a switch for the notes, and buttons: Download, Site, Telegram, TikTok.
 
 - **Образы внешнего вида:** Обычный / Работа / Игра / Вечер — готовые наборы темы, шрифта и размера часов, формы острова и обложки, рамки, персонажа и плотности, карточками-превью в Настройки → Внешний вид. Выбор вручную или автоматически: Игра — при полноэкранном приложении, Работа — в будни с 9 до 18, Вечер — после заката (или с 19:00), иначе Обычный. Авто выключается; ручной выбор главнее.
@@ -23,7 +23,7 @@ All notable changes to Lagoon. Русская версия каждого пун
 - **Снег на рабочий стол:** сезонный снег падает поверх всего рабочего стола (клики проходят сквозь, нагрузка небольшая, в облегчённой графике спокойнее) — рядом с гирляндой в сезонных настройках.
 - **Виджеты:** Alt+клик по виджету или клик в режиме редактирования меняет размер по кругу; калькулятор, месяц и мировое время теперь берут все шесть размеров.
 - **Скрипт-строка:** ваши скрипты (папка скриптов или добавленные файлы: .bat/.ps1/.py/программы) печатают строку — остров её показывает, в Настройки → Скрипт и в свёрнутой пилюле, по интервалу и с таймаутом. Честный аналог плагинов.
-- **Четыре новых персонажа** (всего 40): черепашка, кит, улитка и ракета, нарисованы кодом, как остальные.
+- **Четыре новых персонажа** (всего 41): черепашка, кит, улитка и ракета, нарисованы кодом, как остальные.
 - **Axel Keys, настоящая интеграция:** Axel Keys теперь сообщает острову, когда исправила опечатку, раскладку или пробелы, — остров показывает короткую плашку с подписью Axel Keys (ваш текст не передаётся), знает, включена она, на паузе или закрыта, а собственные исправления Lagoon отдыхают ровно пока Axel Keys включена. В Настройки → Поддерживаемые программы — её значок, автор (Axel), живой статус, тумблер плашек и кнопки: Скачать, Сайт, Telegram, TikTok.
 
 ## 3.0.1 — 2026-12-29

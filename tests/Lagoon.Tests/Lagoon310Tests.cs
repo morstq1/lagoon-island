@@ -69,7 +69,7 @@ public class LookPresetTests
     public void FortyCharacters()
     {
         var real = CharacterView.All.Where(c => c.Id != "none").ToArray();
-        Assert.Equal(40, real.Length);
+        Assert.Equal(41, real.Length);
         Assert.Equal(real.Length, real.Select(c => c.Id).Distinct().Count());
         foreach (var id in new[] { "turtle", "whale", "snail", "rocket" })
             Assert.Contains(real, c => c.Id == id);
