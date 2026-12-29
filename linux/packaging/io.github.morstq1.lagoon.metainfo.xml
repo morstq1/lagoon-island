@@ -37,6 +37,12 @@
   </keywords>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="3.0.2" date="2026-12-29">
+      <description>
+        <p>The edge curtain now swipes away with a natural fast motion, grabbed anywhere on the island, like on Windows.</p>
+        <p xml:lang="ru">Шторка у края теперь смахивается обычным быстрым движением, хватать можно где угодно на острове, как на Windows.</p>
+      </description>
+    </release>
     <release version="3.0.1" date="2026-12-29">
       <description>
         <p>Fixes the island freezing on GNOME, restores Windows-like text, and gives the App Center a proper page.</p>

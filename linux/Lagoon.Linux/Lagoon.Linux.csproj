@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Lagoon</RootNamespace>
     <AssemblyName>Lagoon</AssemblyName>
-    <Version>3.0.1</Version>
+    <Version>3.0.2</Version>
     <Product>Lagoon</Product>
     <Description>Lagoon — островок сверху экрана для Linux: музыка, слова песен, погода, таймеры, скриншоты, чат и многое другое. Порт Windows-версии на Avalonia.</Description>
     <Copyright>Copyright (c) 2026 morstq, MIT License</Copyright>

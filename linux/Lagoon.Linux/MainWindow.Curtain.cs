@@ -166,17 +166,18 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// A finished sideways drag of the pill: tuck, spring back, or an ordinary
-    /// move. Returns true when the curtain handled the release.
+    /// A finished sideways drag of the island — pill or expanded, grabbed
+    /// anywhere (controls were filtered at press): tuck, spring back, or an
+    /// ordinary move. Returns true when the curtain handled the release.
     /// </summary>
     private bool CurtainDragReleased(Vector velocity)
     {
-        if (!_settings.CurtainEnabled || _curtained || _hidden || _mode != Mode.Compact) return false;
+        if (!_settings.CurtainEnabled || _curtained || _hidden || _mode == Mode.Claude) return false;
         var d = CursorDip() - _pressCursor;
         var mon = CurtainMonitor();
         int edge = CurtainEdgeSign;
-        double edgeX = edge > 0 ? mon.X + mon.Width : mon.X;
-        var outcome = CurtainGesture.Decide(d.X, d.Y, velocity.X, CursorDip().X, edgeX, edge);
+        double edgeGap = edge > 0 ? mon.X + mon.Width - (Left + Width) : Left - mon.X;
+        var outcome = CurtainGesture.Decide(d.X, d.Y, velocity.X, edgeGap, edge);
         switch (outcome)
         {
             case CurtainGesture.Outcome.Tuck:

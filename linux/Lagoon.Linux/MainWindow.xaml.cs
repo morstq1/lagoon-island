@@ -4277,6 +4277,10 @@ var pngImage = bmp;
             _justDragged = true;
             Dispatcher.UIThread.BeginInvoke(() => _justDragged = false, DispatcherPriority.Background);
 
+            // the release point itself joins the velocity samples: at a fast
+            // flick the last move event can lag behind the hand
+            _samples.Add((DateTime.Now, CursorDip()));
+            if (_samples.Count > 16) _samples.RemoveAt(0);
             var v = CursorVelocity();
             // sideways swipe out through the curtain edge tucks the island away;
             // a weak one springs back to where it was grabbed

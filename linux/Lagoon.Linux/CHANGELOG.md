@@ -2,6 +2,14 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 3.0.2 — 2026-12-29
+
+- **The curtain swipes like on Windows:** grab the island anywhere — pill or expanded — and swipe sideways with a natural fast motion; it tucks behind the edge card wherever the hand lets go. Before, the island had to be dragged to the very screen edge and only the compact pill could be grabbed, so a normal swipe just sprang back. A failed flick still springs home, and a slow short drag is still ordinary repositioning.
+
+### По-русски
+
+- **Шторка смахивается как на Windows:** хватай остров где угодно — пилюлю или развёрнутый — и смахивай вбок обычным быстрым движением; остров уйдёт за карточку у края, где бы рука ни отпустила. Раньше остров надо было дотащить до самого края экрана, а хватать можно было только свёрнутую пилюлю, поэтому обычное смахивание просто отпружинивало обратно. Неудавшийся взмах по-прежнему возвращается домой, а медленное короткое перетаскивание — обычное перемещение.
+
 ## 3.0.1 — 2026-12-29
 
 - **The island no longer freezes on GNOME:** media (playerctl), volume (pactl), portal and gsettings probes all run in the background now — none of them can hold the UI thread, so the clock, hover and the right-click menu keep answering even when D-Bus or PipeWire is slow.

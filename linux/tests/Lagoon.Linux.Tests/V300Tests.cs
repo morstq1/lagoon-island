@@ -11,19 +11,29 @@ public class V300Tests
     // ---------------------------------------------------------------- curtain
 
     [Theory]
-    // dx, dy, velX, cursorX, edgeX, edge, expected
-    [InlineData(200, 10, 0, 1918, 1920, 1, CurtainGesture.Outcome.Tuck)]        // dragged to the edge
-    [InlineData(200, 10, 1200, 900, 1920, 1, CurtainGesture.Outcome.Tuck)]      // flicked out
-    [InlineData(200, 10, 100, 900, 1920, 1, CurtainGesture.Outcome.SpringBack)] // weak swipe
-    [InlineData(50, 5, 2000, 1919, 1920, 1, CurtainGesture.Outcome.Move)]       // too short
-    [InlineData(200, 200, 2000, 1919, 1920, 1, CurtainGesture.Outcome.Move)]    // diagonal
-    [InlineData(-200, 10, -1200, 100, 0, -1, CurtainGesture.Outcome.Tuck)]      // left edge flick
-    [InlineData(-200, 10, 0, 3, 0, -1, CurtainGesture.Outcome.Tuck)]            // left edge reached
-    [InlineData(-200, 10, -100, 900, 0, -1, CurtainGesture.Outcome.SpringBack)]
-    [InlineData(-200, 10, -2000, 900, 1920, 1, CurtainGesture.Outcome.Move)]    // wrong way
-    public void CurtainDecide(double dx, double dy, double vel, double cursor, double edgeX, int edge,
+    // dx, dy, velX, edgeGap, edge, expected — Windows 3.0.1 parity thresholds
+    [InlineData(70, 5, 700, 800, 1, CurtainGesture.Outcome.Tuck)]        // natural swipe mid-screen
+    [InlineData(200, 10, 100, 800, 1, CurtainGesture.Outcome.Tuck)]      // long push, even slowly
+    [InlineData(80, 5, 100, 10, 1, CurtainGesture.Outcome.Tuck)]         // shorter push ending at the edge
+    [InlineData(50, 5, 400, 800, 1, CurtainGesture.Outcome.SpringBack)]  // failed flick springs home
+    [InlineData(80, 5, 100, 800, 1, CurtainGesture.Outcome.Move)]        // slow short drag: repositioning
+    [InlineData(30, 5, 2000, 10, 1, CurtainGesture.Outcome.Move)]        // too short: a nudge
+    [InlineData(200, 200, 2000, 10, 1, CurtainGesture.Outcome.Move)]     // diagonal
+    [InlineData(-70, 5, -700, 800, -1, CurtainGesture.Outcome.Tuck)]     // left edge mirror swipe
+    [InlineData(-200, 10, -100, 800, -1, CurtainGesture.Outcome.Tuck)]   // left edge long push
+    [InlineData(-200, 10, -2000, 800, 1, CurtainGesture.Outcome.Move)]   // wrong way
+    public void CurtainDecide(double dx, double dy, double vel, double edgeGap, int edge,
         CurtainGesture.Outcome expected) =>
-        Assert.Equal(expected, CurtainGesture.Decide(dx, dy, vel, cursor, edgeX, edge));
+        Assert.Equal(expected, CurtainGesture.Decide(dx, dy, vel, edgeGap, edge));
+
+    [Theory]
+    [InlineData(false, 100, 18, 200, 36, 1, true)]    // pill body
+    [InlineData(true, 300, 200, 608, 462, 1, true)]   // expanded island body, not only the header
+    [InlineData(true, 10, 430, 608, 462, -1, true)]   // expanded, left edge
+    [InlineData(true, 700, 200, 608, 462, 1, false)]  // outside the island
+    [InlineData(false, 100, 18, 0, 36, 1, false)]     // degenerate size
+    public void CurtainGrabZone(bool expanded, double x, double y, double w, double h, int edge, bool expected) =>
+        Assert.Equal(expected, CurtainGesture.IsGrabZone(expanded, x, y, w, h, edge));
 
     [Theory]
     [InlineData(-60, 0, 1, true)]     // pulled far enough from the right edge
