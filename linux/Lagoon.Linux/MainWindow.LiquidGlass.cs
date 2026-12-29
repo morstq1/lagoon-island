@@ -177,7 +177,7 @@ public partial class MainWindow
         }
         if (_lens is not { } lens || w < 2 || h < 2) return;   // на Linux _lens всегда null
         double rr = Math.Min(Radius(h), Math.Min(w, h) / 2);
-        double bend = Services.GlassRim.Bend(h, _settings.GlassLensDepth, GlassOnBattery);
+        double bend = Services.GlassRim.Bend(h, _settings.GlassLens, _settings.GlassDepth, GlassOnBattery);
         double fringe = 2.2 * Services.GlassRim.Unit(_settings.GlassRainbow)
                         + 3.0 * Services.GlassRim.SpeedBoost(Math.Max(Math.Abs(_w.Velocity), Math.Abs(_h.Velocity)));
         lens.Geometry = new Point4D(w + 2 * band, h + 2 * band, band, rr);
@@ -204,7 +204,7 @@ public partial class MainWindow
 
         double cx = x0 + iw / 2, cy = ih / 2, bx = iw / 2, by = ih / 2;
         rr = Math.Min(rr, Math.Min(bx, by));
-        double band = Math.Max(3, Services.GlassRim.Bend(ih, _settings.GlassLensDepth, GlassOnBattery) * 1.05);
+        double band = Math.Max(3, Services.GlassRim.Bend(ih, _settings.GlassLens, _settings.GlassDepth, GlassOnBattery) * 1.05);
         double push = band * 0.9;                                       // how far the picture is pulled towards the rim
         double split = Services.GlassRim.RainbowSplit(_settings.GlassRainbow,
             Services.GlassRim.SpeedBoost(Math.Max(Math.Abs(_w.Velocity), Math.Abs(_h.Velocity))));

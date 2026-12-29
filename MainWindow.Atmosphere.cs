@@ -148,6 +148,8 @@ public partial class MainWindow
             if (NewYearOn && !_gameMode && !_fullscreenHidden) Fireworks(greet: true);
         }
         DayCardTick(now);
+        LookAutoTick();       // the auto look preset follows the hour / full screen (3.1.0)
+        UpdateDesktopSnow();  // desktop snow hides over a full-screen app, returns after
         UpdateAtmosphereTimer();
     }
 
@@ -334,6 +336,14 @@ public partial class MainWindow
         _settings.Save();
         RefreshNotifyRulesUi();
         Remeasure();
+    }
+
+    /// <summary>"Only the app, no text" (3.1.0): mirrored messages show no sender and no text.</summary>
+    private void NotifyHideText_Click(object sender, RoutedEventArgs e)
+    {
+        if (_settingsLoading) return;
+        _settings.NotifyHideText = NotifyHideTextSwitch.IsChecked == true;
+        _settings.Save();
     }
 
     private void NotifyQuietFrom_Click(object sender, RoutedEventArgs e)

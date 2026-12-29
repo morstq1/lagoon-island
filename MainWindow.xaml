@@ -1726,6 +1726,9 @@
                 </Border>
                   </StackPanel>
                   <StackPanel Tag="Внешний вид|&#xE790;" Visibility="Collapsed">
+                <!-- 3.1.0: look presets (образы) and the parts of the look, built in code -->
+                <StackPanel x:Name="LookHost"/>
+                <StackPanel x:Name="PartLookHost"/>
                 <Border Style="{StaticResource Tile}" Margin="0,0,0,7">
                   <StackPanel>
                     <TextBlock Style="{StaticResource Caption}" Text="ТЕМЫ"/>
@@ -1804,6 +1807,7 @@
                     </DockPanel>
                     <v:Scrubber x:Name="LiquidTintSlider" Minimum="0" Maximum="100" Step="5" Margin="0,4,0,8" ValueChanged="LiquidTint_ValueChanged"/>
                     <v:Scrubber x:Name="GlassLensSlider" Minimum="0" Maximum="100" Step="5" Margin="0,0,0,8" ValueChanged="GlassLens_ValueChanged"/>
+                    <v:Scrubber x:Name="GlassDepthSlider" Minimum="0" Maximum="100" Step="5" Margin="0,0,0,8" ValueChanged="GlassDepth_ValueChanged"/>
                     <v:Scrubber x:Name="GlassRainbowSlider" Minimum="0" Maximum="100" Step="5" Margin="0,0,0,8" ValueChanged="GlassRainbow_ValueChanged"/>
                     <v:Scrubber x:Name="GlassMatteSlider" Minimum="0" Maximum="100" Step="5" Margin="0,0,0,8" ValueChanged="GlassMatte_ValueChanged"/>
                     <CheckBox x:Name="FadeSwitch" Style="{StaticResource Switch}" Click="Fade_Click" Content="Прозрачный низ"/>
@@ -1831,7 +1835,8 @@
                     </DockPanel>
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"
                                Text="Гирлянда по краю пилюли, снег оседает на ней и осыпается от клика или встряхивания, иней по углам. По сезону — с 1 декабря по 15 января. Салют — 1 января в полночь; со статичным островом и облегчённой графикой всё рисуется неподвижно."/>
-                    <Button Style="{StaticResource GhostPill}" HorizontalAlignment="Left" Padding="12,6"
+                    <StackPanel x:Name="SnowHost" Margin="0,10,0,0"/>
+                    <Button Style="{StaticResource GhostPill}" HorizontalAlignment="Left" Padding="12,6" Margin="0,10,0,0"
                             Content="Запустить салют" Click="Fireworks_Click"
                             ToolTip="Тот самый, что будет 1 января в полночь, — проверить сейчас"/>
                   </StackPanel>
@@ -2159,6 +2164,8 @@
                     <CheckBox x:Name="KaraokeSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Слова песни прямо в острове (караоке)"/>
                     <CheckBox x:Name="NotifySwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Сообщения Telegram, Discord, Viber… на острове"/>
                     <CheckBox x:Name="NotifyAllSwitch" Style="{StaticResource Switch}" Click="Behavior_Click" Content="Уведомления всех приложений, не только мессенджеров"/>
+                    <CheckBox x:Name="NotifyHideTextSwitch" Style="{StaticResource Switch}" Click="NotifyHideText_Click" Content="Показывать только приложение, без текста"
+                              ToolTip="Остров покажет, от какого приложения сообщение, но не отправителя и не сам текст"/>
                     <TextBlock x:Name="NotifyHint" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,-4,0,8" Visibility="Collapsed"/>
                     <CheckBox x:Name="NotifyFlashSwitch" Style="{StaticResource Switch}" Click="NotifyRules_Click" Content="Вспышка края острова цветом приложения"
                               ToolTip="Край острова вспыхивает цветом приложения, от которого пришло уведомление"/>
@@ -2375,6 +2382,9 @@
                   </StackPanel>
                   <StackPanel Tag="Раскладка|&#xE8A9;" Visibility="Collapsed">
                     <StackPanel x:Name="LayoutHost"/>
+                  </StackPanel>
+                  <StackPanel Tag="Скрипт|&#xE756;" Visibility="Collapsed">
+                    <StackPanel x:Name="ScriptHost"/>
                   </StackPanel>
                   <StackPanel Tag="Проверка|&#xE9D9;" Visibility="Collapsed">
                     <StackPanel x:Name="CheckHost"/>

@@ -55,11 +55,20 @@ public static class GlassRim
     /// <summary>0…1 from a 0…100 slider, clamped.</summary>
     public static double Unit(int slider) => Math.Clamp(slider, 0, 100) / 100.0;
 
-    /// <summary>How far in from the rim the glass bends, px, for an island of height h.</summary>
-    public static double Bend(double height, int lensDepth, bool onBattery)
+    /// <summary>How far in from the rim the glass bends, px, for an island of height h (legacy combined slider).</summary>
+    public static double Bend(double height, int lensDepth, bool onBattery) =>
+        Bend(height, lensDepth, lensDepth, onBattery);
+
+    /// <summary>3.1.0: lens = how strongly the rim bends, depth = how far in the bend reaches.
+    /// Lens 0 turns the bend off; lens == depth == the old combined value reproduces the old look exactly,
+    /// so migrated settings do not change appearance.</summary>
+    public static double Bend(double height, int lens, int depth, bool onBattery)
     {
+        if (lens <= 0) return 0;
         double full = Math.Max(6, Math.Min(height * 0.4, 20));
-        double bend = full * (0.25 + 0.75 * Unit(lensDepth));
+        double bend = lens == depth
+            ? full * (0.25 + 0.75 * Unit(lens))
+            : full * (0.25 + 0.75 * Unit(depth)) * (0.35 + 0.65 * Unit(lens));
         return onBattery ? bend * 0.6 : bend;   // glass simplifies on battery
     }
 

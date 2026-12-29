@@ -1621,7 +1621,11 @@
                     </StackPanel>
                   </Button>
                 </DockPanel>
-                <v:RubberStack x:Name="SettingsNav" PillRadius="12"/>
+                <!-- 15 sections no longer fit the panel height: the nav scrolls
+                     instead of running under the Выйти row (3.1.0) -->
+                <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
+                  <v:RubberStack x:Name="SettingsNav" PillRadius="12"/>
+                </ScrollViewer>
               </DockPanel>
               <ScrollViewer x:Name="SettingsScroll" Grid.Column="1" Margin="16,0,0,0" VerticalScrollBarVisibility="Hidden">
                 <Grid x:Name="SettingsSections">
@@ -1795,6 +1799,7 @@
                     </DockPanel>
                     <v:Scrubber x:Name="LiquidTintSlider" Minimum="0" Maximum="100" Step="5" Margin="0,4,0,8" ValueChanged="LiquidTint_ValueChanged"/>
                     <v:Scrubber x:Name="GlassLensSlider" Minimum="0" Maximum="100" Step="5" Margin="0,0,0,8" ValueChanged="GlassLens_ValueChanged"/>
+                    <v:Scrubber x:Name="GlassDepthSlider" Minimum="0" Maximum="100" Step="5" Margin="0,0,0,8" ValueChanged="GlassDepth_ValueChanged"/>
                     <v:Scrubber x:Name="GlassRainbowSlider" Minimum="0" Maximum="100" Step="5" Margin="0,0,0,8" ValueChanged="GlassRainbow_ValueChanged"/>
                     <v:Scrubber x:Name="GlassMatteSlider" Minimum="0" Maximum="100" Step="5" Margin="0,0,0,8" ValueChanged="GlassMatte_ValueChanged"/>
                     <CheckBox x:Name="FadeSwitch" Theme="{StaticResource Switch}" Click="Fade_Click" Content="Прозрачный низ"/>

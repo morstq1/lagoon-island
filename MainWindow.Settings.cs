@@ -90,6 +90,9 @@ public partial class MainWindow
         }
 
         BuildLayoutPage();
+        BuildLookPage();
+        BuildScriptPage();
+        BuildSnowSwitch();
         BuildEventFxSettings();
         ApplyTabLayout();
         BuildCharacterGallery();
@@ -166,6 +169,11 @@ public partial class MainWindow
     private void RefreshSettingsPage()
     {
         RefreshCurtainSettings();
+        RefreshLookCards();
+        RefreshPartLook();
+        RefreshScriptPage();
+        RefreshSnowSwitch();
+        NotifyHideTextSwitch.IsChecked = _settings.NotifyHideText;
         RefreshAxelStatus();
         _settingsLoading = true;
         DarkSwitch.IsChecked = _settings.DarkTheme;

@@ -1373,9 +1373,10 @@ public static class LayoutSwitcher
         bool pairLayout = typedEnglish || lang == 0x19;
         var settings = Settings.Current;
         bool live = settings.LiveTranslateEnabled && !IsPasswordField(focus);
-        // Axel Keys running (and the hint on): its fixing owns the word, ours pauses
-        // so nothing is changed twice (Settings → Supported programs)
-        bool axelPaused = SupportedApps.OwnFixingPaused(settings.AxelHint, SupportedApps.AxelRunning());
+        // Axel Keys fixing (and the hint on): its fixing owns the word, ours pauses
+        // so nothing is changed twice. Since 3.1.0 the on/paused signal decides, so a
+        // paused Axel Keys hands the word back to Lagoon at once.
+        bool axelPaused = SupportedApps.OwnFixingPaused(settings.AxelHint, SupportedApps.AxelFixing());
         // the translator owns the text while it is on: T9 and the layout
         // switcher stand down instead of fighting it for the same sentences
         bool t9 = !live && !axelPaused && settings.T9Enabled && pairLayout && !IsPasswordField(focus);

@@ -226,10 +226,12 @@ public partial class MainWindow
         Add(WKey(Glyph("", 15), null, null, () => { if (typing && entry.Length > 1) entry = entry[..^1]; else entry = "0"; if (entry == "-") entry = "0"; Show(); }, kw, kh, name: L.T("Стереть")));
         Add(WKey("=", orange, Brushes.White, Equal, kw, kh));
 
-        var dock = new DockPanel();
+        var dock = new DockPanel { Width = 296, Height = 330 };
         DockPanel.SetDock(top, Dock.Top);
         dock.Children.Add(top); dock.Children.Add(keys);
-        body.Children.Add(dock);
+        // the whole calculator scales as one piece (3.1.0): all six sizes work,
+        // the keys simply get smaller with the card instead of being cut off
+        body.Children.Add(new Viewbox { Child = dock, Stretch = Stretch.Uniform });
         Show();
         return () => { };
     }
@@ -690,6 +692,12 @@ public partial class MainWindow
             var s = new StackPanel(); s.Children.Add(title); grid.Margin = new Thickness(0, 10, 0, 0); s.Children.Add(grid); s.Children.Add(events);
             body.Children.Add(s);
         }
+        else if (_buildSize == WidgetSize.Small)
+        {
+            // narrow card (S/T, 3.1.0): the month grid alone, no day panel beside it
+            var s = new StackPanel(); s.Children.Add(title); grid.Margin = new Thickness(0, 6, 0, 0); s.Children.Add(grid);
+            body.Children.Add(s);
+        }
         else
         {
             var weekday = W("", 12.5, FontWeights.SemiBold, red); var day = W("", 40, FontWeights.Light, null, big: true); day.Margin = new Thickness(-1, -6, 0, 0);
@@ -714,7 +722,7 @@ public partial class MainWindow
             var first = new DateTime(today.Year, today.Month, 1);
             int offset = ((int)first.DayOfWeek + 6) % 7;
             int days = DateTime.DaysInMonth(today.Year, today.Month), rows = (offset + days + 6) / 7 + 1;
-            double rh = big ? 34 : (SmallSide - 28) / 7.0;
+            double rh = big ? 34 : _buildSize == WidgetSize.Small ? (_buildTall ? 34 : 15.5) : (SmallSide - 28) / 7.0;
             for (int r = 0; r < rows; r++) grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(rh) });
             var busy = _calendar.Upcoming(31).Select(e => e.Start.Date).ToHashSet();
             var names = Loc.Culture.DateTimeFormat.AbbreviatedDayNames;

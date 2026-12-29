@@ -2,6 +2,30 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 3.1.0 — 2026-12-29
+
+- **Look presets (образы):** Normal / Work / Game / Evening — ready-made sets of theme, clock font and size, island shape, cover shape, frame, character and density, as preview cards in Settings → Appearance. Pick by hand, or let the island choose: Game in a full-screen app, Work on weekday daytimes (9–18), Evening after sunset (or 19:00), otherwise Normal. Auto can be switched off; a hand pick wins.
+- **Alt+click on a part** opens that part's settings: clock → clock font and size, character → character, cover → cover shape (rounded / circle / record), frame or edge → frame colour and thickness, weather → weather, tabs → layout. Island shape (capsule / soft / strict) sits with them; everything applies to the pill and the open island.
+- **Liquid glass, four sliders:** Lens (refraction strength), Depth (width of the bending zone at the rim), Rainbow and Matte — lens and depth were one slider before; old settings migrate with the picture unchanged.
+- **Second island:** while music plays, a running timer or pomodoro sits in its own little pill beside the island; a click opens the timer.
+- **Hide message text:** a switch shows only the app a message came from — no sender, no text, on the island or in the kept copy.
+- **Desktop snow:** seasonal snow falls over the whole desktop (click-through, light on the CPU, calmer in Lite graphics), beside the garland in the seasonal settings.
+- **Widgets:** Alt+click a widget, or click it in edit mode, to cycle its size; the calculator, month and world clock now take all six sizes.
+- **Script line:** your scripts (the scripts folder or files you add: .bat/.ps1/.py/programs) print a line and the island shows it — in Settings → Script and in the folded pill, on an interval, with a timeout. An honest take on plugins.
+- **Four new characters** (40 in all): turtle, whale, snail and rocket, drawn in code like the rest.
+- **Axel Keys, really integrated:** Axel Keys now signals the island when it fixes a typo, layout or spacing — the island shows a short note crediting Axel Keys (never your text), knows whether it is on, paused or closed, and Lagoon's own fixing rests exactly while Axel Keys is on. Settings → Supported programs shows its icon, author (Axel), live status, a switch for the notes, and buttons: Download, Site, Telegram, TikTok.
+
+- **Образы внешнего вида:** Обычный / Работа / Игра / Вечер — готовые наборы темы, шрифта и размера часов, формы острова и обложки, рамки, персонажа и плотности, карточками-превью в Настройки → Внешний вид. Выбор вручную или автоматически: Игра — при полноэкранном приложении, Работа — в будни с 9 до 18, Вечер — после заката (или с 19:00), иначе Обычный. Авто выключается; ручной выбор главнее.
+- **Alt+клик по части острова** открывает настройки именно этой части: часы — шрифт и размер часов, персонаж — персонаж, обложка — форма обложки (скруглённая / круг / пластинка), рамка или край — цвет и толщина рамки, погода — погода, вкладки — раскладка. Рядом форма острова (капсула / мягкая / строгая); всё применяется к пилюле и открытому острову.
+- **Жидкое стекло, четыре параметра:** Линза (сила преломления), Глубина (ширина зоны у края), Радуга и Матовость — раньше линза и глубина были одним ползунком; старые настройки переносятся без изменения картинки.
+- **Второй остров:** пока играет музыка, таймер или помодоро сидит отдельной пилюлей рядом с островом; клик открывает таймер.
+- **Скрывать текст сообщений:** тумблер показывает только приложение, от которого пришло сообщение, — без отправителя и текста, и на острове, и в сохранённой копии.
+- **Снег на рабочий стол:** сезонный снег падает поверх всего рабочего стола (клики проходят сквозь, нагрузка небольшая, в облегчённой графике спокойнее) — рядом с гирляндой в сезонных настройках.
+- **Виджеты:** Alt+клик по виджету или клик в режиме редактирования меняет размер по кругу; калькулятор, месяц и мировое время теперь берут все шесть размеров.
+- **Скрипт-строка:** ваши скрипты (папка скриптов или добавленные файлы: .bat/.ps1/.py/программы) печатают строку — остров её показывает, в Настройки → Скрипт и в свёрнутой пилюле, по интервалу и с таймаутом. Честный аналог плагинов.
+- **Четыре новых персонажа** (всего 40): черепашка, кит, улитка и ракета, нарисованы кодом, как остальные.
+- **Axel Keys, настоящая интеграция:** Axel Keys теперь сообщает острову, когда исправила опечатку, раскладку или пробелы, — остров показывает короткую плашку с подписью Axel Keys (ваш текст не передаётся), знает, включена она, на паузе или закрыта, а собственные исправления Lagoon отдыхают ровно пока Axel Keys включена. В Настройки → Поддерживаемые программы — её значок, автор (Axel), живой статус, тумблер плашек и кнопки: Скачать, Сайт, Telegram, TikTok.
+
 ## 3.0.1 — 2026-12-29
 
 - **Curtain swipe fixed:** a natural swipe of the pill to the right now hides the island behind the edge card. 3.0.0 demanded dragging the island all the way to the screen edge before letting go, and the open island could only be grabbed by its header or side strip — so an ordinary swipe just sprang back. Now the island can be grabbed anywhere (buttons and sliders still drag normally), a quick swipe or a long push hides it wherever the hand lets go, and a slow short drag still just moves the island.

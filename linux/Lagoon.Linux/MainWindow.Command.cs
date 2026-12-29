@@ -222,8 +222,8 @@ public partial class MainWindow
         {
             var cmd = q[1..].Trim();
             if (cmd.Length > 0)
-                list.Add(new CommandItem(L.F("Выполнить: {0}", cmd), "cmd", "",
-                    () => Process.Start(new ProcessStartInfo("cmd.exe", "/k " + cmd) { UseShellExecute = true })));
+                list.Add(new CommandItem(L.F("Выполнить: {0}", cmd), "sh", "",
+                    () => Services.SafeShell.RunInTerminal(cmd)));
             return list;
         }
 

@@ -375,8 +375,9 @@ public partial class MainWindow
         double full = DockedNow && _settings.NotchBlack ? Math.Min(h / 2, h <= 60 ? 24 : 44)
                     : DockedNow ? Math.Min(h / 2, h <= 60 ? 15 : 28)
                     : Math.Min(h / 2, 32);   // 32: Morph island's largest radius
-        // the user's choice, from a pill down to nearly square corners
-        return Math.Max(Math.Min(4, h / 2), full * Math.Clamp(_settings.Roundness, 0, 100) / 100.0);
+        // the user's choice, from a pill down to nearly square corners;
+        // 3.1.0 island shape (capsule / soft / strict) scales it further
+        return Math.Max(Math.Min(4, h / 2), full * Math.Clamp(_settings.Roundness, 0, 100) / 100.0 * IslandShapeFactor);
     }
 
     /// <summary>

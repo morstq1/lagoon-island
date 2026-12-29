@@ -61,9 +61,11 @@ public sealed class Settings
     public bool CurtainHidden { get; set; }
     /// <summary>Monitor (device name) the curtain card belongs to; "" = wherever the island is.</summary>
     public string CurtainMonitor { get; set; } = "";
-    /// <summary>Axel Keys hint (Settings → Supported programs): while it runs, Lagoon's own
+    /// <summary>Axel Keys hint (Settings → Supported programs): while it fixes, Lagoon's own
     /// layout/typo fixing pauses so a word is never changed twice.</summary>
     public bool AxelHint { get; set; } = true;
+    /// <summary>Show a short island note when Axel Keys fixes something (the kind only, never the text).</summary>
+    public bool AxelShowFixes { get; set; } = true;
     /// <summary>Smart input: a small hint pill by the island after a layout/typo fix.</summary>
     public bool SmartInputHints { get; set; } = true;
 
@@ -294,10 +296,41 @@ public sealed class Settings
     /// <summary>Island motion (expressive style): "expressive" springs with overshoot, "calm" critically
     /// damped, "off" no morph animation at all. Empty = follow the older Bouncy switch.</summary>
     public string MotionMode { get; set; } = "";
-    /// <summary>Liquid glass rim: lens depth, rainbow fringe and matte blur, 0…100 each.</summary>
+    /// <summary>Liquid glass rim before 3.1.0: lens and depth were one slider. Kept so old
+    /// files migrate (both new sliders take this value) and old builds still read a value.</summary>
     public int GlassLensDepth { get; set; } = 60;
+    /// <summary>Линза: how strongly the rim refracts, 0…100. -1 = not set yet (migrate from GlassLensDepth).</summary>
+    public int GlassLens { get; set; } = -1;
+    /// <summary>Глубина: how wide the bending zone at the rim is, 0…100. -1 = migrate as above.</summary>
+    public int GlassDepth { get; set; } = -1;
     public int GlassRainbow { get; set; } = 50;
     public int GlassMatte { get; set; } = 50;
+
+    // look presets and the parts of the look (3.1.0)
+    /// <summary>The look preset picked by hand ("normal"/"work"/"game"/"evening", "" = none picked).</summary>
+    public string LookPreset { get; set; } = "";
+    /// <summary>Auto look: game in full screen, work on weekday daytimes, evening after sunset/19:00.</summary>
+    public bool LookAuto { get; set; }
+    /// <summary>The preset last applied (so auto does not re-apply the same look every tick).</summary>
+    public string LookApplied { get; set; } = "";
+    /// <summary>Clock font of its own ("" = the island font), and its size, 80…130 %.</summary>
+    public string ClockFont { get; set; } = "";
+    public int ClockSize { get; set; } = 100;
+    /// <summary>Island shape: "capsule", "soft" or "strict" (a named stop on the roundness slider).</summary>
+    public string IslandShape { get; set; } = "capsule";
+    /// <summary>Cover shape: "rounded", "circle" or "record".</summary>
+    public string CoverShape { get; set; } = "rounded";
+    /// <summary>The frame around the island: on/off, its colour and thickness (0.5…4).</summary>
+    public bool FrameOn { get; set; }
+    public string FrameColor { get; set; } = "#30D158";
+    public double FrameWidth { get; set; } = 1.5;
+    /// <summary>Notifications: show only the app, without the sender or the message text.</summary>
+    public bool NotifyHideText { get; set; }
+    /// <summary>Seasonal snow falling over the whole desktop (click-through).</summary>
+    public bool DesktopSnow { get; set; }
+    /// <summary>The script line: the user's scripts and whether the line also shows in the folded pill.</summary>
+    public List<ScriptItem> Scripts { get; set; } = [];
+    public bool ScriptInPill { get; set; } = true;
     /// <summary>Header: "hover" = page dots that turn into icons under the cursor, "always" = icons.</summary>
     public string TabIcons { get; set; } = "always";
     public int Version { get; set; }
@@ -797,6 +830,22 @@ public sealed class Settings
             foreach (var layout in s.WidgetLayouts.Values)
                 if (layout != null && layout.TryGetValue(oldAppsId, out var place) && !layout.ContainsKey("apps"))
                 { layout["apps"] = place; layout.Remove(oldAppsId); }
+        // 3.1.0: the merged glass slider splits into lens + depth; both take the old
+        // value, so the picture does not change until the user moves a slider
+        if (s.GlassLens < 0) s.GlassLens = Math.Clamp(s.GlassLensDepth, 0, 100);
+        if (s.GlassDepth < 0) s.GlassDepth = Math.Clamp(s.GlassLensDepth, 0, 100);
+        s.GlassLens = Math.Clamp(s.GlassLens, 0, 100);
+        s.GlassDepth = Math.Clamp(s.GlassDepth, 0, 100);
+        s.LookPreset ??= "";
+        s.LookApplied ??= "";
+        s.ClockFont ??= "";
+        s.ClockSize = Math.Clamp(s.ClockSize, 80, 130);
+        s.IslandShape = s.IslandShape is "soft" or "strict" ? s.IslandShape : "capsule";
+        s.CoverShape = s.CoverShape is "circle" or "record" ? s.CoverShape : "rounded";
+        s.FrameColor = string.IsNullOrWhiteSpace(s.FrameColor) ? "#30D158" : s.FrameColor;
+        s.FrameWidth = Math.Clamp(s.FrameWidth, 0.5, 4);
+        s.Scripts = (s.Scripts ?? []).Where(x => x != null && !string.IsNullOrWhiteSpace(x.Path))
+            .Select(x => { x.IntervalSec = ScriptLine.ClampInterval(x.IntervalSec); return x; }).ToList();
         if (s.Version < CurrentVersion)
         {
             // v3: glass was unreadable and the waves too much → solid & calm

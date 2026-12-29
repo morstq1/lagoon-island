@@ -191,8 +191,11 @@ public partial class MainWindow
             if (tab == TabTimer) { _timer.Reset(); _timer.SetKind(TimerKind.Timer); }
         }
         // a few apps on Home (settings are read-only here, nothing is saved)
-        _settings.DockApps = [@"C:\Windows\explorer.exe", @"C:\Windows\System32\calc.exe", @"C:\Windows\System32\cmd.exe",
-                              @"C:\Windows\System32\taskmgr.exe", Environment.ProcessPath!];
+        _settings.DockApps = ["/usr/share/applications/org.gnome.Nautilus.desktop",
+                              "/usr/share/applications/org.gnome.Calculator.desktop",
+                              "/usr/share/applications/org.gnome.Terminal.desktop",
+                              "/usr/share/applications/org.gnome.SystemMonitor.desktop",
+                              Environment.ProcessPath!];
         BuildApps();
         TabHome.IsChecked = true;
         await Task.Delay(2500);

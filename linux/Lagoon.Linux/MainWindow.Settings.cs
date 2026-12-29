@@ -93,6 +93,7 @@ public partial class MainWindow
         ApplyTabLayout();
         BuildCharacterGallery();
         BuildSettings300();
+        BuildSettings310();
         BuildSettingsNav();
         BuildAuraChips();
         RefreshSettingsPage();

@@ -103,7 +103,7 @@ public class V300Tests
     public void AxelIsFirstAndLinksToReleases()
     {
         Assert.Equal("Axel Keys", SupportedApps.All[0].Name);
-        Assert.Equal("https://github.com/ARTEMKOPIK/axel-keys/releases", SupportedApps.All[0].Url);
+        Assert.Equal("https://axelsadovv.github.io/axelkeys/", SupportedApps.All[0].Url);
     }
 
     // ---------------------------------------------------------------- changelog

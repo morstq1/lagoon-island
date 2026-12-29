@@ -320,6 +320,8 @@ public sealed class DesktopWidgetWindow : Window
     public event Action<DesktopWidgetWindow>? BoundsChanged;
     /// <summary>Alt held down over the widget for a moment: edit the widgets.</summary>
     public event Action<DesktopWidgetWindow>? AltHeld;
+    /// <summary>Alt+click on the card: cycle its size (3.1.0).</summary>
+    public event Action<DesktopWidgetWindow>? AltClicked;
     /// <summary>The corner handle is dragged (pointer on screen, DIPs), and let go.</summary>
     public event Action<DesktopWidgetWindow, Point>? Resizing;
     public new event Action<DesktopWidgetWindow>? Resized;   // hides WindowBase.Resized, as in WPF
@@ -454,6 +456,7 @@ public sealed class DesktopWidgetWindow : Window
             bool click = _down != null && !_drag;
             if (_drag) EndDrag();
             _down = null;
+            if (click && e.KeyModifiers.HasFlag(KeyModifiers.Alt)) { AltClicked?.Invoke(this); return; }
             if (!_edit && !e.Handled && click) Clicked?.Invoke(this);
         };
         Card.Card.PointerCaptureLost += (_, _) => { if (_drag) EndDrag(); };

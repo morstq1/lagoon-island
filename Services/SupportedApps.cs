@@ -4,15 +4,30 @@ namespace Lagoon.Services;
 
 /// <summary>
 /// Programs Lagoon works alongside (Settings → Supported programs). The honest rule
-/// for every entry: Lagoon only watches whether the program runs — it never reads
-/// what the program sees, and where there is no public protocol it says so instead
-/// of pretending to integrate.
+/// for every entry: Lagoon never reads what the program sees. Axel Keys (3.1.0) has a
+/// real signal protocol — it broadcasts the kind of each fix and its on/paused state,
+/// never any text (see AxelKeys) — and the island listens to that; the older process
+/// check stays only as a fallback for versions without the protocol.
 /// </summary>
 public static class SupportedApps
 {
     /// <summary>Axel Keys: fixes layout and typos as you type, system-wide.</summary>
     public const string AxelName = "Axel Keys";
-    public const string AxelReleasesUrl = "https://github.com/ARTEMKOPIK/axel-keys/releases";
+    public const string AxelReleasesUrl = AxelKeys.DownloadUrl;
+
+    /// <summary>The state the Axel Keys signals have reported (fed by the window listener).</summary>
+    public static AxelState Axel { get; } = new();
+
+    /// <summary>
+    /// Is Axel Keys fixing right now? The signal knows best: on = fixing, paused = not
+    /// (Lagoon takes over at once). Silence or a closing signal only proves the
+    /// protocol is quiet — an old Axel Keys without signals may still be running, so
+    /// then the process check decides, as before 3.1.0.
+    /// </summary>
+    public static bool AxelFixing() =>
+        Axel.Known && Axel.Paused ? false
+        : Axel.Known && Axel.Running ? true
+        : AxelRunning();
 
     /// <summary>Process names (no .exe) Axel Keys runs under.</summary>
     internal static readonly string[] AxelProcessNames = ["AxelKeys", "axel-keys", "Axel Keys"];

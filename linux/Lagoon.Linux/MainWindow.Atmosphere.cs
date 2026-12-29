@@ -144,6 +144,7 @@ public partial class MainWindow
             if (NewYearOn && !_gameMode && !_fullscreenHidden) Fireworks(greet: true);
         }
         DayCardTick(now);
+        ProfileAutoTick();   // 3.1.0: образ follows fullscreen / clock
         UpdateAtmosphereTimer();
     }
 

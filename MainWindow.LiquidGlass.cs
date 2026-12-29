@@ -177,13 +177,14 @@ public partial class MainWindow
         }
         if (FrostLens.Effect is not GlassEffect lens || w < 2 || h < 2) return;
         double rr = Math.Min(Radius(h), Math.Min(w, h) / 2);
-        double bend = Services.GlassRim.Bend(h, _settings.GlassLensDepth, GlassOnBattery);
+        double bend = Services.GlassRim.Bend(h, _settings.GlassDepth, GlassOnBattery);
+        double push = Services.GlassRim.Push(bend, _settings.GlassLens);
         double fringe = 2.2 * Services.GlassRim.Unit(_settings.GlassRainbow)
                         + 3.0 * Services.GlassRim.SpeedBoost(Math.Max(Math.Abs(_w.Velocity), Math.Abs(_h.Velocity)));
         lens.Geometry = new Point4D(w + 2 * band, h + 2 * band, band, rr);
         // frosted in the middle; a band along the rim is clear and bends what's behind (pulled inwards, so it never
         // runs off the picture), red a touch further than blue (the rainbow slider + fast motion); colours 60 % richer
-        lens.Lens = new Point4D(bend, -bend * 1.1, -fringe, 1.6);
+        lens.Lens = new Point4D(bend, -push * 1.22, -fringe, 1.6);
         // the glint sits on the side the cursor is on
         double cl = Math.Max(0.2, Math.Sqrt(_glassCursor.X * _glassCursor.X + _glassCursor.Y * _glassCursor.Y));
         lens.Light = new Point4D(_glassCursor.X / cl, _glassCursor.Y / cl, 0.16, 0);
@@ -207,8 +208,8 @@ public partial class MainWindow
 
         double cx = x0 + iw / 2, cy = ih / 2, bx = iw / 2, by = ih / 2;
         rr = Math.Min(rr, Math.Min(bx, by));
-        double band = Math.Max(3, Services.GlassRim.Bend(ih, _settings.GlassLensDepth, GlassOnBattery) * 1.05);
-        double push = band * 0.9;                                       // how far the picture is pulled towards the rim
+        double band = Math.Max(3, Services.GlassRim.Bend(ih, _settings.GlassDepth, GlassOnBattery) * 1.05);
+        double push = Services.GlassRim.Push(band, _settings.GlassLens);   // how far the picture is pulled towards the rim
         double split = Services.GlassRim.RainbowSplit(_settings.GlassRainbow,
             Services.GlassRim.SpeedBoost(Math.Max(Math.Abs(_w.Velocity), Math.Abs(_h.Velocity))));
 

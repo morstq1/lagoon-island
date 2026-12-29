@@ -45,23 +45,32 @@ public static class MotionChoice
 }
 
 /// <summary>
-/// Liquid-glass rim maths: how strong the lens bend, the rainbow fringe and
-/// the matte blur are, from the three sliders. Pure, unit-tested; the shader
-/// and the CPU refraction both read these numbers, so every slider visibly
-/// changes the picture.
+/// Liquid-glass rim maths, from the four sliders (3.1.0): Линза (how strongly the rim
+/// refracts), Глубина (how wide the bending zone at the rim is), Радуга (the colour
+/// fringe) and Матовость (the blur). Before 3.1.0 lens and depth were one slider; the
+/// split keeps the old picture when both take the old value (see Push). Pure,
+/// unit-tested; the shader and the CPU refraction both read these numbers, so every
+/// slider visibly changes the picture.
 /// </summary>
 public static class GlassRim
 {
     /// <summary>0…1 from a 0…100 slider, clamped.</summary>
     public static double Unit(int slider) => Math.Clamp(slider, 0, 100) / 100.0;
 
-    /// <summary>How far in from the rim the glass bends, px, for an island of height h.</summary>
-    public static double Bend(double height, int lensDepth, bool onBattery)
+    /// <summary>Глубина: how far in from the rim the bending zone reaches, px, for an island of height h.</summary>
+    public static double Bend(double height, int depth, bool onBattery)
     {
         double full = Math.Max(6, Math.Min(height * 0.4, 20));
-        double bend = full * (0.25 + 0.75 * Unit(lensDepth));
+        double bend = full * (0.25 + 0.75 * Unit(depth));
         return onBattery ? bend * 0.6 : bend;   // glass simplifies on battery
     }
+
+    /// <summary>
+    /// Линза: how far the picture is pulled towards the rim inside the bending zone, px.
+    /// Independent of the zone's width: a narrow zone can bend hard, a wide one gently.
+    /// At the old merged slider's value (lens = depth = 60) this is the old 0.9 × band.
+    /// </summary>
+    public static double Push(double band, int lens) => band * (0.15 + 1.25 * Unit(lens));
 
     /// <summary>Channel split of the rainbow fringe: red bends this much more than blue (1 = no split).</summary>
     public static double RainbowSplit(int rainbow, double speedBoost = 0) =>

@@ -2,6 +2,38 @@
 
 All notable changes to Lagoon. Русская версия каждого пункта — ниже английской.
 
+## 3.1.0 — 2026-12-29
+
+- **Look profiles («образы»):** Normal / Work / Game / Evening cards in Settings set theme, clock font, island shape, cover shape, frame and character in one tap. Auto-switching (can be turned off): a fullscreen program is Game, weekday 9–18 is Work, after 19 is Evening.
+- **Alt+click a part:** Alt+click the clock, cover, character or weather in the folded pill opens that part's settings. New there: a separate clock font, cover shape (rounded / circle / disc), island shape (capsule / soft / strict) and a frame colour with thickness.
+- **Glass, four sliders:** Lens / Depth / Rainbow / Matte are separate now; old settings migrate so the look does not change.
+- **CLI commands for desktop hotkeys:** a second launch hands the command to the running island over a socket in the runtime dir — `lagoon --toggle`, `--command`, `--screenshot`, `--timer 10`, `--settings` and more (`lagoon --help`). This is how hotkeys work on GNOME Wayland: bind the command in system settings.
+- **Timer beside the music:** while music plays, a running timer sits in its own side pill instead of fighting for the main one.
+- **Hide message text:** message toasts can show only the app and sender.
+- **Desktop snow:** optional snow over the whole desktop in a transparent click-through window (exact on X11; on Wayland the compositor decides position and click-through, and the settings say so). Lite graphics keeps it still.
+- **Widgets:** Alt+click a widget, or a click in edit mode, cycles its size; list widgets gained the small size.
+- **Script line:** scripts from your folder run in turn (async, with a timeout); the first stdout line shows on the island and in Settings → Script.
+- **Brightness control:** a slider in the control centre via brightnessctl or logind, with an honest reason when neither can.
+- **Axel Keys section:** its own settings page with the official icon, author credit, download/site/Telegram/TikTok buttons and an honest status — the correction signal exists only on Windows, so on Linux the show-corrections switch is labelled unavailable instead of pretending.
+- **Honest screenshot caption:** hiding the island from screenshots is labelled unavailable on Linux instead of silently doing nothing.
+- **Fixed:** shell commands from the command bar and Settings ran `cmd.exe`; they now run through `/bin/sh` (in a terminal window for the command bar).
+
+### По-русски
+
+- **Образы:** карточки Обычный / Работа / Игра / Вечер в настройках ставят одним нажатием тему, шрифт часов, форму острова и обложки, рамку и персонажа. Автопереключение (выключается): полноэкранная программа — Игра, будни 9–18 — Работа, после 19 — Вечер.
+- **Alt+клик по части:** Alt+клик по часам, обложке, персонажу или погоде в свёрнутой пилюле открывает настройки именно этой части. Новое там: отдельный шрифт часов, форма обложки (скруглённая / круг / пластинка), форма острова (капсула / мягкая / строгая) и рамка — цвет и толщина.
+- **Стекло, четыре слайдера:** Линза / Глубина / Радуга / Матовость теперь отдельно; старые настройки переезжают так, что вид не меняется.
+- **CLI-команды для горячих клавиш окружения:** второй запуск передаёт команду живому острову через сокет в runtime-каталоге — `lagoon --toggle`, `--command`, `--screenshot`, `--timer 10`, `--settings` и другие (`lagoon --help`). Так горячие клавиши работают на GNOME Wayland: повесьте команду в системных настройках.
+- **Таймер рядом с музыкой:** пока играет музыка, идущий таймер сидит в своей боковой пилюле и не спорит за главную.
+- **Скрывать текст сообщений:** всплывающие уведомления могут показывать только приложение и отправителя.
+- **Снег на рабочий стол:** по желанию — снег поверх всего рабочего стола в прозрачном окне, клики сквозь него (точно на X11; на Wayland положение и клики решает композитор, и в настройках это честно написано). В облегчённой графике снег неподвижен.
+- **Виджеты:** Alt+клик по виджету или клик в режиме редактирования листает его размер по кругу; у списковых виджетов появился маленький размер.
+- **Скрипт-строка:** скрипты из вашей папки запускаются по очереди (асинхронно, с таймаутом); первая строка вывода показывается на острове и в Настройки → Скрипт.
+- **Яркость:** слайдер в пункте управления через brightnessctl или logind, с честной причиной, если ни то ни другое не может.
+- **Раздел Axel Keys:** своя страница настроек с официальным значком, автором, кнопками Скачать .deb / Сайт / Telegram / TikTok и честным статусом — сигнал исправлений есть только на Windows, поэтому на Linux переключатель показа честно помечен недоступным, а не притворяется рабочим.
+- **Честная подпись про скриншоты:** скрытие острова от скриншотов помечено недоступным на Linux вместо молчаливого бездействия.
+- **Исправлено:** shell-команды из командной строки и настроек запускали `cmd.exe`; теперь они идут через `/bin/sh` (в командной строке — в окне терминала).
+
 ## 3.0.2 — 2026-12-29
 
 - **The curtain swipes like on Windows:** grab the island anywhere — pill or expanded — and swipe sideways with a natural fast motion; it tucks behind the edge card wherever the hand lets go. Before, the island had to be dragged to the very screen edge and only the compact pill could be grabbed, so a normal swipe just sprang back. A failed flick still springs home, and a slow short drag is still ordinary repositioning.

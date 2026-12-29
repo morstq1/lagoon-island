@@ -29,11 +29,28 @@ public partial class MainWindow
     /// </summary>
     private static string SizesOf(WidgetKind k) => k.Id switch
     {
-        "calc" => "LX",
-        "month" or "worldclock" => "MWLX",
+        // 3.1.0: the calculator scales as one piece, the month and the world clock
+        // have a compact layout — all three take all six sizes now
         "todo" or "reminders" or "clipboard" or "apps" or "top" => "MTLWX",
         _ => WidgetSizes.All,
     };
+
+    /// <summary>
+    /// Alt+click, or a click in edit mode: the widget takes the next of its sizes,
+    /// wrapping around (3.1.0). The editor stays on the right click.
+    /// </summary>
+    private void CycleWidgetSize(string id)
+    {
+        if (_openWidgets.ContainsKey(id)) return;
+        var kind = WidgetKinds.FirstOrDefault(k => k.Id == id);
+        if (kind == null) return;
+        var sizes = SizesOf(kind);
+        if (sizes.Length < 2) return;
+        char next = WidgetSizes.Next(sizes, Letter(SizeFor(kind)));
+        _settings.WidgetSizeOf[id] = next.ToString();
+        _settings.Save();
+        RebuildWidget(id);
+    }
 
     private static char Letter(WidgetSize s) => s switch
     {

@@ -174,6 +174,7 @@ public partial class MainWindow : Window
         Safely("scene", ApplyScene);
         Safely("atmosphere", InitAtmosphere);
         Safely("look", ApplyLook);
+        Safely("part look", ApplyPartLook);   // clock font, cover shape, frame (3.1.0)
         Safely("island size", ApplyIslandScale);
 
         // the first frame needs only the clock; the full tick (keyboard watch,
@@ -3353,6 +3354,7 @@ public partial class MainWindow : Window
         Native.SetWindowLong(_hwnd, Native.GWL_EXSTYLE, Native.GetWindowLong(_hwnd, Native.GWL_EXSTYLE) | Native.WS_EX_TOOLWINDOW);
 
         HwndSource.FromHwnd(_hwnd)!.AddHook(WndProc);
+        Safely("axel keys", InitAxelKeys);   // the top-level window listens for its broadcasts (3.1.0)
         WatchWidgetPause();
         // the frosted glass photographs the screen behind the island: without this the island would
         // photograph itself (the glass turned opaque a second after opening). Also keeps it out of screenshots.
@@ -3385,6 +3387,7 @@ public partial class MainWindow : Window
             Dispatcher.BeginInvoke(OnClipboardChanged, DispatcherPriority.Background);
             return IntPtr.Zero;
         }
+        if (OnAxelMessage(msg, wParam)) return IntPtr.Zero;
         if (_shellHookMsg != 0 && msg == _shellHookMsg)
         {
             if (wParam.ToInt32() == 0x8006) OnWindowFlash(lParam);   // HSHELL_FLASH: a taskbar button started to blink
@@ -4130,7 +4133,7 @@ public partial class MainWindow : Window
         // Alt+click: customise the part that was clicked (3.0.0)
         if ((Keyboard.Modifiers & ModifierKeys.Alt) != 0 && !_editMode)
         {
-            OpenAtelierFor(e.OriginalSource as DependencyObject);
+            OpenAtelierFor(e.OriginalSource as DependencyObject, e.GetPosition(Island));
             e.Handled = true;
             return;
         }

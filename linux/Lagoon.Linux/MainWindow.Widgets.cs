@@ -697,7 +697,8 @@ public partial class MainWindow
         w.Moved += Placed;
         w.DragStarted += win => { _widgetEditor?.Close(); if (!_widgetsEditing) ShowGridOverlay(true); win.Front = true; ShowGridTarget(win); };
         w.Dragging += ShowGridTarget;
-        w.EditClicked += win => ShowWidgetEditor(win.Id);
+        w.EditClicked += win => CycleWidgetSize(win.Id);   // 3.1.0: a click in edit mode cycles the size
+        w.AltClicked += win => CycleWidgetSize(win.Id);    // Alt+click anywhere does the same
         w.AltHeld += _ => EditWidgets(true);
         w.Resizing += ResizingWidget;
         w.Resized += ResizedWidget;

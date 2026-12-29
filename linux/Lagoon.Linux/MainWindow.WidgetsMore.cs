@@ -586,8 +586,10 @@ public partial class MainWindow
 
     private static readonly string[] DemoApps =
     [
-        @"C:\Windows\explorer.exe", @"C:\Windows\System32\notepad.exe", @"C:\Windows\System32\cmd.exe", @"C:\Windows\System32\Taskmgr.exe",
-        @"C:\Windows\System32\control.exe", @"C:\Windows\System32\charmap.exe", @"C:\Windows\regedit.exe", @"C:\Windows\System32\mstsc.exe",
+        "/usr/share/applications/org.gnome.Nautilus.desktop", "/usr/share/applications/org.gnome.TextEditor.desktop",
+        "/usr/share/applications/org.gnome.Terminal.desktop", "/usr/share/applications/org.gnome.SystemMonitor.desktop",
+        "/usr/share/applications/gnome-control-center.desktop", "/usr/share/applications/org.gnome.Characters.desktop",
+        "/usr/share/applications/org.gnome.Settings.desktop", "/usr/share/applications/org.gnome.Connections.desktop",
     ];
 
     private Action AppsWidget(Grid body, int max)

@@ -205,7 +205,8 @@ public partial class MainWindow
                 _w.Damping *= v; _h.Damping *= v;
                 Kick(3);
             });
-            Slider("Glass lens", 0, 100, _settings.GlassLensDepth, v => GlassRimChanged(x => _settings.GlassLensDepth = x, v));
+            Slider("Glass lens", 0, 100, _settings.GlassLens, v => GlassRimChanged(x => _settings.GlassLens = x, v));
+            Slider("Glass depth", 0, 100, _settings.GlassDepth, v => GlassRimChanged(x => _settings.GlassDepth = x, v));
             Slider("Glass rainbow", 0, 100, _settings.GlassRainbow, v => GlassRimChanged(x => _settings.GlassRainbow = x, v));
             Slider("Glass matte", 0, 100, _settings.GlassMatte, v => GlassRimChanged(x => _settings.GlassMatte = x, v));
             Slider("Jelly (squash)", 0.8, 1.25, 1, v => { _sx.Target = _sy.Target = v; StartRendering(); });

@@ -30,7 +30,7 @@ public partial class MainWindow
     {
         "calc" => "LX",
         "month" or "worldclock" => "MWLX",
-        "todo" or "reminders" or "clipboard" or "apps" or "top" => "MTLWX",
+        "todo" or "reminders" or "clipboard" or "apps" or "top" => "SMTLWX",
         _ => WidgetSizes.All,
     };
 
@@ -354,6 +354,20 @@ public partial class MainWindow
         if (letter == Letter(SizeFor(kind))) return;
         _settings.WidgetSizeOf[w.Id] = letter.ToString();
         RebuildWidget(w.Id);
+    }
+
+    /// <summary>3.1.0: Alt+click, or a click in edit mode, cycles the widget through its sizes.</summary>
+    private void CycleWidgetSize(string id)
+    {
+        var kind = WidgetKinds.FirstOrDefault(k => k.Id == id);
+        if (kind == null) return;
+        var sizes = SizesOf(kind);
+        if (sizes.Length < 2) return;
+        int at = sizes.IndexOf(Letter(SizeFor(kind)));
+        char next = sizes[(at + 1) % sizes.Length];
+        _settings.WidgetSizeOf[id] = next.ToString();
+        _settings.Save();
+        RebuildWidget(id);
     }
 
     // ------------------------------------------------------------------ rebuilding one widget (new size, colours)

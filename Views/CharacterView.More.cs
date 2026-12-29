@@ -66,6 +66,10 @@ public sealed partial class CharacterView
             case "drop": DrawDrop(dc, cx, y, mood); return true;
             case "heart": DrawHeart(dc, cx, y, mood); return true;
             case "pumpkin": DrawPumpkin(dc, cx, y, mood); return true;
+            case "turtle": DrawTurtle(dc, cx, y, mood); return true;
+            case "whale": DrawWhale(dc, cx, y, mood); return true;
+            case "snail": DrawSnail(dc, cx, y, mood); return true;
+            case "rocket": DrawRocket(dc, cx, y, mood); return true;
             case "none":
                 if (!Placeholder) return true;
                 // in the gallery: an empty spot, so there is something to click
@@ -537,5 +541,161 @@ public sealed partial class CharacterView
             for (int i = 1; i <= 6; i++) c.LineTo(new Point(cx - 4.6 + i * 1.53, y + 3.6 + (i % 2 == 1 ? 1.5 : 0)), true, true);
         }
         dc.DrawGeometry(null, InkLine, grin);
+    }
+
+    // ------------------------------------------------------------------ 3.1.0: turtle, whale, snail, rocket
+
+    private static readonly Brush TurtleShell = Rgb(0x3E, 0x9B, 0x5F), TurtleDark = Rgb(0x2C, 0x73, 0x45),
+        TurtleSkin = Rgb(0x9B, 0xD8, 0x8A);
+
+    private void DrawTurtle(DrawingContext dc, double cx, double y, CharacterMood mood)
+    {
+        // the head peeks out of the shell, further when it is happy, tucked in asleep
+        double peek = mood == CharacterMood.Sleep ? 0.4 : mood is CharacterMood.Happy or CharacterMood.Music ? 3.4 : 2.2;
+        double bob = mood == CharacterMood.Music ? Math.Abs(Math.Sin(_t * 7)) * (1 + _beat * 2) : Math.Sin(_t * 1.6) * 0.4;
+        foreach (var side in new[] { -1, 1 })   // little feet paddle to the music
+        {
+            double paddle = mood == CharacterMood.Music ? Math.Sin(_t * 9 + side) * 1.6 : 0;
+            dc.DrawEllipse(TurtleSkin, null, new Point(cx + side * 8.4, y + 6.4 + paddle), 2.6, 1.8);
+        }
+        dc.DrawEllipse(TurtleSkin, null, new Point(cx, y - 3.4 - peek - bob), 4.4, 4);   // head
+        DarkEyes(dc, cx, y - 4.2 - peek - bob, 2, 1.3, 1.7, mood);
+        Mouth(dc, cx, y - 1.4 - peek - bob, mood, 1, Ink);
+        Blush(dc, cx - 3.6, y - 2.2 - peek - bob, 1.1);
+        Blush(dc, cx + 3.6, y - 2.2 - peek - bob, 1.1);
+        // the shell: a dome with a pattern of plates
+        var dome = new StreamGeometry();
+        using (var c = dome.Open())
+        {
+            c.BeginFigure(new Point(cx - 10.4, y + 6.6), true, true);
+            c.QuadraticBezierTo(new Point(cx - 10.4, y - 4.6), new Point(cx, y - 4.6), true, true);
+            c.QuadraticBezierTo(new Point(cx + 10.4, y - 4.6), new Point(cx + 10.4, y + 6.6), true, true);
+        }
+        dc.DrawGeometry(TurtleShell, null, dome);
+        dc.PushClip(dome);
+        dc.DrawEllipse(TurtleDark, null, new Point(cx, y + 1.6), 4.4, 3.8);
+        dc.DrawEllipse(TurtleDark, null, new Point(cx - 7.4, y + 3.4), 3.2, 2.8);
+        dc.DrawEllipse(TurtleDark, null, new Point(cx + 7.4, y + 3.4), 3.2, 2.8);
+        dc.Pop();
+        dc.DrawRoundedRectangle(TurtleDark, null, new Rect(cx - 10.4, y + 5.6, 20.8, 2), 1, 1);
+    }
+
+    private static readonly Brush WhaleBody = Rgb(0x4A, 0x90, 0xD9), WhaleBelly = Rgb(0xD6, 0xEC, 0xFA);
+
+    private void DrawWhale(DrawingContext dc, double cx, double y, CharacterMood mood)
+    {
+        double swim = Math.Sin(_t * (mood == CharacterMood.Music ? 5 : 1.8)) * (mood == CharacterMood.Sleep ? 0.4 : 1.2);
+        double wag = Math.Sin(_t * (mood == CharacterMood.Music ? 9 : 3)) * (6 + _beat * 12);
+        // the fountain: three drops arc up, higher to the music, gone asleep
+        if (mood != CharacterMood.Sleep)
+            for (int i = -1; i <= 1; i++)
+            {
+                double lift = (mood == CharacterMood.Music ? 2.4 + _beat * 2.4 : 1.6) + Math.Sin(_t * 6 + i * 1.4) * 0.7;
+                dc.PushOpacity(0.75);
+                dc.DrawEllipse(Blue, null, new Point(cx - 2 + i * 2.6, y - 8.6 - lift + Math.Abs(i) * 1.6), 1.1, 1.5);
+                dc.Pop();
+            }
+        // tail fluke, wagging
+        dc.PushTransform(new RotateTransform(wag, cx + 8, y + swim * 0.4));
+        dc.DrawGeometry(WhaleBody, null, Poly(cx + 7.4, y + swim * 0.4, cx + 13.4, y - 4.6 + swim * 0.4, cx + 12.2, y + 0.6 + swim * 0.4, cx + 13.4, y + 4.4 + swim * 0.4));
+        dc.Pop();
+        dc.DrawEllipse(WhaleBody, null, new Point(cx - 1, y + 1 + swim), 10.4, 7.2);
+        dc.PushClip(new EllipseGeometry(new Point(cx - 1, y + 1 + swim), 10.4, 7.2));
+        dc.DrawEllipse(WhaleBelly, null, new Point(cx - 1.6, y + 6.4 + swim), 9.6, 5);
+        dc.Pop();
+        // a little fin waves
+        dc.PushTransform(new RotateTransform(mood == CharacterMood.Music ? Math.Sin(_t * 9) * 22 : 8, cx + 1.4, y + 4.6 + swim));
+        dc.DrawEllipse(WhaleBody, null, new Point(cx + 3.4, y + 6.2 + swim), 3.4, 1.7);
+        dc.Pop();
+        Eye(dc, cx - 6.4, y - 0.6 + swim, 1.5, 1.9, mood, Ink, Brushes.White, small: true);
+        Mouth(dc, cx - 8.6, y + 2.6 + swim, mood, 1.1, Ink);
+        Blush(dc, cx - 4.2, y + 2.2 + swim, 1.2);
+    }
+
+    private static readonly Brush SnailShell = Rgb(0xF2, 0x8C, 0x4B), SnailShellDark = Rgb(0xD9, 0x6A, 0x2B),
+        SnailBody = Rgb(0xB8, 0xE3, 0x9B);
+
+    private void DrawSnail(DrawingContext dc, double cx, double y, CharacterMood mood)
+    {
+        // it is in no hurry, except to the music, when the eye stalks dance
+        double glide = mood == CharacterMood.Music ? Math.Sin(_t * 7) * 0.8 : Math.Sin(_t * 0.9) * 0.5;
+        double droop = mood == CharacterMood.Sleep ? 3.4 : 0;
+        foreach (var side in new[] { -1, 1 })
+        {
+            double sway = mood == CharacterMood.Music ? Math.Sin(_t * 9 + side * 2) * 2.4 : Math.Sin(_t * 1.7 + side) * 0.8;
+            var tip = new Point(cx + 7.6 + side * 2.2 + sway, y - 7.6 + droop);
+            dc.DrawLine(FrozenPen(SnailBody, 1.7), new Point(cx + 7.4 + side * 1.4, y - 1.6), tip);
+            Eye(dc, tip.X, tip.Y - 0.8, 1.5, 1.8, mood, Ink, Brushes.White, small: true);
+        }
+        // the foot and the head
+        dc.DrawRoundedRectangle(SnailBody, null, new Rect(cx - 11 + glide, y + 4.6, 22, 3.6), 1.8, 1.8);
+        dc.DrawEllipse(SnailBody, null, new Point(cx + 7.8, y + 1.8), 4.2, 4.4);
+        Mouth(dc, cx + 9, y + 3.4, mood, 1, Ink);
+        Blush(dc, cx + 5.6, y + 3, 1.1);
+        // the shell with its spiral
+        dc.DrawEllipse(SnailShell, null, new Point(cx - 3.4, y - 0.6), 7.6, 7.6);
+        var spiral = new StreamGeometry();
+        using (var c = spiral.Open())
+        {
+            bool first = true;
+            for (double a = 0; a <= Math.PI * 5; a += 0.35)
+            {
+                double r = 0.5 + a * 0.42;
+                var pt = new Point(cx - 3.4 + Math.Cos(a) * r, y - 0.6 + Math.Sin(a) * r);
+                if (first) { c.BeginFigure(pt, false, false); first = false; }
+                else c.LineTo(pt, true, false);
+            }
+        }
+        dc.DrawGeometry(null, FrozenPen(SnailShellDark, 1.4), spiral);
+        dc.PushOpacity(0.5);
+        dc.DrawEllipse(Brushes.White, null, new Point(cx - 6.6, y - 4.6), 2, 1.3);
+        dc.Pop();
+    }
+
+    private static readonly Brush RocketBody = Rgb(0xF2, 0xF2, 0xF7), RocketRed = Rgb(0xFF, 0x45, 0x3A),
+        RocketGlass = Rgb(0x8E, 0xD8, 0xF8);
+
+    private void DrawRocket(DrawingContext dc, double cx, double y, CharacterMood mood)
+    {
+        // it hovers, tilts to the music and sleeps with the flame out
+        double hover = mood == CharacterMood.Sleep ? 1.2 : Math.Sin(_t * 2.2) * 0.9;
+        double tilt = mood == CharacterMood.Music ? Math.Sin(_t * 6) * (7 + _beat * 10) : Math.Sin(_t * 1.4) * 3;
+        dc.PushTransform(new RotateTransform(tilt, cx, y + 2));
+        if (mood != CharacterMood.Sleep)
+        {
+            double flame = (mood == CharacterMood.Music ? 4.6 + _beat * 4 : 3.4) + Math.Sin(_t * 17) * 0.8;
+            dc.DrawGeometry(Orange, null, Poly(cx - 2.6, y + 6.6 + hover, cx + 2.6, y + 6.6 + hover, cx, y + 6.6 + flame + hover));
+            dc.DrawGeometry(Yellow, null, Poly(cx - 1.4, y + 6.6 + hover, cx + 1.4, y + 6.6 + hover, cx, y + 6.6 + flame * 0.62 + hover));
+        }
+        foreach (var side in new[] { -1, 1 })   // fins
+            dc.DrawGeometry(RocketRed, null, Poly(cx + side * 4.6, y + 1.4 + hover, cx + side * 8.6, y + 7 + hover, cx + side * 4.4, y + 6.8 + hover));
+        // the body: a rounded nose over a straight hull
+        var hull = new StreamGeometry();
+        using (var c = hull.Open())
+        {
+            c.BeginFigure(new Point(cx - 4.8, y + 6.8 + hover), true, true);
+            c.LineTo(new Point(cx - 4.8, y - 1 + hover), true, true);
+            c.QuadraticBezierTo(new Point(cx - 4.8, y - 8.6 + hover), new Point(cx, y - 10.4 + hover), true, true);
+            c.QuadraticBezierTo(new Point(cx + 4.8, y - 8.6 + hover), new Point(cx + 4.8, y - 1 + hover), true, true);
+            c.LineTo(new Point(cx + 4.8, y + 6.8 + hover), true, true);
+        }
+        dc.DrawGeometry(RocketBody, null, hull);
+        dc.PushClip(hull);
+        dc.DrawRectangle(RocketRed, null, new Rect(cx - 4.8, y - 10.4 + hover, 9.6, 3.4));   // the nose tip
+        dc.DrawRectangle(RocketRed, null, new Rect(cx - 4.8, y + 5.2 + hover, 9.6, 1.6));
+        dc.Pop();
+        // the porthole, with the pilot's eyes in it
+        dc.DrawEllipse(RocketGlass, FrozenPen(RocketRed, 1.3), new Point(cx, y - 2.2 + hover), 3.4, 3.4);
+        DarkEyes(dc, cx, y - 2.6 + hover, 1.5, 1.05, 1.35, mood);
+        Mouth(dc, cx, y - 0.2 + hover, mood, 0.8, Ink);
+        dc.Pop();
+        // a star or two drifts past
+        for (int i = 0; i < 2; i++)
+        {
+            double life = (_t * 0.35 + i * 0.55) % 1;
+            dc.PushOpacity(0.7 * Math.Sin(life * Math.PI));
+            dc.DrawEllipse(Brushes.White, null, new Point(cx - 11 + i * 22, y - 6 + life * 13), 0.9, 0.9);
+            dc.Pop();
+        }
     }
 }

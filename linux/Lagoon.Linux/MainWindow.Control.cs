@@ -204,6 +204,7 @@ public partial class MainWindow
         Paint("clean", _settings.CleanDesktop, _settings.CleanDesktop ? L.T("вкл.") : L.T("выкл."));
         Paint("speed", _speedBusy || _speedSub.Length > 0, _speedSub.Length > 0 ? _speedSub : L.T("проверить"));
 
+        _ = RefreshBrightness310Async();
         var battery = ControlCenter.Battery();
         BatteryLine.IsVisible = !(battery == null);
         if (battery is { } b)

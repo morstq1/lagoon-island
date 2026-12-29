@@ -697,7 +697,8 @@ public partial class MainWindow
         w.Moved += Placed;
         w.DragStarted += win => { _widgetEditor?.Close(); if (!_widgetsEditing) ShowGridOverlay(true); win.Front = true; ShowGridTarget(win); };
         w.Dragging += ShowGridTarget;
-        w.EditClicked += win => ShowWidgetEditor(win.Id);
+        w.EditClicked += win => CycleWidgetSize(win.Id);
+        w.AltClicked += win => CycleWidgetSize(win.Id);
         w.AltHeld += _ => EditWidgets(true);
         w.Resizing += ResizingWidget;
         w.Resized += ResizedWidget;
@@ -1126,6 +1127,7 @@ public partial class MainWindow
 
     private Action WorldClockWidget(Grid body)
     {
+        if (_buildSize == WidgetSize.Small) return WorldClockCompact(body);
         var grid = new UniformGrid { Columns = 3, Rows = 1 };
         var cells = new List<(TextBlock Time, TextBlock Diff, TextBlock DayNight, TimeZoneInfo? Zone)>();
         foreach (var (name, zone) in ChosenCities().Take(3))
@@ -1152,6 +1154,41 @@ public partial class MainWindow
                 int h = (int)Math.Round((t - now).TotalHours);
                 diff.Text = (t.Date > now.Date ? L.T("Завтра") : t.Date < now.Date ? L.T("Вчера") : L.T("Сегодня")) + (h == 0 ? "" : $", {(h > 0 ? "+" : "")}{h} {L.T("ч")}");
                 dn.Text = t.Hour is >= 6 and < 20 ? "" : "";
+            }
+        };
+    }
+
+    /// <summary>The world clock on a narrow card (S/T, 3.1.0): the cities stacked as rows.</summary>
+    private Action WorldClockCompact(Grid body)
+    {
+        var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        var cells = new List<(TextBlock Time, TextBlock Diff, TimeZoneInfo? Zone)>();
+        foreach (var (name, zone) in ChosenCities().Take(3))
+        {
+            TimeZoneInfo? tz = null;
+            try { tz = TimeZoneInfo.FindSystemTimeZoneById(zone); } catch { /* unknown time zone: local time */ }
+            var city = W(L.T(name), 12, FontWeights.SemiBold);
+            var diff = W("", 10, null, Dim);
+            var time = W("", 17, FontWeights.Light, null, big: true);
+            time.HorizontalAlignment = HorizontalAlignment.Right;
+            var left = new StackPanel(); left.Children.Add(city); left.Children.Add(diff);
+            var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
+            DockPanel.SetDock(time, Dock.Right);
+            row.Children.Add(time); row.Children.Add(left);
+            stack.Children.Add(row);
+            cells.Add((time, diff, tz));
+        }
+        body.Children.Add(stack);
+        return () =>
+        {
+            var now = DateTime.Now;
+            foreach (var (time, diff, tz) in cells)
+            {
+                if (tz == null) { time.Text = "—"; continue; }
+                var t = TimeZoneInfo.ConvertTime(now, tz);
+                time.Text = t.ToString("HH:mm");
+                int h = (int)Math.Round((t - now).TotalHours);
+                diff.Text = (t.Date > now.Date ? L.T("Завтра") : t.Date < now.Date ? L.T("Вчера") : L.T("Сегодня")) + (h == 0 ? "" : $", {(h > 0 ? "+" : "")}{h} {L.T("ч")}");
             }
         };
     }

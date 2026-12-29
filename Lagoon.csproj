@@ -21,7 +21,7 @@
          instead of JIT-compiling the whole app on every login (a bigger download, a faster pill) -->
     <PublishReadyToRun Condition="'$(RuntimeIdentifier)' == 'win-x64'">true</PublishReadyToRun>
 
-    <Version>3.0.1</Version>
+    <Version>3.1.0</Version>
     <Product>Lagoon</Product>
     <AssemblyTitle>Lagoon</AssemblyTitle>
     <Description>Lagoon, a Lagoon-style island for Windows: music, lyrics, weather, timers, screenshots, chat and more at the top of the screen.</Description>
@@ -83,6 +83,8 @@
   <ItemGroup>
     <None Update="Assets\claude-hook.ps1" CopyToOutputDirectory="PreserveNewest" />
     <Resource Include="Assets\icon.ico" />
+    <!-- Axel Keys official icon, shown in Settings → Supported programs as its integration terms ask -->
+    <Resource Include="Assets\axelkeys.png" />
     <EmbeddedResource Include="Assets\lang\*.json" />
     <!-- built-in RU/EN word lists for the layout switcher; see tools/build-layout-dictionary.py -->
     <EmbeddedResource Include="Assets\layout-words.gz" LogicalName="Lagoon.layout-words.gz" />

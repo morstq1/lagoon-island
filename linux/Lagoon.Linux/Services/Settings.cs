@@ -277,12 +277,44 @@ public sealed class Settings
     /// <summary>Island motion: "expressive" springs with overshoot, "calm" critically
     /// damped, "off" no morph animation at all. Empty = follow the older Bouncy switch.</summary>
     public string MotionMode { get; set; } = "";
-    /// <summary>Liquid glass rim: lens depth, rainbow fringe and matte blur, 0…100 each.</summary>
+    /// <summary>Liquid glass rim (legacy combined value, kept for old files): migrated to Lens+Depth in 3.1.0.</summary>
     public int GlassLensDepth { get; set; } = 60;
+    /// <summary>Glass 3.1.0, four separate sliders 0…100: lens strength, lens depth, rainbow, matte.
+    /// -1 = not migrated yet (old file): both take the old combined GlassLensDepth.</summary>
+    public int GlassLens { get; set; } = -1;
+    public int GlassDepth { get; set; } = -1;
     public int GlassRainbow { get; set; } = 50;
     public int GlassMatte { get; set; } = 50;
     /// <summary>Header: "hover" = page dots that turn into icons under the cursor, "always" = icons.</summary>
     public string TabIcons { get; set; } = "always";   // 2.21.0: icons visible by default; a saved "hover" choice is kept
+    // ---- 3.1.0: profiles, part looks, privacy, desktop snow, script line, Axel Keys ----
+    /// <summary>Active look profile: "normal", "work", "game", "evening" ("" = none chosen yet).</summary>
+    public string ProfileId { get; set; } = "";
+    /// <summary>Profiles switch by themselves: fullscreen = game, weekday 9–18 = work, after 19 = evening.</summary>
+    public bool ProfileAuto { get; set; }   // off by default, as on Windows; a saved choice is kept
+    /// <summary>Clock font alone ("" = the island font).</summary>
+    public string ClockFont { get; set; } = "";
+    /// <summary>Album cover shape: "rounded", "circle" or "disc" (a vinyl record).</summary>
+    public string CoverShape { get; set; } = "rounded";
+    /// <summary>Island outline: "capsule", "soft" or "strict".</summary>
+    public string IslandShape { get; set; } = "capsule";
+    /// <summary>Island frame colour ("" = the theme rim) and thickness 0…4 px.</summary>
+    public string BorderColor { get; set; } = "";
+    public double BorderWidth { get; set; } = 1;
+    /// <summary>Message toasts show only the app/title, never the message text.</summary>
+    public bool HideMessageText { get; set; }
+    /// <summary>Snow falling over the whole desktop (click-through where the platform allows).</summary>
+    public bool DesktopSnow { get; set; }
+    /// <summary>A timer beside the pill while music plays (instead of fighting for the pill).</summary>
+    public bool TimerSidePill { get; set; } = true;
+    /// <summary>Script line: run scripts from a folder, first stdout line shows on the island.</summary>
+    public bool ScriptLineEnabled { get; set; }
+    public string ScriptFolder { get; set; } = "";
+    public int ScriptIntervalSec { get; set; } = 30;
+    public int ScriptTimeoutSec { get; set; } = 5;
+    /// <summary>Show Axel Keys corrections by the pill. The signal exists only on Windows;
+    /// on Linux this stays an honest, inactive switch (see Settings → Axel Keys).</summary>
+    public bool AxelShowCorrections { get; set; } = true;
     public int Version { get; set; }
 
     // live activities & extras
@@ -897,6 +929,18 @@ public sealed class Settings
         RenameKey(s.WidgetAccentOf, oldAppsId, "apps");
         RenameKey(s.WidgetGlassOf, oldAppsId, "apps");
         foreach (var layout in (s.WidgetLayouts ?? []).Values) RenameKey(layout, oldAppsId, "apps");
+        // 3.1.0 glass: the old combined lens-depth becomes both new sliders
+        if (s.GlassLens < 0) s.GlassLens = Math.Clamp(s.GlassLensDepth, 0, 100);
+        if (s.GlassDepth < 0) s.GlassDepth = Math.Clamp(s.GlassLensDepth, 0, 100);
+        s.GlassLens = Math.Clamp(s.GlassLens, 0, 100);
+        s.GlassDepth = Math.Clamp(s.GlassDepth, 0, 100);
+        s.ProfileId ??= ""; s.ClockFont ??= ""; s.BorderColor ??= ""; s.ScriptFolder ??= "";
+        if (s.CoverShape is not ("rounded" or "circle" or "disc")) s.CoverShape = "rounded";
+        if (s.IslandShape is not ("capsule" or "soft" or "strict")) s.IslandShape = "capsule";
+        if (double.IsNaN(s.BorderWidth)) s.BorderWidth = 1;
+        s.BorderWidth = Math.Clamp(s.BorderWidth, 0, 4);
+        s.ScriptIntervalSec = Math.Clamp(s.ScriptIntervalSec, 5, 3600);
+        s.ScriptTimeoutSec = Math.Clamp(s.ScriptTimeoutSec, 1, 60);
         if (s.Version < CurrentVersion)
         {
             // v3: glass was unreadable and the waves too much → solid & calm

@@ -118,7 +118,7 @@ public partial class MainWindow
                 if (_gameText == null || _tickCount % 4 == 0) _gameText = GameStatsText(gs);   // once a second: every change redraws the window over the game
                 lives.Add(("game", "\uE7FC", _gameText, -1, ringBrush));
             }
-            if (_timer.Active)
+            if (_timer.Active && !TimerBesideMusic)
             {
                 var b = _timer.Kind == TimerKind.Pomodoro && !_timer.PomodoroWork ? (Brush)this.FindResource("AccentBlue")! : ringBrush;
                 lives.Add(("timer", _timer.Kind == TimerKind.Stopwatch ? "\uE916" : _timer.Kind == TimerKind.Pomodoro ? "\uE7C1" : "\uE823",
@@ -154,6 +154,9 @@ public partial class MainWindow
                 string? karaoke = _settings.Karaoke && _currentLyrics?.Synced == true && LyricCur.Text is { Length: > 0 } line && line != "♪" ? line : null;   // the whole line: the island grows to fit it
                 lives.Add(("music", null, karaoke, -1, ringBrush));   // the cover, the equaliser and the eyes
             }
+            // 3.1.0 script line: after music (music keeps the pill, the wheel switches to it)
+            if (_settings.ScriptLineEnabled && _scriptLineText.Length > 0)
+                lives.Add(("script", "\uE756", Shorten(_scriptLineText, 42), -1, ringBrush));
         }
         (string Id, string? Icon, string? Text, double Ring, Brush Brush) pick = default;
         bool choiceAlive = false;
@@ -176,6 +179,7 @@ public partial class MainWindow
         if (pick.Id != null) { icon = pick.Icon; text = pick.Text; ring = pick.Ring; ringBrush = pick.Brush ?? ringBrush; }
         UpdateLiveDots(pick.Id);
         UpdateDiscordPill();
+        UpdateTimerPill();
 
         LiveSlot.IsVisible = icon != null;
         if (icon != null)
@@ -462,7 +466,9 @@ public partial class MainWindow
             WhenNotTyping(() =>
             {
                 if (_settings.NotifyDisplay == "system") return;   // switched while it waited
-                ShowToast(msg.Logo != null ? "" : "", msg.Title, string.IsNullOrEmpty(msg.Body) ? msg.App : msg.Body,
+                ShowToast(msg.Logo != null ? "" : "", msg.Title,
+                    _settings.HideMessageText ? L.T("Новое сообщение")
+                    : string.IsNullOrEmpty(msg.Body) ? msg.App : msg.Body,
                 () => FocusApp(msg.App), badge, ms: 5000, keep: true);
             });
         }

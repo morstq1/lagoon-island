@@ -147,6 +147,10 @@ public partial class MainWindow
             return;
         }
         IslandShape.SetResourceReference(Avalonia.Controls.Shapes.Shape.StrokeProperty, "GlassRim");
+        // 3.1.0 frame: the user's colour/thickness win over the theme rim
+        if (_settings.BorderColor.Length > 0 && Services.Theme.Parse(_settings.BorderColor) is { } frame)
+            IslandShape.Stroke = new SolidColorBrush(frame);
+        IslandShape.StrokeThickness = Math.Clamp(_settings.BorderWidth, 0, 4);
         var fill = new LinearGradientBrush { StartPoint = new RelativePoint(0.5, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0.5, 1, RelativeUnit.Relative) };
         fill.GradientStops.Add(new GradientStop(A((liquid || pane) && !DockedNow ? body : 1), 0));          // the top meets the screen edge: solid
         fill.GradientStops.Add(new GradientStop(A(body), 0.14));
@@ -768,7 +772,8 @@ public partial class MainWindow
         LiquidTintSlider.Value = SceneTint;
         foreach (var (slider, label, value) in new[]
         {
-            (GlassLensSlider, "Глубина линзы у края", _settings.GlassLensDepth),
+            (GlassLensSlider, "Линза у края", _settings.GlassLens),
+            (GlassDepthSlider, "Глубина линзы", _settings.GlassDepth),
             (GlassRainbowSlider, "Радуга у края", _settings.GlassRainbow),
             (GlassMatteSlider, "Матовость стекла", _settings.GlassMatte),
         })
@@ -852,7 +857,10 @@ public partial class MainWindow
     }
 
     private void GlassLens_ValueChanged(object sender, Avalonia.Controls.Primitives.RangeBaseValueChangedEventArgs e) =>
-        GlassRimChanged(v => _settings.GlassLensDepth = v, e.NewValue);
+        GlassRimChanged(v => _settings.GlassLens = v, e.NewValue);
+
+    private void GlassDepth_ValueChanged(object sender, Avalonia.Controls.Primitives.RangeBaseValueChangedEventArgs e) =>
+        GlassRimChanged(v => _settings.GlassDepth = v, e.NewValue);
 
     private void GlassRainbow_ValueChanged(object sender, Avalonia.Controls.Primitives.RangeBaseValueChangedEventArgs e) =>
         GlassRimChanged(v => _settings.GlassRainbow = v, e.NewValue);

@@ -2,15 +2,16 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Lagoon.Services;
 
 namespace Lagoon;
 
 /// <summary>
 /// Settings → Supported programs, What's new, and the settings search (3.0.0).
-/// Supported programs is honest by construction: Lagoon only watches whether a
-/// program runs; where there is no public protocol the page says so and no text
-/// ever flows between the programs. What's new renders the changelog embedded in
+/// Supported programs is honest by construction: no text ever flows between the
+/// programs — Axel Keys (3.1.0) broadcasts only the kind of each fix and its state,
+/// and the island credits it by name and icon. What's new renders the changelog embedded in
 /// this build. Search indexes section names and the labels inside them and opens
 /// the section a hit belongs to.
 /// </summary>
@@ -42,20 +43,40 @@ public partial class MainWindow
 
     // ------------------------------------------------------------------ supported programs
 
+    private CheckBox? _axelFixesSwitch;
+
     private void BuildSupportedApps()
     {
         if (SupportedHost.Children.Count > 0) return;
         SupportedHost.Children.Add(SettingsMuted(
-            L.T("Программы, рядом с которыми Lagoon работает аккуратно: остров только смотрит, запущена ли программа, и никогда не читает то, что она видит."), 0));
+            L.T("Программы, рядом с которыми Lagoon работает аккуратно: остров никогда не читает то, что они видят."), 0));
 
-        // Axel Keys first
-        var title = new TextBlock { Text = SupportedApps.AxelName, FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 0) };
-        _axelStatus = new TextBlock { FontSize = 12.5, Margin = new Thickness(0, 6, 0, 0) };
+        // Axel Keys first: its official icon and name, the author credited, the live
+        // status from its signals, and separate buttons out to the author's places.
+        var head = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
+        try
+        {
+            var icon = new Image
+            {
+                Source = new BitmapImage(new Uri("pack://application:,,,/Assets/axelkeys.png")),
+                Width = 40, Height = 40, Margin = new Thickness(0, 0, 12, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            DockPanel.SetDock(icon, Dock.Left);
+            head.Children.Add(icon);
+        }
+        catch { /* no icon in this build: the name still stands */ }
+        var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        titles.Children.Add(new TextBlock { Text = SupportedApps.AxelName, FontSize = 16, FontWeight = FontWeights.SemiBold });
+        titles.Children.Add(SettingsMuted(L.T("Автор: Axel"), 1));
+        head.Children.Add(titles);
+
+        _axelStatus = new TextBlock { FontSize = 12.5, Margin = new Thickness(0, 8, 0, 0) };
         _axelHintSwitch = new CheckBox
         {
             Style = (Style)FindResource("Switch"),
             Content = L.T("Учитывать Axel Keys"),
-            ToolTip = L.T("Пока Axel Keys запущена, собственное исправление раскладки и опечаток Lagoon на паузе, чтобы слово не менялось дважды"),
+            ToolTip = L.T("Пока Axel Keys исправляет, собственное исправление раскладки и опечаток Lagoon на паузе, чтобы слово не менялось дважды. На паузе Axel Keys — исправляет Lagoon"),
         };
         _axelHintSwitch.Click += (_, _) =>
         {
@@ -64,23 +85,43 @@ public partial class MainWindow
             SupportedApps.InvalidateAxelCache();
             RefreshAxelStatus();
         };
-        var download = new Button
+        _axelFixesSwitch = new CheckBox
         {
-            Style = (Style)FindResource("AccentPill"),
-            Content = L.T("Скачать Axel Keys"),
-            Padding = new Thickness(14, 7, 14, 7),
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Margin = new Thickness(0, 10, 0, 0),
+            Style = (Style)FindResource("Switch"),
+            Content = L.T("Показывать исправления Axel Keys"),
+            ToolTip = L.T("Короткая плашка у острова: что именно исправлено (опечатка, раскладка, пробелы). Сам текст остров не получает"),
         };
-        download.Click += (_, _) => OpenExternal(SupportedApps.AxelReleasesUrl);
+        _axelFixesSwitch.Click += (_, _) =>
+        {
+            _settings.AxelShowFixes = _axelFixesSwitch.IsChecked == true;
+            _settings.Save();
+        };
+
+        var buttons = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+        Button Link(string label, string url, bool accent = false)
+        {
+            var b = new Button
+            {
+                Style = (Style)FindResource(accent ? "AccentPill" : "GhostPill"),
+                Content = label, Padding = new Thickness(13, 7, 13, 7), Margin = new Thickness(0, 0, 8, 8),
+            };
+            b.Click += (_, _) => OpenExternal(url);
+            return b;
+        }
+        buttons.Children.Add(Link(L.T("Скачать"), AxelKeys.DownloadUrl, accent: true));
+        buttons.Children.Add(Link(L.T("Сайт"), AxelKeys.SiteUrl));
+        buttons.Children.Add(Link("Telegram", AxelKeys.TelegramUrl));
+        buttons.Children.Add(Link("TikTok", AxelKeys.TikTokUrl));
+
         SupportedHost.Children.Add(SettingsTile(
             SettingsCaption(L.T("РАСКЛАДКА И ОПЕЧАТКИ")),
-            title,
-            SettingsMuted(L.T("Axel Keys исправляет раскладку и опечатки по всей системе, пока вы печатаете. Lagoon умеет то же самое сам, поэтому вдвоём они не работают: пока Axel Keys запущена, исправления Lagoon стоят на паузе.")),
-            SettingsMuted(L.T("Честно о связи: публичного протокола у Axel Keys нет, поэтому остров не получает ваш текст и ничего ей не передаёт. Lagoon только проверяет, запущена ли программа.")),
+            head,
+            SettingsMuted(L.T("Axel Keys исправляет раскладку и опечатки по всей системе, пока вы печатаете. Lagoon умеет то же самое сам, поэтому вдвоём они не работают: пока Axel Keys включена, исправления Lagoon стоят на паузе; стоит поставить её на паузу — Lagoon снова исправляет сам.")),
+            SettingsMuted(L.T("Связь честная: Axel Keys сообщает острову только вид исправления и своё состояние (включена, пауза, закрывается) — ваш текст остров не получает и ничего ей не передаёт. Исправления на плашке подписаны Axel Keys, а не Lagoon.")),
             _axelStatus,
             _axelHintSwitch,
-            download));
+            _axelFixesSwitch,
+            buttons));
         RefreshAxelStatus();
         _axelTimer.Tick += (_, _) => { if (SupportedHost.IsVisible) RefreshAxelStatus(); };
         _axelTimer.Start();
@@ -89,13 +130,19 @@ public partial class MainWindow
     private void RefreshAxelStatus()
     {
         if (_axelStatus == null) return;
-        bool running = SupportedApps.AxelRunning();
-        _axelStatus.Text = running
-            ? (_settings.AxelHint
-                ? L.T("Axel Keys запущена — исправления Lagoon на паузе")
-                : L.T("Axel Keys запущена — подсказка выключена, исправляют оба"))
-            : L.T("Axel Keys не запущена — исправляет Lagoon");
+        var axel = SupportedApps.Axel;
+        _axelStatus.Text =
+            axel.Known && axel.Running && axel.Paused
+                ? L.T("Axel Keys на паузе — исправляет Lagoon")
+            : axel.Known && axel.Running
+                ? _settings.AxelHint
+                    ? L.T("Axel Keys включена — исправления Lagoon на паузе")
+                    : L.T("Axel Keys включена — учёт выключен, исправляют оба")
+            : SupportedApps.AxelRunning()
+                ? L.T("Axel Keys запущена (старая версия без сигналов) — исправления Lagoon на паузе")
+                : L.T("Axel Keys не запущена — исправляет Lagoon");
         if (_axelHintSwitch != null) _axelHintSwitch.IsChecked = _settings.AxelHint;
+        if (_axelFixesSwitch != null) _axelFixesSwitch.IsChecked = _settings.AxelShowFixes;
     }
 
     // ------------------------------------------------------------------ what's new

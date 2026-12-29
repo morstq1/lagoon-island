@@ -54,6 +54,20 @@ public static class NotificationRules
         return NotifyVerdict.Show;
     }
 
+    /// <summary>
+    /// What a mirrored notification says on the island (3.1.0). With "only the app, no
+    /// text" on, neither the sender nor the message shows — just which app it came from;
+    /// the kept copy on Home gets the same words, so nothing leaks there either.
+    /// </summary>
+    public static (string Title, string Body) Display(string? app, string? title, string? body, bool hideText)
+    {
+        string a = string.IsNullOrWhiteSpace(app) ? L.T("Сообщение") : app.Trim();
+        if (hideText) return (a, L.T("Новое сообщение"));
+        string t = string.IsNullOrWhiteSpace(title) ? a : title.Trim();
+        string b = string.IsNullOrWhiteSpace(body) ? a : body.Trim();
+        return (t, b);
+    }
+
     // the brands people recognise by colour; the edge flash uses the app's own icon colour
     // first when Windows gives a logo, this is for when it doesn't (and for blinking buttons)
     private static readonly (string Token, string Hex)[] BrandColors =

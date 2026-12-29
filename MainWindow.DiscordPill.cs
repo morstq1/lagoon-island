@@ -53,8 +53,8 @@ public partial class MainWindow
     private void EnsureCallPill()
     {
         if (_callPill != null) return;
-        _sideLayer = new Canvas();
-        Root.Children.Add(_sideLayer);
+        _sideLayer ??= new Canvas();
+        if (_sideLayer.Parent == null) Root.Children.Add(_sideLayer);
 
         var icon = new TextBlock { Text = "", FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 13, Foreground = Brushes.White,
                                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };

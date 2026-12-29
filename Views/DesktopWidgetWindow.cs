@@ -284,8 +284,10 @@ public sealed class DesktopWidgetWindow : Window
     /// <summary>A drag began (from anywhere on the card, any time it isn't open), and the window moved during it.</summary>
     public event Action<DesktopWidgetWindow>? DragStarted;
     public event Action<DesktopWidgetWindow>? Dragging;
-    /// <summary>A click (no drag) in edit mode: edit this widget.</summary>
+    /// <summary>A click (no drag) in edit mode: cycle the widget's size (3.1.0; the editor is on the right click).</summary>
     public event Action<DesktopWidgetWindow>? EditClicked;
+    /// <summary>Alt+click on the card: cycle the widget's size without entering edit mode.</summary>
+    public event Action<DesktopWidgetWindow>? AltClicked;
     public event Action<DesktopWidgetWindow>? RemoveClicked;
     /// <summary>A click on the card (not on a button inside it), outside edit mode.</summary>
     public event Action<DesktopWidgetWindow>? Clicked;
@@ -391,6 +393,15 @@ public sealed class DesktopWidgetWindow : Window
 
         // press: in edit mode it moves at once; otherwise a press that travels a few pixels becomes a drag and a
         // press that doesn't is a click (controls inside the card handle their own presses)
+        Card.Card.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            if (_raised || _edit || (Keyboard.Modifiers & ModifierKeys.Alt) == 0) return;
+            // Alt+click cycles the size (3.1.0); the hold-Alt-for-edit watch must not also fire
+            _altSince = default;
+            _altWatch.Stop();
+            e.Handled = true;
+            AltClicked?.Invoke(this);
+        };
         Card.Card.MouseLeftButtonDown += (_, e) =>
         {
             if (e.Handled || e.ButtonState != MouseButtonState.Pressed || _raised) return;

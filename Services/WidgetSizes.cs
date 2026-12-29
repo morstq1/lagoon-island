@@ -12,6 +12,18 @@ public static class WidgetSizes
 
     public static bool IsKnown(char letter) => All.Contains(letter);
 
+    /// <summary>
+    /// The next size in the cycle (Alt+click / a click in edit mode, 3.1.0): the next
+    /// letter of <paramref name="sizes"/> after <paramref name="current"/>, wrapping
+    /// around; the first size when the current one is not offered any more.
+    /// </summary>
+    public static char Next(string sizes, char current)
+    {
+        if (sizes.Length == 0) return 'M';
+        int i = sizes.IndexOf(current);
+        return sizes[(i + 1) % sizes.Length];
+    }
+
     /// <summary>How many grid cells a size spans (an unknown letter is the medium 4×2).</summary>
     public static (int Cols, int Rows) Cells(char letter) => letter switch
     {

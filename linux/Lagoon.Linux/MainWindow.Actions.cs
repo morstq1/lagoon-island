@@ -353,12 +353,7 @@ public partial class MainWindow
         }
         try
         {
-            Process.Start(new ProcessStartInfo("cmd.exe", "/c start \"\" " + cmd)
-            {
-                CreateNoWindow = true,
-                UseShellExecute = false,
-                WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            });
+            Services.SafeShell.RunShell(cmd);
             ShowToast("", L.T("Команда запущена"), cmd);
         }
         catch (Exception e) { ShowToast("", L.T("Не удалось запустить"), e.Message); }

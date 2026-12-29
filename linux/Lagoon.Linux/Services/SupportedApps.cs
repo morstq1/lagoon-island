@@ -16,7 +16,7 @@ public static class SupportedApps
 
     public static readonly Companion AxelKeys = new(
         "axel-keys", "Axel Keys",
-        "https://github.com/ARTEMKOPIK/axel-keys/releases",
+        "https://axelsadovv.github.io/axelkeys/",
         ["AxelKeys", "axel-keys", "Axel Keys"],
         "Умный ввод для Linux: исправляет раскладку и опечатки. Пока Axel Keys запущен, остров ставит свою автораскладку на паузу, чтобы они не спорили за одно слово.");
 

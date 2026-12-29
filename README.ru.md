@@ -355,6 +355,13 @@ Lagoon.exe --snapshot docs/screenshots
 Устройство проекта и остальное — в [английском README](README.md#project-layout). Каждый push собирается в GitHub Actions — готовый архив во вкладке **Actions → артефакты**.
 
 
+## Работает с Axel Keys
+Lagoon работает с [Axel Keys](https://axelsadovv.github.io/axelkeys/) — бесплатным умным вводом для Windows от Axel: она исправляет опечатки, раскладку и пробелы, а остров коротко показывает исправление. Сам текст остров не получает. Автор: Axel.
+- Скачать Axel Keys: https://github.com/axelsadovv/Axel-Keys/releases/latest/download/AxelKeysSetup.exe
+- Сайт: https://axelsadovv.github.io/axelkeys/
+- Telegram: https://t.me/AxelTech9
+- TikTok: https://www.tiktok.com/@axelsadov
+
 ## Code signing policy
 
 Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).

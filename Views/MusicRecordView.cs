@@ -99,6 +99,34 @@ public sealed class MusicRecordView : Grid
         _disc.Background = new LinearGradientBrush(Color.FromArgb(0x66, accent.R, accent.G, accent.B), Color.FromArgb(0x1A, accent.R, accent.G, accent.B), 45);
     }
 
+    private string _shape = "record";
+
+    /// <summary>
+    /// The cover's shape (3.1.0): "record" (the turning disc with its hole), "circle"
+    /// (round, still) or "rounded" (a rounded square, still). The play/pause hole stays.
+    /// </summary>
+    public string Shape
+    {
+        get => _shape;
+        set
+        {
+            _shape = value is "circle" or "rounded" ? value : "record";
+            double side = Design * 0.8;
+            if (_shape == "rounded")
+            {
+                _disc.CornerRadius = new CornerRadius(side * 0.18);
+                _disc.Clip = new RectangleGeometry(new Rect(0, 0, side, side), side * 0.18, side * 0.18);
+            }
+            else
+            {
+                _disc.CornerRadius = new CornerRadius(side / 2);
+                _disc.Clip = new EllipseGeometry(new Point(side / 2, side / 2), side / 2, side / 2);
+            }
+            if (_shape != "record") { _spin.BeginAnimation(RotateTransform.AngleProperty, null); _spin.Angle = 0; _spinning = false; }
+            else Spin();
+        }
+    }
+
     /// <summary>How far the song is, 0…1: the ring follows in a quarter of a second.</summary>
     public void SetProgress(double progress) => _ring.MoveTo(Math.Clamp(progress, 0, 1));
 
@@ -144,7 +172,7 @@ public sealed class MusicRecordView : Grid
     /// </summary>
     private void Spin()
     {
-        bool want = _playing && IsVisible && !Motion.Reduced;
+        bool want = _playing && IsVisible && !Motion.Reduced && _shape == "record";
         if (want == _spinning) return;
         _spinning = want;
         double now = _spin.Angle % 360;

@@ -52,7 +52,8 @@ public partial class MainWindow
 
     private void BuildSettingsSearch()
     {
-        if (SettingsNav.Parent is not DockPanel dock) return;
+        // 3.1.0: the nav sits in a ScrollViewer inside the dock
+        if ((SettingsNav.Parent as Avalonia.Controls.ScrollViewer)?.Parent is not DockPanel dock) return;
         _settingsSearch = new TextBox
         {
             Watermark = L.T("Поиск настроек"),
@@ -233,7 +234,7 @@ public partial class MainWindow
         if (_axelStatus == null) return;
         _axelStatus.Text = SupportedApps.AxelRunning
             ? L.T("Axel Keys сейчас запущен — своя автораскладка стоит на паузе и не спорит с ним.")
-            : L.T("Axel Keys сейчас не запущен. Установите его со страницы выше — остров сам заметит запуск.");
+            : L.T("Axel Keys сейчас не запущен. Скачайте его кнопкой ниже — остров сам заметит запуск.");
     }
 
     // ------------------------------------------------------------------ what's new

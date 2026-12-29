@@ -69,6 +69,7 @@ public partial class MainWindow
         Safely("welcome", InitWelcome);
 
         Safely("ping", InitPing);
+        Safely("scripts", InitScripts);
         Safely("timer page", InitTimerPage);
         Safely("second timer", InitSecondTimer);
         IcsBox.Text = _settings.CalendarIcs;
@@ -142,6 +143,8 @@ public partial class MainWindow
                 var mins = (int)Math.Ceiling((ev.Start - DateTime.Now).TotalMinutes);
                 lives.Add(("event", "\uE787", mins <= 0 ? L.F("Сейчас: {0}", Shorten(ev.Title, 26)) : L.F("{0} · через {1} мин", Shorten(ev.Title, 22), mins), -1, ringBrush));
             }
+            if (ScriptPillLine is { } scriptLine)
+                lives.Add(("script", "\uE756", scriptLine, -1, ringBrush));
             if (_lastMedia?.IsPlaying == true)
             {
                 string? karaoke = _settings.Karaoke && _currentLyrics?.Synced == true && LyricCur.Text is { Length: > 0 } line && line != "♪" ? line : null;   // the whole line: the island grows to fit it
@@ -169,6 +172,7 @@ public partial class MainWindow
         if (pick.Id != null) { icon = pick.Icon; text = pick.Text; ring = pick.Ring; ringBrush = pick.Brush ?? ringBrush; }
         UpdateLiveDots(pick.Id);
         UpdateDiscordPill();
+        UpdateTimerPill();   // the second island: the timer beside the music (3.1.0)
 
         LiveSlot.Visibility = icon != null ? Visibility.Visible : Visibility.Collapsed;
         if (icon != null)
@@ -446,7 +450,8 @@ public partial class MainWindow
             WhenNotTyping(() =>
             {
                 if (!_settings.MirrorNotifications || FocusMode.IsOn || NotifyVerdictFor(msg.App) != NotifyVerdict.Show) return;
-                ShowToast(msg.Logo != null ? "" : "", msg.Title, string.IsNullOrEmpty(msg.Body) ? msg.App : msg.Body,
+                var (title, body) = NotificationRules.Display(msg.App, msg.Title, msg.Body, _settings.NotifyHideText);
+                ShowToast(msg.Logo != null ? "" : "", title, body,
                     () => FocusApp(NotificationMirror.IsTelegram(msg.App, null) ? "Telegram" : msg.App), badge, ms: 5000, keep: true);
             });
         }

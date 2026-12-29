@@ -233,25 +233,44 @@ public partial class MainWindow
     // ------------------------------------------------------------------ Alt+click: customise this part
 
     /// <summary>
-    /// Alt+click on the island opens the customisation of the part that was clicked:
-    /// character → Персонаж, tab strip → Раскладка (tabs), Home → Главная, the rest →
-    /// Внешний вид. Section indexes follow SettingsSections order.
+    /// Alt+click on the island opens the customisation of the part that was clicked
+    /// (3.1.0): clock → clock font and size, character → Персонаж, cover → cover shape,
+    /// frame/edge → frame colour and thickness, weather → the weather tab, tabs →
+    /// Раскладка, Home → Главная, the rest → Внешний вид. The part settings live in
+    /// one tile in Внешний вид; Alt+click scrolls it into view. Section indexes follow
+    /// SettingsSections order.
     /// </summary>
-    private void OpenAtelierFor(DependencyObject? source)
+    private void OpenAtelierFor(DependencyObject? source, Point at)
     {
         int section = 1;   // Внешний вид
+        bool partTile = false, weather = false;
         for (var d = source; d != null; d = d is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
                  ? System.Windows.Media.VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
         {
             if (d is FrameworkElement fe)
             {
                 if (fe.Name is "Character" or "MenuBuddy" or "Eyes") { section = 2; break; }
+                if (fe.Name is "CompactTime" or "ExpandedTime") { partTile = true; break; }        // the clock
+                if (fe.Name is "MiniArt" or "HomeArt" or "BarArt" or "ArtRecord") { partTile = true; break; }   // the cover
+                if (fe.Name is "CompactWeather" or "CompactTemp" or "CompactWeatherIcon" or "WeatherPage") { weather = true; break; }
                 if (fe.Name is "TabStrip" or "TabArea") { section = 8; break; }
                 if (fe.Name is "HomePage" or "ActionsGrid" or "HomeApps") { section = 3; break; }
                 if (fe.Name is "WidgetsPage") { section = 8; break; }
+                if (fe.Name is "IslandShape" or "IslandBody") { partTile = true; break; }          // the frame / edge
             }
             if (d == Island) break;
         }
+        // a click hugging the island's edge is the frame, whatever lies under it
+        if (!partTile && section == 1 && !weather && Island.ActualWidth > 0
+            && (at.X < 7 || at.Y < 7 || at.X > Island.ActualWidth - 7 || at.Y > Island.ActualHeight - 7))
+            partTile = true;
+        if (weather)
+        {
+            if (_hidden) ShowIsland();
+            OpenTab(TabWeather);
+            return;
+        }
+        if (partTile) { OpenLookPart(); return; }
         if (_hidden) ShowIsland();
         OpenTab(TabSettings);
         OpenSettingsSection(section);

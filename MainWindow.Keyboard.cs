@@ -124,11 +124,11 @@ public partial class MainWindow
         double x, y;
         bool leftSide = Place == IslandPlace.Right;
         bool side = _mode != Mode.Expanded && (leftSide
-            ? islandTl.X - 12 - SideTaken - size.Width >= 0
-            : islandTl.X + iw + 12 + SideTaken + size.Width <= Root.ActualWidth);
+            ? islandTl.X - 12 - (SideTaken + TimerSideTaken) - size.Width >= 0
+            : islandTl.X + iw + 12 + (SideTaken + TimerSideTaken) + size.Width <= Root.ActualWidth);
         if (side)
         {
-            x = leftSide ? islandTl.X - 10 - SideTaken - size.Width : islandTl.X + iw + 10 + SideTaken;
+            x = leftSide ? islandTl.X - 10 - (SideTaken + TimerSideTaken) - size.Width : islandTl.X + iw + 10 + (SideTaken + TimerSideTaken);
             y = islandTl.Y + Math.Max(0, (Math.Min(ih, 44) - size.Height) / 2);
         }
         else { x = islandTl.X + (iw - size.Width) / 2; y = islandTl.Y + ih + 10; }

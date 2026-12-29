@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Lagoon</RootNamespace>
     <AssemblyName>Lagoon</AssemblyName>
-    <Version>3.0.2</Version>
+    <Version>3.1.0</Version>
     <Product>Lagoon</Product>
     <Description>Lagoon — островок сверху экрана для Linux: музыка, слова песен, погода, таймеры, скриншоты, чат и многое другое. Порт Windows-версии на Avalonia.</Description>
     <Copyright>Copyright (c) 2026 morstq, MIT License</Copyright>
@@ -36,6 +36,7 @@
     <AvaloniaResource Include="Assets\icon.png" Condition="Exists('Assets\icon.png')" />
     <!-- Segoe PUA-иконки интерфейса свободными глифами (tools/make-icon-font.py) -->
     <AvaloniaResource Include="Assets\LagoonIcons.ttf" />
+    <AvaloniaResource Include="Assets\axelkeys-icon.png" />
     <EmbeddedResource Include="Assets\lang\*.json" />
     <EmbeddedResource Include="Assets\layout-words.gz" LogicalName="Lagoon.layout-words.gz" />
     <EmbeddedResource Include="CHANGELOG.md" LogicalName="Lagoon.CHANGELOG.md" />

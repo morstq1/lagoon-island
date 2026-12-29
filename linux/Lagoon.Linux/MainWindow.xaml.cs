@@ -186,6 +186,7 @@ public partial class MainWindow : Window
         PillStep("scene", () => ApplyScene(initial: true));
         PillStep("atmosphere", InitAtmosphere);
         PillStep("look", ApplyLook);
+        PillStep("part look", ApplyPartLook);
         PillStep("island size", ApplyIslandScale);
 
         Services.StartupTiming.Mark("pill look");
@@ -3325,6 +3326,7 @@ var pngImage = bmp;
             ("tray", () => { Safely("tray", CreateTray); return Task.CompletedTask; }, false),
             ("home", () => { Safely("home", InitHome); return Task.CompletedTask; }, false),
             ("settings page", () => { Safely("settings page", InitSettingsPage); return Task.CompletedTask; }, false),
+            ("3.1.0", () => { Safely("3.1.0", Init310); return Task.CompletedTask; }, false),
             ("media", () => SafelyAsync("media", InitMediaAsync), true),
             ("weather", () => SafelyAsync("weather", InitWeatherAsync), true),
             ("live pill", () => { Safely("live pill", InitLivePill); return Task.CompletedTask; }, false),

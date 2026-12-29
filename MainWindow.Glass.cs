@@ -761,9 +761,10 @@ public partial class MainWindow
         LiquidTintSlider.Value = SceneTint;
         foreach (var (slider, label, value) in new[]
         {
-            (GlassLensSlider, "Глубина линзы у края", _settings.GlassLensDepth),
-            (GlassRainbowSlider, "Радуга у края", _settings.GlassRainbow),
-            (GlassMatteSlider, "Матовость стекла", _settings.GlassMatte),
+            (GlassLensSlider, "Линза", _settings.GlassLens),
+            (GlassDepthSlider, "Глубина", _settings.GlassDepth),
+            (GlassRainbowSlider, "Радуга", _settings.GlassRainbow),
+            (GlassMatteSlider, "Матовость", _settings.GlassMatte),
         })
         {
             slider.Visibility = liquid && _settings.Glass ? Visibility.Visible : Visibility.Collapsed;
@@ -842,7 +843,10 @@ public partial class MainWindow
     }
 
     private void GlassLens_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e) =>
-        GlassRimChanged(v => _settings.GlassLensDepth = v, e.NewValue);
+        GlassRimChanged(v => _settings.GlassLens = v, e.NewValue);
+
+    private void GlassDepth_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e) =>
+        GlassRimChanged(v => { _settings.GlassDepth = v; _settings.GlassLensDepth = v; }, e.NewValue);
 
     private void GlassRainbow_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e) =>
         GlassRimChanged(v => _settings.GlassRainbow = v, e.NewValue);
